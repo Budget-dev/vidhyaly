@@ -16,6 +16,7 @@
  * - /groupStudySessions/{sessionId}: A top-level collection for shared resources,
  *   allowing for a membership-based security model independent of any single user's
  *   data tree.
+ * - /flashcards/{flashcardId}: Stores public content like NEET flashcards.
  *
  * Key Security Decisions:
  * - Default Deny: All paths are closed by default. Access must be explicitly granted.
@@ -193,6 +194,18 @@ service cloud.firestore {
       allow create: if isCreatingAsMember();
       allow update: if isExistingMember();
       allow delete: if isExistingMember();
+    }
+    
+    /**
+     * @description Manages public flashcard content for exams like NEET.
+     * @path /flashcards/{flashcardId}
+     * @allow (read) Any user can read the flashcards.
+     * @deny (write) No client-side writes are permitted. Content is managed by backend processes.
+     * @principle Provides public, read-only access to study materials.
+     */
+    match /flashcards/{flashcardId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
     }
   }
 }

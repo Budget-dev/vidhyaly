@@ -85,6 +85,50 @@
         "updatedAt"
       ]
     },
+    "NEETFlashcard": {
+      "title": "NEETFlashcard",
+      "description": "Represents a public flashcard for the NEET exam.",
+      "type": "object",
+      "properties": {
+        "exam": {
+          "type": "string",
+          "description": "The exam the flashcard is for (e.g., 'NEET')."
+        },
+        "subject": {
+          "type": "string",
+          "description": "The subject of the flashcard."
+        },
+        "chapter": {
+          "type": "string",
+          "description": "The chapter the flashcard belongs to."
+        },
+        "front": {
+          "type": "string",
+          "description": "Front content of the flashcard."
+        },
+        "back": {
+          "type": "string",
+          "description": "Back content of the flashcard."
+        },
+        "order": {
+          "type": "number",
+          "description": "Order of the flashcard within a chapter."
+        },
+        "isFree": {
+          "type": "boolean",
+          "description": "Whether the flashcard is free to access."
+        }
+      },
+      "required": [
+        "exam",
+        "subject",
+        "chapter",
+        "front",
+        "back",
+        "order",
+        "isFree"
+      ]
+    },
     "StudyGuide": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "StudyGuide",
@@ -373,6 +417,22 @@
             {
               "name": "analyticsDashboardId",
               "description": "The unique identifier of the analytics dashboard."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/flashcards/{flashcardId}",
+        "definition": {
+          "entityName": "NEETFlashcard",
+          "schema": {
+            "$ref": "#/backend/entities/NEETFlashcard"
+          },
+          "description": "Stores public flashcards for exams like NEET. Publicly readable.",
+          "params": [
+            {
+              "name": "flashcardId",
+              "description": "The unique identifier of the flashcard."
             }
           ]
         }
