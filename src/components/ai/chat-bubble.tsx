@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { askAITutor, type AITutorInput } from '@/ai/flows/ai-tutor-flow';
+import { askAITutor } from '@/ai/flows/ai-tutor-flow';
+import { type AITutorInput } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';

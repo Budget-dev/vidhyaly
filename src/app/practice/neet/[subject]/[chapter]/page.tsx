@@ -227,11 +227,11 @@ export default function MCQPracticePage() {
 
                     if (isAnswered) {
                       if (isCorrect) {
-                        stateClass = 'bg-green-100 border-green-500 text-green-900 ring-2 ring-green-500';
+                        stateClass = 'bg-green-100/80 border-green-500 text-green-900 ring-2 ring-green-500';
                       } else if (isSelected) {
-                        stateClass = 'bg-red-100 border-red-500 text-red-900';
+                        stateClass = 'bg-red-100/80 border-red-500 text-red-900';
                       } else {
-                        stateClass = 'opacity-60';
+                        stateClass = 'opacity-50';
                       }
                     }
 
@@ -242,13 +242,13 @@ export default function MCQPracticePage() {
                             onClick={() => handleOptionSelect(index)}
                             disabled={isAnswered}
                             className={cn(
-                                "flex items-center w-full h-auto justify-start text-left text-base p-4 whitespace-normal rounded-lg border-2 transition-all",
-                                "disabled:opacity-100 disabled:cursor-not-allowed",
+                                "flex items-center w-full h-auto justify-start text-left text-base p-4 whitespace-normal rounded-lg border-2 transition-all duration-300",
+                                "disabled:opacity-100 disabled:cursor-default",
                                 stateClass
                             )}
                         >
                            <div className="shrink-0 w-6 mr-4 flex items-center justify-center">
-                             {isAnswered && isSelected ? (
+                             {isAnswered && (isSelected || isCorrect) ? (
                                isCorrect ? (
                                  <CheckCircle className="h-6 w-6 text-green-600"/>
                                ) : (
@@ -259,7 +259,7 @@ export default function MCQPracticePage() {
                              )}
                            </div>
                            <span className="flex-1">{option}</span>
-                           {isAnswered && isCorrect && <CheckCircle className="ml-4 h-6 w-6 text-green-600"/>}
+                           {isAnswered && isCorrect && !isSelected && <CheckCircle className="ml-4 h-6 w-6 text-green-600"/>}
                         </Button>
                     );
                 })}

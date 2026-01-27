@@ -3,31 +3,15 @@
  * @fileOverview A flow that generates flashcards from text input.
  *
  * - generateFlashcards - A function that generates flashcards from text.
- * - GenerateFlashcardsInput - The input type for the generateFlashcards function.
- * - GenerateFlashcardsOutput - The return type for the generateFlashcards function.
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
-
-const GenerateFlashcardsInputSchema = z.object({
-  text: z.string().describe('The text to generate flashcards from.'),
-  numberOfFlashcards: z
-    .number()
-    .default(5)
-    .describe('The number of flashcards to generate.'),
-});
-export type GenerateFlashcardsInput = z.infer<typeof GenerateFlashcardsInputSchema>;
-
-const GenerateFlashcardsOutputSchema = z.object({
-  flashcards: z.array(
-    z.object({
-      front: z.string().describe('The front of the flashcard.'),
-      back: z.string().describe('The back of the flashcard.'),
-    })
-  ),
-});
-export type GenerateFlashcardsOutput = z.infer<typeof GenerateFlashcardsOutputSchema>;
+import {
+  GenerateFlashcardsInputSchema,
+  type GenerateFlashcardsInput,
+  GenerateFlashcardsOutputSchema,
+  type GenerateFlashcardsOutput,
+} from '@/lib/types';
 
 export async function generateFlashcards(input: GenerateFlashcardsInput): Promise<GenerateFlashcardsOutput> {
   return generateFlashcardsFlow(input);

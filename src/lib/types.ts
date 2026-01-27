@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 export interface NEETFlashcard {
   id?: string;
   exam: "NEET";
@@ -21,3 +23,69 @@ export interface NEETMCQ {
   difficulty: "Easy" | "Medium";
   isFree: boolean;
 }
+
+// AI Tutor Types
+export const AITutorInputSchema = z.object({
+  question: z.string().describe("The student's question."),
+  history: z.array(z.object({
+    role: z.enum(['user', 'model']),
+    content: z.string(),
+  })).optional().describe('The conversation history.'),
+});
+export type AITutorInput = z.infer<typeof AITutorInputSchema>;
+
+export const AITutorOutputSchema = z.object({
+  answer: z.string().describe("The AI tutor's answer to the question."),
+  audio: z.string().describe("A base64 encoded data URI of the spoken answer in WAV format."),
+});
+export type AITutorOutput = z.infer<typeof AITutorOutputSchema>;
+
+// Study Guide Q&A Types
+export const AnswerQuestionsAboutStudyGuidesInputSchema = z.object({
+  studyGuideContent: z
+    .string()
+    .describe('The content of the study guide.'),
+  question: z.string().describe('The question about the study guide.'),
+});
+export type AnswerQuestionsAboutStudyGuidesInput = z.infer<
+  typeof AnswerQuestionsAboutStudyGuidesInputSchema
+>;
+
+export const AnswerQuestionsAboutStudyGuidesOutputSchema = z.object({
+  answer: z.string().describe('The answer to the question.'),
+});
+export type AnswerQuestionsAboutStudyGuidesOutput = z.infer<
+  typeof AnswerQuestionsAboutStudyGuidesOutputSchema
+>;
+
+// Flashcard Generation Types
+export const GenerateFlashcardsInputSchema = z.object({
+  text: z.string().describe('The text to generate flashcards from.'),
+  numberOfFlashcards: z
+    .number()
+    .default(5)
+    .describe('The number of flashcards to generate.'),
+});
+export type GenerateFlashcardsInput = z.infer<typeof GenerateFlashcardsInputSchema>;
+
+export const GenerateFlashcardsOutputSchema = z.object({
+  flashcards: z.array(
+    z.object({
+      front: z.string().describe('The front of the flashcard.'),
+      back: z.string().describe('The back of the flashcard.'),
+    })
+  ),
+});
+export type GenerateFlashcardsOutput = z.infer<typeof GenerateFlashcardsOutputSchema>;
+
+// Personalized Study Plan Types
+export const GeneratePersonalizedStudyPlanInputSchema = z.object({
+  flashcards: z.array(z.string()).describe('An array of flashcard content.'),
+  learningGoals: z.string().describe('The user-defined learning goals.'),
+});
+export type GeneratePersonalizedStudyPlanInput = z.infer<typeof GeneratePersonalizedStudyPlanInputSchema>;
+
+export const GeneratePersonalizedStudyPlanOutputSchema = z.object({
+  studyPlan: z.string().describe('A personalized study plan.'),
+});
+export type GeneratePersonalizedStudyPlanOutput = z.infer<typeof GeneratePersonalizedStudyPlanOutputSchema>;

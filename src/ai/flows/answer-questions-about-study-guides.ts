@@ -3,29 +3,16 @@
  * @fileOverview An AI agent that answers questions about study guides.
  *
  * - answerQuestionsAboutStudyGuides - A function that handles answering questions about study guides.
- * - AnswerQuestionsAboutStudyGuidesInput - The input type for the answerQuestionsAboutStudyGuides function.
- * - AnswerQuestionsAboutStudyGuidesOutput - The return type for the answerQuestionsAboutStudyGuides function.
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import {
+  AnswerQuestionsAboutStudyGuidesInputSchema,
+  type AnswerQuestionsAboutStudyGuidesInput,
+  AnswerQuestionsAboutStudyGuidesOutputSchema,
+  type AnswerQuestionsAboutStudyGuidesOutput,
+} from '@/lib/types';
 
-const AnswerQuestionsAboutStudyGuidesInputSchema = z.object({
-  studyGuideContent: z
-    .string()
-    .describe('The content of the study guide.'),
-  question: z.string().describe('The question about the study guide.'),
-});
-export type AnswerQuestionsAboutStudyGuidesInput = z.infer<
-  typeof AnswerQuestionsAboutStudyGuidesInputSchema
->;
-
-const AnswerQuestionsAboutStudyGuidesOutputSchema = z.object({
-  answer: z.string().describe('The answer to the question.'),
-});
-export type AnswerQuestionsAboutStudyGuidesOutput = z.infer<
-  typeof AnswerQuestionsAboutStudyGuidesOutputSchema
->;
 
 export async function answerQuestionsAboutStudyGuides(
   input: AnswerQuestionsAboutStudyGuidesInput

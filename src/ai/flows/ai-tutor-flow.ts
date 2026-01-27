@@ -3,28 +3,13 @@
  * @fileOverview An AI Tutor flow for answering student questions.
  *
  * - askAITutor - A function that handles answering student questions.
- * - AITutorInput - The input type for the askAITutor function.
- * - AITutorOutput - The return type for the askAITutor function.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import { textToSpeech } from './text-to-speech-flow';
+import { AITutorInputSchema, type AITutorInput, AITutorOutputSchema, type AITutorOutput } from '@/lib/types';
 
-export const AITutorInputSchema = z.object({
-  question: z.string().describe("The student's question."),
-  history: z.array(z.object({
-    role: z.enum(['user', 'model']),
-    content: z.string(),
-  })).optional().describe('The conversation history.'),
-});
-export type AITutorInput = z.infer<typeof AITutorInputSchema>;
-
-export const AITutorOutputSchema = z.object({
-  answer: z.string().describe("The AI tutor's answer to the question."),
-  audio: z.string().describe("A base64 encoded data URI of the spoken answer in WAV format."),
-});
-export type AITutorOutput = z.infer<typeof AITutorOutputSchema>;
 
 export async function askAITutor(
   input: AITutorInput

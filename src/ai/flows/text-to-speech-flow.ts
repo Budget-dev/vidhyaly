@@ -40,7 +40,7 @@ async function toWav(
   });
 }
 
-export const textToSpeech = ai.defineFlow(
+const textToSpeechFlow = ai.defineFlow(
   {
     name: 'textToSpeech',
     inputSchema: z.string(),
@@ -78,3 +78,7 @@ export const textToSpeech = ai.defineFlow(
     };
   }
 );
+
+export async function textToSpeech(query: string): Promise<{ media: string }> {
+  return textToSpeechFlow(query);
+}

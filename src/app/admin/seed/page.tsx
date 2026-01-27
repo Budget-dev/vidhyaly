@@ -8,10 +8,10 @@ import { neetBiologyMCQs } from '@/lib/neet-mcqs-seed';
 import { neetChemistryMCQs } from '@/lib/neet-chemistry-mcqs-seed';
 import { neetPhysicsMCQs } from '@/lib/neet-physics-mcqs-seed';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Check, Loader2 } from 'lucide-react';
+import { Check, Loader2, Info, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
-type SeedStatus = 'idle' | 'seeding' | 'seeded' | 'skipped' | 'error';
+type SeedStatus = 'idle' | 'checking' | 'seeding' | 'seeded' | 'skipped' | 'error';
 
 interface SeedTask {
   name: string;
@@ -27,15 +27,11 @@ export default function SeedPage() {
     { name: 'Chemistry MCQs', status: 'idle' },
     { name: 'Physics MCQs', status: 'idle' },
   ]);
+  const [isSeedingRun, setIsSeedingRun] = useState(false);
 
   useEffect(() => {
-    if (!firestore) return;
-
-    const hasSeeded = localStorage.getItem('databaseSeeded');
-    if (hasSeeded === 'true') {
-        setTasks(prev => prev.map(task => ({ ...task, status: 'skipped' })));
-        return;
-    }
+    if (!firestore || isSeedingRun) return;
+    setIsSeedingRun(true); // Ensure this runs only once per page load
 
     const updateTaskStatus = (name: string, status: SeedStatus, description?: string) => {
         setTasks(prev => prev.map(task => task.name === name ? { ...task, status } : task));
@@ -55,13 +51,14 @@ export default function SeedPage() {
             subject: string,
             taskName: string
         ) => {
-            updateTaskStatus(taskName, 'seeding');
+            updateTaskStatus(taskName, 'checking');
             try {
                 const dataCollection = collection(firestore, collectionName);
-                const q = query(dataCollection, where("exam", "==", "NEET"), where("subject", "==", subject), limit(1));
+                const q = query(dataCollection, where("subject", "==", subject), limit(1));
                 const querySnapshot = await getDocs(q);
 
                 if (querySnapshot.empty) {
+                    updateTaskStatus(taskName, 'seeding');
                     const batch = writeBatch(firestore);
                     seedArray.forEach((item) => {
                         const docRef = doc(dataCollection);
@@ -70,7 +67,7 @@ export default function SeedPage() {
                     await batch.commit();
                     updateTaskStatus(taskName, 'seeded', `Added ${seedArray.length} items.`);
                 } else {
-                     updateTaskStatus(taskName, 'skipped', `Data already exists.`);
+                     updateTaskStatus(taskName, 'skipped', `Data for this subject already exists.`);
                 }
             } catch (error) {
                 console.error(`Error seeding ${taskName}:`, error);
@@ -79,28 +76,30 @@ export default function SeedPage() {
             }
         };
 
+        toast({ title: "Database Seeding", description: "Starting process. This may take a moment." });
         await seedData("flashcards", neetBiologyFlashcards, "Biology", "Biology Flashcards");
         await seedData("mcqs", neetBiologyMCQs, "Biology", "Biology MCQs");
         await seedData("mcqs", neetChemistryMCQs, "Chemistry", "Chemistry MCQs");
         await seedData("mcqs", neetPhysicsMCQs, "Physics", "Physics MCQs");
         
-        localStorage.setItem('databaseSeeded', 'true');
-        toast({ title: "Database Seeding", description: "Process complete." });
+        toast({ title: "Database Seeding Complete", description: "All checks and seeding operations have finished." });
     };
 
     seedAllData();
 
-  }, [firestore, toast]);
+  }, [firestore, toast, isSeedingRun]);
   
   const getStatusIcon = (status: SeedStatus) => {
       switch(status) {
+          case 'checking':
           case 'seeding':
               return <Loader2 className="mr-2 h-5 w-5 animate-spin text-blue-500" />;
           case 'seeded':
-          case 'skipped':
               return <Check className="mr-2 h-5 w-5 text-green-500" />;
+          case 'skipped':
+              return <Info className="mr-2 h-5 w-5 text-yellow-500" />;
           case 'error':
-              return <Check className="mr-2 h-5 w-5 text-red-500" />;
+              return <AlertTriangle className="mr-2 h-5 w-5 text-red-500" />;
           default:
               return <Loader2 className="mr-2 h-5 w-5 animate-spin text-muted-foreground" />;
       }
@@ -108,9 +107,10 @@ export default function SeedPage() {
   
   const getStatusText = (status: SeedStatus) => {
       switch(status) {
-            case 'seeding': return 'Seeding...';
+            case 'checking': return 'Checking...';
+            case 'seeding': return 'Seeding data...';
             case 'seeded': return 'Completed';
-            case 'skipped': return 'Already Seeded';
+            case 'skipped': return 'Already exists';
             case 'error': return 'Error';
             default: return 'Pending...';
       }
@@ -123,7 +123,7 @@ export default function SeedPage() {
             <CardHeader>
                 <CardTitle>Automatic Database Seeding</CardTitle>
                 <CardDescription>
-                Your database is being populated with the initial set of questions and flashcards. This runs only once.
+                Your database is being populated with the initial set of questions and flashcards. This process checks if data exists before adding new content to prevent duplicates.
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -132,7 +132,7 @@ export default function SeedPage() {
                          <li key={task.name} className="flex items-center text-lg font-semibold">
                             {getStatusIcon(task.status)}
                             <span>{task.name}: </span>
-                            <span className="ml-2 text-muted-foreground">{getStatusText(task.status)}</span>
+                            <span className="ml-2 font-medium text-muted-foreground">{getStatusText(task.status)}</span>
                         </li>
                     ))}
                 </ul>

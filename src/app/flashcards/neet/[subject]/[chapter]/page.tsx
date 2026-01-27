@@ -176,7 +176,7 @@ export default function FlashcardPlayerPage() {
         <CarouselContent>
           {cards.map((card, index) => (
             <CarouselItem key={index}>
-               <div className="h-72 w-full cursor-pointer" onClick={handleFlipCurrentCard}>
+               <div className="h-72 w-full cursor-pointer transition-transform duration-300 ease-in-out hover:scale-[1.02]" onClick={handleFlipCurrentCard}>
                 <Flashcard
                     front={card.front}
                     back={card.back}

@@ -12,7 +12,6 @@ import { SignUpSchema, type SignUpInput } from '@/lib/schemas';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
-
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -60,24 +59,26 @@ export default function SignUpPage() {
         updatedAt: serverTimestamp(),
       };
       
-      // Use non-blocking write with error handling
-      setDoc(userRef, userProfileData).catch(error => {
-        errorEmitter.emit(
-          'permission-error',
-          new FirestorePermissionError({
-            path: userRef.path,
-            operation: 'create',
-            requestResourceData: userProfileData,
-          })
-        );
-        console.error('Error creating user profile:', error);
-        // Optionally show a toast for profile creation failure
-        toast({
-            variant: "destructive",
-            title: "Profile Creation Failed",
-            description: "Your account was created, but we couldn't save your profile information. Please try updating it later."
+      // Use non-blocking write with standardized error handling
+      setDoc(userRef, userProfileData)
+        .catch(error => {
+          // This will be caught by the global FirebaseErrorListener
+          errorEmitter.emit(
+            'permission-error',
+            new FirestorePermissionError({
+              path: userRef.path,
+              operation: 'create',
+              requestResourceData: userProfileData,
+            })
+          );
+          console.error('Error creating user profile:', error);
+          // Show a toast as a fallback UI notification
+          toast({
+              variant: "destructive",
+              title: "Profile Creation Failed",
+              description: "Your account was created, but we couldn't save your profile information. Please check your connection or try updating it later."
+          });
         });
-      });
 
       toast({
         title: `Welcome, ${data.username}!`,
@@ -87,12 +88,24 @@ export default function SignUpPage() {
 
     } catch (error: any) {
       console.error('Sign Up Error:', error);
+      let description = 'An unexpected error occurred. Please try again.';
+      switch (error.code) {
+        case 'auth/email-already-in-use':
+          description = 'This email address is already registered. Please log in instead.';
+          break;
+        case 'auth/weak-password':
+          description = 'The password is too weak. Please choose a stronger password.';
+          break;
+        default:
+          description = error.message || description;
+      }
       toast({
         variant: 'destructive',
         title: 'Sign Up Failed',
-        description: error.message || 'An unexpected error occurred. Please try again.',
+        description,
       });
-      setIsLoading(false);
+    } finally {
+        setIsLoading(false);
     }
   };
 
@@ -153,7 +166,7 @@ export default function SignUpPage() {
                     <FormItem>
                       <FormLabel>Age</FormLabel>
                       <FormControl>
-                        <Input type="number" placeholder="18" {...field} />
+                        <Input type="number" placeholder="18" {...field} onChange={e => field.onChange(e.target.valueAsNumber)} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
