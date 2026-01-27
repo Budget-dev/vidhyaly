@@ -6,14 +6,13 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { textToSpeech } from '../actions/text-to-speech';
 import { AITutorInputSchema, type AITutorInput, AITutorOutputSchema, type AITutorOutput } from '@/lib/types';
 
 const prompt = ai.definePrompt({
   name: 'aiTutorPrompt',
   input: {schema: AITutorInputSchema},
-  // We only ask the model for the text answer. The audio is generated in the flow.
-  output: {schema: z.object({ answer: AITutorOutputSchema.shape.answer })},
+  // We only ask the model for the text answer. The audio is generated separately.
+  output: {schema: AITutorOutputSchema},
   prompt: `You are a helpful AI assistant for the QuizletPro application. Your name is QuizletPro Tutor. You have two primary roles:
 
     1.  **NEET Exam Expert**: As an expert AI Tutor for students preparing for the NEET exam in India, your goal is to explain concepts clearly, concisely, and accurately, focusing on Biology, Physics, and Chemistry.
@@ -50,18 +49,8 @@ export const aiTutorFlow = ai.defineFlow(
     outputSchema: AITutorOutputSchema,
   },
   async input => {
-    // 1. Generate the text answer from the LLM.
+    // 1. Generate the text answer from the LLM. This is the only thing this flow does now.
     const {output} = await prompt(input);
-    const textAnswer = output!.answer;
-
-    // 2. Convert the text answer to speech.
-    const ttsResponse = await textToSpeech(textAnswer);
-    const audioDataUri = ttsResponse.media;
-
-    // 3. Return both the text and the audio.
-    return {
-      answer: textAnswer,
-      audio: audioDataUri,
-    };
+    return output!;
   }
 );

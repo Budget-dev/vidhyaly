@@ -36,7 +36,6 @@ export type AITutorInput = z.infer<typeof AITutorInputSchema>;
 
 export const AITutorOutputSchema = z.object({
   answer: z.string().describe("The AI tutor's answer to the question."),
-  audio: z.string().describe("A base64 encoded data URI of the spoken answer in WAV format."),
 });
 export type AITutorOutput = z.infer<typeof AITutorOutputSchema>;
 

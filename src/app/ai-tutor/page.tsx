@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { askAITutor } from '@/ai/actions/ai-tutor';
+import { textToSpeech } from '@/ai/actions/text-to-speech';
 import { type AITutorInput } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,15 +37,6 @@ export default function AiTutorPage() {
     return name.substring(0, 2).toUpperCase();
   }
 
-  // Autoplay audio for the latest message
-  useEffect(() => {
-    const lastMessage = messages[messages.length - 1];
-    if (lastMessage?.role === 'model' && lastMessage.audio && audioRef.current) {
-      audioRef.current.src = lastMessage.audio;
-      audioRef.current.play().catch(e => console.error("Audio autoplay failed:", e));
-    }
-  }, [messages]);
-
   // Auto-scroll to the bottom
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -57,6 +49,7 @@ export default function AiTutorPage() {
 
     const userMessage: Message = { role: 'user', content: input };
     const currentMessages: Message[] = [...messages, userMessage];
+
     setMessages(currentMessages);
     setInput('');
     setIsLoading(true);
@@ -64,16 +57,46 @@ export default function AiTutorPage() {
     try {
       const flowInput: AITutorInput = {
         question: input,
-        history: currentMessages.map(({ audio, ...rest }) => rest), // Don't send audio back to the model
+        history: currentMessages.map(({ audio, ...rest }) => rest),
       };
+
+      // 1. Get text response quickly
       const result = await askAITutor(flowInput);
-      const modelMessage: Message = { role: 'model', content: result.answer, audio: result.audio };
+      const modelMessage: Message = { role: 'model', content: result.answer };
+
+      // 2. Update UI with text response immediately
       setMessages(prev => [...prev, modelMessage]);
+      setIsLoading(false);
+
+      // 3. In the background, generate and play the audio
+      textToSpeech(result.answer)
+        .then(audioResult => {
+          if (audioResult.media && audioRef.current) {
+            audioRef.current.src = audioResult.media;
+            audioRef.current.play().catch(e => console.error("Audio autoplay failed:", e));
+
+            // Add audio URI to the last message for replay functionality
+            setMessages(prev => {
+              const updatedMessages = [...prev];
+              const lastMessage = updatedMessages[updatedMessages.length - 1];
+              if (lastMessage?.role === 'model') {
+                return [
+                  ...updatedMessages.slice(0, -1),
+                  { ...lastMessage, audio: audioResult.media }
+                ];
+              }
+              return updatedMessages;
+            });
+          }
+        })
+        .catch(e => {
+          console.error("TTS Generation Error:", e);
+        });
+
     } catch (error) {
       console.error("AI Tutor Error:", error);
       const errorMessage: Message = { role: 'model', content: 'Sorry, I encountered an error. Please try again.' };
       setMessages(prev => [...prev, errorMessage]);
-    } finally {
       setIsLoading(false);
     }
   };
