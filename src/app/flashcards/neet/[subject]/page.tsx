@@ -15,6 +15,24 @@ type ChapterInfo = {
   cardCount: number;
 };
 
+const ChapterListSkeleton = () => (
+  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
+    {[...Array(9)].map((_, i) => (
+      <Card key={i}>
+        <CardHeader className="flex-row items-center gap-4">
+          <Skeleton className="w-8 h-8 rounded-full" />
+          <Skeleton className="h-6 w-3/4" />
+        </CardHeader>
+        <CardContent className="flex justify-between items-center">
+          <Skeleton className="h-4 w-1/4" />
+          <Skeleton className="h-5 w-5 rounded-full" />
+        </CardContent>
+      </Card>
+    ))}
+  </div>
+);
+
+
 export default function SubjectPage() {
   const params = useParams();
   const subject = params.subject as string;
@@ -53,20 +71,7 @@ export default function SubjectPage() {
         </p>
       </div>
 
-      {isLoading && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
-          {[...Array(6)].map((_, i) => (
-            <Card key={i}>
-              <CardHeader>
-                <Skeleton className="h-6 w-3/4" />
-              </CardHeader>
-              <CardContent>
-                <Skeleton className="h-4 w-1/2" />
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+      {isLoading && <ChapterListSkeleton />}
 
       {!isLoading && !error && chapters.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">

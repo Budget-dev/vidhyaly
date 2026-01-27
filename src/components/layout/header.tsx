@@ -21,11 +21,15 @@ import {
   Layers, 
   RefreshCw, 
   Signal, 
-  Users 
+  Users,
+  Loader2
 } from 'lucide-react';
+import { useUser } from "@/firebase";
+import { UserMenu } from "@/components/auth/user-menu";
 
 export function Header() {
   const router = useRouter();
+  const { user, isUserLoading } = useUser();
 
   const studentTools = [
     { href: '/flashcards', label: 'Flashcards', icon: Layers },
@@ -39,6 +43,25 @@ export function Header() {
   const teacherTools = [
     { href: '/live', label: 'Live', icon: Signal },
   ];
+
+  const renderAuthSection = () => {
+    if (isUserLoading) {
+      return <Loader2 className="h-6 w-6 animate-spin" />;
+    }
+    if (user) {
+      return <UserMenu user={user} />;
+    }
+    return (
+      <>
+        <Button variant="ghost" asChild>
+          <Link href="/login">Log In</Link>
+        </Button>
+        <Button asChild className="bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4] text-white font-bold">
+           <Link href="/signup">Sign Up</Link>
+        </Button>
+      </>
+    );
+  };
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 border-b bg-background/80 backdrop-blur-sm">
@@ -78,10 +101,7 @@ export function Header() {
           </Link>
         </nav>
         <div className="flex items-center gap-4">
-          <Button variant="ghost">Log In</Button>
-          <Button className="bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4] text-white font-bold">
-            Sign Up
-          </Button>
+          {renderAuthSection()}
         </div>
       </div>
     </header>

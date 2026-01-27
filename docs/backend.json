@@ -10,10 +10,22 @@
           "type": "string",
           "description": "Unique identifier for the User entity."
         },
+        "username": {
+          "type": "string",
+          "description": "The user's chosen display name."
+        },
         "email": {
           "type": "string",
           "description": "Email address of the user.",
           "format": "email"
+        },
+        "age": {
+          "type": "number",
+          "description": "The user's age."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "The user's phone number."
         },
         "createdAt": {
           "type": "string",
@@ -28,7 +40,9 @@
       },
       "required": [
         "id",
+        "username",
         "email",
+        "age",
         "createdAt",
         "updatedAt"
       ]
