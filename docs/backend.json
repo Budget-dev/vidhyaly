@@ -129,6 +129,67 @@
         "isFree"
       ]
     },
+    "NEETMCQ": {
+      "title": "NEETMCQ",
+      "description": "Represents a public multiple-choice question for the NEET exam.",
+      "type": "object",
+      "properties": {
+        "exam": {
+          "type": "string",
+          "description": "The exam the MCQ is for (e.g., 'NEET')."
+        },
+        "subject": {
+          "type": "string",
+          "description": "The subject of the MCQ."
+        },
+        "chapter": {
+          "type": "string",
+          "description": "The chapter the MCQ belongs to."
+        },
+        "question": {
+          "type": "string",
+          "description": "The question text."
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "An array of four possible answers."
+        },
+        "correctIndex": {
+          "type": "number",
+          "description": "The index of the correct answer in the options array."
+        },
+        "explanation": {
+          "type": "string",
+          "description": "A detailed explanation for the correct answer."
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": [
+            "Easy",
+            "Medium"
+          ],
+          "description": "The difficulty level of the question."
+        },
+        "isFree": {
+          "type": "boolean",
+          "description": "Whether the MCQ is free to access."
+        }
+      },
+      "required": [
+        "exam",
+        "subject",
+        "chapter",
+        "question",
+        "options",
+        "correctIndex",
+        "explanation",
+        "difficulty",
+        "isFree"
+      ]
+    },
     "StudyGuide": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "StudyGuide",
@@ -433,6 +494,22 @@
             {
               "name": "flashcardId",
               "description": "The unique identifier of the flashcard."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/mcqs/{mcqId}",
+        "definition": {
+          "entityName": "NEETMCQ",
+          "schema": {
+            "$ref": "#/backend/entities/NEETMCQ"
+          },
+          "description": "Stores public multiple-choice questions for exams like NEET. Publicly readable.",
+          "params": [
+            {
+              "name": "mcqId",
+              "description": "The unique identifier of the MCQ."
             }
           ]
         }

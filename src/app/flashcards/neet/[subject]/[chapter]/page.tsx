@@ -8,7 +8,7 @@ import { NEETFlashcard } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Flashcard } from '@/components/flashcards/Flashcard';
-import { ChevronLeft, ChevronRight, Shuffle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Shuffle, BrainCircuit } from 'lucide-react';
 import Link from 'next/link';
 
 // Fisher-Yates Shuffle algorithm
@@ -125,7 +125,7 @@ export default function FlashcardPlayerPage() {
         </p>
       </div>
       
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center justify-center gap-4">
         <Button variant="outline" size="lg" onClick={handlePrev}>
           <ChevronLeft className="mr-2 h-5 w-5" /> Previous
         </Button>
@@ -135,6 +135,11 @@ export default function FlashcardPlayerPage() {
         </Button>
         <Button variant="outline" size="lg" onClick={handleNext}>
           Next <ChevronRight className="ml-2 h-5 w-5" />
+        </Button>
+        <Button asChild size="lg" className="bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4] text-white font-bold">
+            <Link href={`/practice/neet/${subject}/${encodeURIComponent(chapter)}`}>
+                <BrainCircuit className="mr-2 h-5 w-5" /> Practice MCQs
+            </Link>
         </Button>
       </div>
        <div className="text-center mt-12">

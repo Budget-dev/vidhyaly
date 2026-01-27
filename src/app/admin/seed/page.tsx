@@ -2,44 +2,47 @@
 
 import { useState } from 'react';
 import { useFirebase } from '@/firebase';
-import { collection, addDoc, writeBatch, getDocs, query, where } from 'firebase/firestore';
+import { collection, doc, writeBatch, getDocs, query, where } from 'firebase/firestore';
 import { neetBiologyFlashcards } from '@/lib/neet-flashcards-seed';
+import { neetBiologyMCQs } from '@/lib/neet-mcqs-seed';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Check, Loader2 } from 'lucide-react';
 
 export default function SeedPage() {
   const { firestore } = useFirebase();
-  const [isLoading, setIsLoading] = useState(false);
-  const [isDone, setIsDone] = useState(false);
   const { toast } = useToast();
 
-  const handleSeed = async () => {
-    setIsLoading(true);
-    setIsDone(false);
+  const [isFlashcardLoading, setIsFlashcardLoading] = useState(false);
+  const [isFlashcardDone, setIsFlashcardDone] = useState(false);
+  
+  const [isMcqLoading, setIsMcqLoading] = useState(false);
+  const [isMcqDone, setIsMcqDone] = useState(false);
+
+  const handleSeedFlashcards = async () => {
+    setIsFlashcardLoading(true);
+    setIsFlashcardDone(false);
 
     try {
       const flashcardsCollection = collection(firestore, 'flashcards');
       
-      // Check if data for this chapter already exists to prevent duplicates
       const q = query(flashcardsCollection, where("exam", "==", "NEET"), where("subject", "==", "Biology"), where("chapter", "==", "Cell Structure and Function"));
       const querySnapshot = await getDocs(q);
 
-      if (!querySnapshot.empty) {
+      if (querySnapshot.docs.length >= neetBiologyFlashcards.length) {
         toast({
-          title: "Data already exists!",
-          description: "The flashcards for 'Cell Structure and Function' have already been seeded.",
-          variant: "destructive"
+          title: "Flashcard data already exists!",
+          description: "The Biology flashcards for 'Cell Structure and Function' have already been seeded.",
         });
-        setIsLoading(false);
+        setIsFlashcardDone(true);
+        setIsFlashcardLoading(false);
         return;
       }
 
-      // Use a batch write for efficiency
       const batch = writeBatch(firestore);
       neetBiologyFlashcards.forEach((flashcard) => {
-        const docRef = addDoc(flashcardsCollection, flashcard)._key.path.segments.reduce((acc, s) => acc ? doc(acc, s) : doc(flashcardsCollection, s));
+        const docRef = doc(flashcardsCollection);
         batch.set(docRef, flashcard);
       });
 
@@ -49,47 +52,122 @@ export default function SeedPage() {
         title: "Success!",
         description: `Seeded ${neetBiologyFlashcards.length} Biology flashcards.`,
       });
-      setIsDone(true);
+      setIsFlashcardDone(true);
     } catch (error) {
-      console.error("Error seeding database:", error);
+      console.error("Error seeding flashcards:", error);
       const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
       toast({
-        title: "Error seeding database",
+        title: "Error seeding flashcards",
         description: errorMessage,
         variant: "destructive"
       });
     } finally {
-      setIsLoading(false);
+      setIsFlashcardLoading(false);
+    }
+  };
+  
+  const handleSeedMCQs = async () => {
+    setIsMcqLoading(true);
+    setIsMcqDone(false);
+
+    try {
+      const mcqsCollection = collection(firestore, 'mcqs');
+      
+      const q = query(mcqsCollection, where("exam", "==", "NEET"), where("subject", "==", "Biology"), where("chapter", "==", "Cell Structure and Function"));
+      const querySnapshot = await getDocs(q);
+
+      if (querySnapshot.docs.length >= neetBiologyMCQs.length) {
+        toast({
+          title: "MCQ data already exists!",
+          description: "The Biology MCQs for 'Cell Structure and Function' have already been seeded.",
+        });
+        setIsMcqDone(true);
+        setIsMcqLoading(false);
+        return;
+      }
+
+      const batch = writeBatch(firestore);
+      neetBiologyMCQs.forEach((mcq) => {
+        const docRef = doc(mcqsCollection);
+        batch.set(docRef, mcq);
+      });
+
+      await batch.commit();
+
+      toast({
+        title: "Success!",
+        description: `Seeded ${neetBiologyMCQs.length} Biology MCQs.`,
+      });
+      setIsMcqDone(true);
+    } catch (error) {
+      console.error("Error seeding MCQs:", error);
+      const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
+      toast({
+        title: "Error seeding MCQs",
+        description: errorMessage,
+        variant: "destructive"
+      });
+    } finally {
+      setIsMcqLoading(false);
     }
   };
 
+
   return (
     <div className="container mx-auto flex min-h-[calc(100vh-200px)] items-center justify-center py-16">
-      <Card className="w-full max-w-lg">
-        <CardHeader>
-          <CardTitle>Seed Firestore Database</CardTitle>
-          <CardDescription>
-            Click the button below to populate the Firestore database with the initial set of NEET flashcards. This should only be done once.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button onClick={handleSeed} disabled={isLoading || isDone} className="w-full">
-            {isLoading ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Seeding...
-              </>
-            ) : isDone ? (
-              <>
-                <Check className="mr-2 h-4 w-4" />
-                Seeding Complete
-              </>
-            ) : (
-              'Seed NEET Biology Flashcards'
-            )}
-          </Button>
-        </CardContent>
-      </Card>
+      <div className="grid w-full max-w-2xl grid-cols-1 gap-8 md:grid-cols-2">
+        <Card className="w-full">
+          <CardHeader>
+            <CardTitle>Seed Flashcards</CardTitle>
+            <CardDescription>
+              Populate the database with the initial set of NEET Biology flashcards. This should only be done once.
+            </CardDescription>
+          </CardHeader>
+          <CardFooter>
+            <Button onClick={handleSeedFlashcards} disabled={isFlashcardLoading || isFlashcardDone} className="w-full">
+              {isFlashcardLoading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Seeding...
+                </>
+              ) : isFlashcardDone ? (
+                <>
+                  <Check className="mr-2 h-4 w-4" />
+                  Seeding Complete
+                </>
+              ) : (
+                'Seed Biology Flashcards'
+              )}
+            </Button>
+          </CardFooter>
+        </Card>
+        
+        <Card className="w-full">
+          <CardHeader>
+            <CardTitle>Seed MCQs</CardTitle>
+            <CardDescription>
+              Populate the database with the initial set of NEET Biology MCQs for practice. This should only be done once.
+            </CardDescription>
+          </CardHeader>
+          <CardFooter>
+             <Button onClick={handleSeedMCQs} disabled={isMcqLoading || isMcqDone} className="w-full">
+              {isMcqLoading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Seeding...
+                </>
+              ) : isMcqDone ? (
+                <>
+                  <Check className="mr-2 h-4 w-4" />
+                  Seeding Complete
+                </>
+              ) : (
+                'Seed Biology MCQs'
+              )}
+            </Button>
+          </CardFooter>
+        </Card>
+      </div>
     </div>
   );
 }

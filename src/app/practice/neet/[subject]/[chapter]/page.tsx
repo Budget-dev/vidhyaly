@@ -1,0 +1,233 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { collection, query, where, orderBy } from 'firebase/firestore';
+import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
+import { NEETMCQ } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Progress } from '@/components/ui/progress';
+import { Separator } from '@/components/ui/separator';
+import { CheckCircle, XCircle, ChevronRight, Repeat, Trophy } from 'lucide-react';
+import Link from 'next/link';
+import { cn } from '@/lib/utils';
+
+// Fisher-Yates Shuffle algorithm
+const shuffleArray = <T,>(array: T[]): T[] => {
+  const newArray = [...array];
+  for (let i = newArray.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+  }
+  return newArray;
+};
+
+
+export default function MCQPracticePage() {
+  const params = useParams();
+  const router = useRouter();
+  const subject = params.subject as string;
+  const chapter = decodeURIComponent(params.chapter as string);
+
+  const { firestore } = useFirebase();
+
+  // State
+  const [shuffledMCQs, setShuffledMCQs] = useState<NEETMCQ[]>([]);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [selectedOption, setSelectedOption] = useState<number | null>(null);
+  const [isAnswered, setIsAnswered] = useState(false);
+  const [score, setScore] = useState(0);
+  const [showResults, setShowResults] = useState(false);
+
+  // Data fetching
+  const mcqsQuery = useMemoFirebase(() => {
+    if (!firestore || !subject || !chapter) return null;
+    return query(
+      collection(firestore, 'mcqs'),
+      where('exam', '==', 'NEET'),
+      where('subject', '==', subject),
+      where('chapter', '==', chapter)
+    );
+  }, [firestore, subject, chapter]);
+
+  const { data: mcqs, isLoading, error } = useCollection<NEETMCQ>(mcqsQuery);
+
+  useEffect(() => {
+    if (mcqs && mcqs.length > 0) {
+      setShuffledMCQs(shuffleArray(mcqs));
+    }
+  }, [mcqs]);
+  
+  const handleOptionSelect = (optionIndex: number) => {
+    if (isAnswered) return;
+
+    setIsAnswered(true);
+    setSelectedOption(optionIndex);
+    if (optionIndex === shuffledMCQs[currentQuestionIndex].correctIndex) {
+      setScore(prev => prev + 1);
+    }
+  };
+
+  const handleNextQuestion = () => {
+    if (currentQuestionIndex < shuffledMCQs.length - 1) {
+      setCurrentQuestionIndex(prev => prev + 1);
+      setIsAnswered(false);
+      setSelectedOption(null);
+    } else {
+      setShowResults(true);
+    }
+  };
+  
+  const handleRestart = () => {
+    setShowResults(false);
+    setScore(0);
+    setCurrentQuestionIndex(0);
+    setIsAnswered(false);
+    setSelectedOption(null);
+    if(mcqs) setShuffledMCQs(shuffleArray(mcqs));
+  };
+
+
+  // Loading and Error States
+  if (isLoading) {
+    return (
+      <div className="container mx-auto max-w-2xl py-16 px-4">
+        <Skeleton className="h-8 w-3/4 mb-4" />
+        <Skeleton className="h-4 w-1/2 mb-8" />
+        <Skeleton className="h-10 w-full mb-4" />
+        <Skeleton className="h-10 w-full mb-4" />
+        <Skeleton className="h-10 w-full mb-4" />
+        <Skeleton className="h-10 w-full" />
+      </div>
+    );
+  }
+
+  if (error || !mcqs || mcqs.length === 0) {
+    return (
+      <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-200px)] py-16 px-4 text-center">
+        <h2 className="text-2xl font-semibold text-primary mb-2">No MCQs Found</h2>
+        <p className="text-muted-foreground mb-6">
+          {error ? `An error occurred: ${error.message}` : `MCQs for "${chapter}" are not available yet.`}
+        </p>
+        <Button asChild>
+          <Link href={`/flashcards/neet/${subject}`}>Back to Chapters</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  const currentQuestion = shuffledMCQs[currentQuestionIndex];
+  const progress = ((currentQuestionIndex + 1) / shuffledMCQs.length) * 100;
+
+  // Results Screen
+  if (showResults) {
+    const accuracy = Math.round((score / shuffledMCQs.length) * 100);
+    return (
+      <div className="container mx-auto flex items-center justify-center min-h-[calc(100vh-150px)] py-8 px-4">
+        <Card className="w-full max-w-md text-center shadow-soft">
+          <CardHeader>
+            <div className="mx-auto bg-yellow-100 rounded-full p-3 w-fit">
+              <Trophy className="w-8 h-8 text-yellow-500" />
+            </div>
+            <CardTitle className="text-3xl font-bold mt-4">Quiz Complete!</CardTitle>
+            <CardDescription>You have finished the practice session for {chapter}.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="text-5xl font-bold">{accuracy}%</div>
+            <div className="text-lg text-muted-foreground">Accuracy</div>
+            <div className="text-xl font-semibold">You scored {score} out of {shuffledMCQs.length}</div>
+            <p className="text-sm text-muted-foreground pt-4">More chapter-wise practice coming soon.</p>
+          </CardContent>
+          <CardFooter className="flex-col sm:flex-row gap-4">
+            <Button variant="outline" onClick={handleRestart} className="w-full">
+              <Repeat className="mr-2 h-4 w-4" /> Try Again
+            </Button>
+            <Button onClick={() => router.push(`/flashcards/neet/${subject}`)} className="w-full">
+              Back to Chapters
+            </Button>
+          </CardFooter>
+        </Card>
+      </div>
+    );
+  }
+
+
+  return (
+    <div className="container mx-auto max-w-2xl min-h-[calc(100vh-150px)] py-8 px-4">
+        <div className="w-full mb-6">
+            <div className="flex justify-between items-center mb-2">
+                <h1 className="text-sm font-semibold text-primary">{chapter}</h1>
+                <p className="text-sm font-semibold text-muted-foreground">
+                    Question {currentQuestionIndex + 1} of {shuffledMCQs.length}
+                </p>
+            </div>
+            <Progress value={progress} className="w-full" />
+        </div>
+
+        <Card>
+            <CardHeader>
+                <CardTitle className="text-xl leading-relaxed">{currentQuestion.question}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+                {currentQuestion.options.map((option, index) => {
+                    const isCorrect = index === currentQuestion.correctIndex;
+                    const isSelected = selectedOption === index;
+                    let stateClass = '';
+                    if(isAnswered) {
+                        if(isCorrect) stateClass = 'bg-green-100 border-green-500 text-green-800';
+                        else if (isSelected) stateClass = 'bg-red-100 border-red-500 text-red-800';
+                    }
+                    return (
+                        <Button
+                            key={index}
+                            variant="outline"
+                            className={cn("w-full h-auto justify-start text-left py-3 whitespace-normal", stateClass, isAnswered ? "cursor-not-allowed" : "hover:bg-accent/50")}
+                            onClick={() => handleOptionSelect(index)}
+                            disabled={isAnswered}
+                        >
+                           {isAnswered && (
+                            <>
+                                {isCorrect && <CheckCircle className="mr-3 h-5 w-5 shrink-0"/>}
+                                {isSelected && !isCorrect && <XCircle className="mr-3 h-5 w-5 shrink-0"/>}
+                                {!isSelected && !isCorrect && <div className="mr-3 h-5 w-5 shrink-0"/>}
+                            </>
+                           )}
+                           {!isAnswered && <div className="mr-3 h-5 w-5 shrink-0"/>}
+                           <span>{option}</span>
+                        </Button>
+                    );
+                })}
+            </CardContent>
+        </Card>
+
+        {isAnswered && (
+            <>
+                <Separator className="my-6" />
+                <div className="p-4 bg-secondary rounded-lg">
+                    <h3 className="font-bold text-lg text-primary mb-2">Explanation</h3>
+                    <p className="text-muted-foreground">{currentQuestion.explanation}</p>
+                </div>
+            </>
+        )}
+        
+        <div className="mt-8 flex justify-end">
+            <Button
+                size="lg"
+                onClick={handleNextQuestion}
+                disabled={!isAnswered}
+            >
+                {currentQuestionIndex === shuffledMCQs.length - 1 ? 'Finish Quiz' : 'Next Question'}
+                <ChevronRight className="ml-2 h-5 w-5" />
+            </Button>
+        </div>
+        
+        <div className="text-center mt-12">
+            <p className="text-sm text-muted-foreground">
+                Note: These questions are for NEET practice based on NCERT syllabus.
+            </p>
+        </div>
+    </div>
+  );
+}
