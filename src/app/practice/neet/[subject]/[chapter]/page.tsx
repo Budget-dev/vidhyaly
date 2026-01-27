@@ -119,14 +119,20 @@ export default function MCQPracticePage() {
                 }));
             });
     }).catch(e => {
-        console.error("Error reading analytics data:", e);
-        if (e instanceof Error && e.message.includes('permission-denied')) {
-          errorEmitter.emit('permission-error', new FirestorePermissionError({
-              path: analyticsRef.path,
-              operation: 'get',
-          }));
+        // Handle potential errors during the background analytics update.
+        // A Firestore error object often has a 'code' property.
+        if (e && (e as any).code === 'permission-denied') {
+            // This is a specific permission error on reading the analytics doc.
+            // We can emit it for the developer overlay.
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: analyticsRef.path,
+                operation: 'get',
+            }));
+        } else {
+            // For all other errors (network issues, etc.), log them for debugging
+            // but do not crash the application, as this is a background task.
+            console.error("Failed to update analytics data in the background:", e);
         }
-        // Other errors from getDoc are intentionally swallowed to not crash the UI.
     });
   }, [user, firestore]);
   
