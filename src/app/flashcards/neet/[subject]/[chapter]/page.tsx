@@ -82,64 +82,63 @@ export default function FlashcardPlayerPage() {
   }, [api])
 
 
-  const updateStreak = useCallback(async (userId: string, cardIndex: number) => {
+  const updateStreak = useCallback((userId: string, cardIndex: number) => {
     if (!firestore || studiedInSession.has(cardIndex)) return;
 
     setStudiedInSession(prev => new Set(prev).add(cardIndex));
     const analyticsRef = doc(firestore, 'analytics', userId);
     
-    try {
-        const analyticsSnap = await getDoc(analyticsRef);
-        const today = new Date();
-        const todayStr = today.toISOString().split('T')[0];
+    getDoc(analyticsRef).then(analyticsSnap => {
+      const today = new Date();
+      const todayStr = today.toISOString().split('T')[0];
 
-        if (!analyticsSnap.exists()) {
-            const initialData = {
-                userId,
-                mcqsAttempted: 0,
-                mcqsCorrect: 0,
-                flashcardsStudied: 1,
-                currentStreak: 1,
-                longestStreak: 1,
-                lastActivityDate: todayStr,
-                updatedAt: serverTimestamp(),
-            };
-            setDoc(analyticsRef, initialData)
-                .catch(error => {
-                    errorEmitter.emit('permission-error', new FirestorePermissionError({
-                        path: analyticsRef.path,
-                        operation: 'create',
-                        requestResourceData: initialData,
-                    }));
-                });
-            return;
-        }
-
-        const data = analyticsSnap.data();
-        const lastActivity = new Date(data.lastActivityDate);
-        const updates: any = { flashcardsStudied: increment(1), updatedAt: serverTimestamp() };
-
-        if (!isToday(lastActivity)) {
-            let newStreak = data.currentStreak;
-            if (isYesterday(lastActivity)) {
-                newStreak++;
-            } else {
-                newStreak = 1; // Streak broken
-            }
-            updates.currentStreak = newStreak;
-            updates.longestStreak = Math.max(data.longestStreak || 0, newStreak);
-            updates.lastActivityDate = todayStr;
-        }
-        
-        updateDoc(analyticsRef, updates)
+      if (!analyticsSnap.exists()) {
+        const initialData = {
+          userId,
+          mcqsAttempted: 0,
+          mcqsCorrect: 0,
+          flashcardsStudied: 1,
+          currentStreak: 1,
+          longestStreak: 1,
+          lastActivityDate: todayStr,
+          updatedAt: serverTimestamp(),
+        };
+        setDoc(analyticsRef, initialData)
             .catch(error => {
                 errorEmitter.emit('permission-error', new FirestorePermissionError({
                     path: analyticsRef.path,
-                    operation: 'update',
-                    requestResourceData: updates,
+                    operation: 'create',
+                    requestResourceData: initialData,
                 }));
             });
-    } catch (e) {
+        return;
+      }
+
+      const data = analyticsSnap.data();
+      const lastActivity = new Date(data.lastActivityDate);
+      const updates: any = { flashcardsStudied: increment(1), updatedAt: serverTimestamp() };
+
+      if (!isToday(lastActivity)) {
+          let newStreak = data.currentStreak;
+          if (isYesterday(lastActivity)) {
+              newStreak++;
+          } else {
+              newStreak = 1; // Streak broken
+          }
+          updates.currentStreak = newStreak;
+          updates.longestStreak = Math.max(data.longestStreak || 0, newStreak);
+          updates.lastActivityDate = todayStr;
+      }
+      
+      updateDoc(analyticsRef, updates)
+          .catch(error => {
+              errorEmitter.emit('permission-error', new FirestorePermissionError({
+                  path: analyticsRef.path,
+                  operation: 'update',
+                  requestResourceData: updates,
+              }));
+          });
+    }).catch(e => {
         console.error("Error reading analytics data:", e);
         if (e instanceof Error && e.message.includes('permission-denied')) {
             errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -147,7 +146,8 @@ export default function FlashcardPlayerPage() {
                 operation: 'get',
             }));
         }
-    }
+        // Other errors from getDoc are intentionally swallowed to not crash the UI.
+    });
   }, [firestore, studiedInSession]);
 
   useEffect(() => {

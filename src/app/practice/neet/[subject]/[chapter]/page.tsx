@@ -60,76 +60,74 @@ export default function MCQPracticePage() {
     }
   }, [mcqs]);
 
-  const trackAnswer = useCallback(async (isCorrect: boolean) => {
+  const trackAnswer = useCallback((isCorrect: boolean) => {
     if (!user || !firestore) return;
 
     const analyticsRef = doc(firestore, 'analytics', user.uid);
     const today = new Date();
     const todayStr = today.toISOString().split('T')[0];
 
-    try {
-      const analyticsSnap = await getDoc(analyticsRef);
+    getDoc(analyticsRef).then(analyticsSnap => {
+        if (!analyticsSnap.exists()) {
+            const initialData = {
+            userId: user.uid,
+            mcqsAttempted: 1,
+            mcqsCorrect: isCorrect ? 1 : 0,
+            flashcardsStudied: 0,
+            currentStreak: 1,
+            longestStreak: 1,
+            lastActivityDate: todayStr,
+            updatedAt: serverTimestamp(),
+            };
+            setDoc(analyticsRef, initialData)
+                .catch(error => {
+                    errorEmitter.emit('permission-error', new FirestorePermissionError({
+                        path: analyticsRef.path,
+                        operation: 'create',
+                        requestResourceData: initialData,
+                    }));
+                });
+            return;
+        }
 
-      if (!analyticsSnap.exists()) {
-        const initialData = {
-          userId: user.uid,
-          mcqsAttempted: 1,
-          mcqsCorrect: isCorrect ? 1 : 0,
-          flashcardsStudied: 0,
-          currentStreak: 1,
-          longestStreak: 1,
-          lastActivityDate: todayStr,
-          updatedAt: serverTimestamp(),
+        const data = analyticsSnap.data();
+        const lastActivity = new Date(data.lastActivityDate);
+        const updates: any = {
+            mcqsAttempted: increment(1),
+            mcqsCorrect: isCorrect ? increment(1) : increment(0),
+            updatedAt: serverTimestamp(),
         };
-        setDoc(analyticsRef, initialData)
+
+        if (!isToday(lastActivity)) {
+            let newStreak = data.currentStreak;
+            if (isYesterday(lastActivity)) {
+            newStreak++;
+            } else {
+            newStreak = 1; // Streak broken
+            }
+            updates.currentStreak = newStreak;
+            updates.longestStreak = Math.max(data.longestStreak || 0, newStreak);
+            updates.lastActivityDate = todayStr;
+        }
+
+        updateDoc(analyticsRef, updates)
             .catch(error => {
                 errorEmitter.emit('permission-error', new FirestorePermissionError({
                     path: analyticsRef.path,
-                    operation: 'create',
-                    requestResourceData: initialData,
+                    operation: 'update',
+                    requestResourceData: updates,
                 }));
             });
-        return;
-      }
-
-      const data = analyticsSnap.data();
-      const lastActivity = new Date(data.lastActivityDate);
-      const updates: any = {
-        mcqsAttempted: increment(1),
-        mcqsCorrect: isCorrect ? increment(1) : increment(0),
-        updatedAt: serverTimestamp(),
-      };
-
-      if (!isToday(lastActivity)) {
-        let newStreak = data.currentStreak;
-        if (isYesterday(lastActivity)) {
-          newStreak++;
-        } else {
-          newStreak = 1; // Streak broken
+    }).catch(e => {
+        console.error("Error reading analytics data:", e);
+        if (e instanceof Error && e.message.includes('permission-denied')) {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+              path: analyticsRef.path,
+              operation: 'get',
+          }));
         }
-        updates.currentStreak = newStreak;
-        updates.longestStreak = Math.max(data.longestStreak || 0, newStreak);
-        updates.lastActivityDate = todayStr;
-      }
-
-      updateDoc(analyticsRef, updates)
-        .catch(error => {
-            errorEmitter.emit('permission-error', new FirestorePermissionError({
-                path: analyticsRef.path,
-                operation: 'update',
-                requestResourceData: updates,
-            }));
-        });
-
-    } catch (e) {
-      console.error("Error reading analytics data:", e);
-      if (e instanceof Error && e.message.includes('permission-denied')) {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: analyticsRef.path,
-            operation: 'get',
-        }));
-    }
-    }
+        // Other errors from getDoc are intentionally swallowed to not crash the UI.
+    });
   }, [user, firestore]);
   
   const handleOptionSelect = (optionIndex: number) => {
