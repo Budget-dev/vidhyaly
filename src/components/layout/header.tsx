@@ -22,7 +22,8 @@ import {
   RefreshCw, 
   Signal, 
   Users,
-  Loader2
+  Loader2,
+  Bot
 } from 'lucide-react';
 import { useUser } from "@/firebase";
 import { UserMenu } from "@/components/auth/user-menu";
@@ -35,7 +36,8 @@ export function Header() {
     { href: '/flashcards', label: 'Flashcards', icon: Layers },
     { href: '/smart-learn', label: 'Learn', icon: RefreshCw },
     { href: '/study-guides', label: 'Study Guides', icon: FileText },
-    { href: '/practice-tests', label: 'Test', icon: FileCheck },
+    { href: '/practice-tests', label: 'Practice Tests', icon: FileCheck },
+    { href: '/ai-tutor', label: 'AI Tutor', icon: Bot },
     { href: '/expert-solutions', label: 'Expert solutions', icon: BookOpen },
     { href: '/group-study', label: 'Study groups', icon: Users },
   ];

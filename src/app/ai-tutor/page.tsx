@@ -1,12 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { askAITutor, type AITutorInput } from '@/ai/flows/ai-tutor-flow';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Bot, Loader2, Send, User as UserIcon } from 'lucide-react';
+import { Bot, Loader2, Send, User as UserIcon, Volume2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/firebase';
 import Link from 'next/link';
@@ -15,6 +15,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 interface Message {
   role: 'user' | 'model';
   content: string;
+  audio?: string; // Audio data URI
 }
 
 export default function AiTutorPage() {
@@ -22,6 +23,8 @@ export default function AiTutorPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   const getInitials = (name: string | null | undefined) => {
     if (!name) return 'U';
@@ -32,21 +35,38 @@ export default function AiTutorPage() {
     return name.substring(0, 2).toUpperCase();
   }
 
+  // Autoplay audio for the latest message
+  useEffect(() => {
+    const lastMessage = messages[messages.length - 1];
+    if (lastMessage?.role === 'model' && lastMessage.audio && audioRef.current) {
+      audioRef.current.src = lastMessage.audio;
+      audioRef.current.play().catch(e => console.error("Audio autoplay failed:", e));
+    }
+  }, [messages]);
+
+  // Auto-scroll to the bottom
+  useEffect(() => {
+    if (scrollAreaRef.current) {
+      scrollAreaRef.current.scrollTo({ top: scrollAreaRef.current.scrollHeight, behavior: 'smooth' });
+    }
+  }, [messages, isLoading]);
+
   const handleSendMessage = async () => {
     if (!input.trim()) return;
 
     const userMessage: Message = { role: 'user', content: input };
-    setMessages(prev => [...prev, userMessage]);
+    const currentMessages: Message[] = [...messages, userMessage];
+    setMessages(currentMessages);
     setInput('');
     setIsLoading(true);
 
     try {
       const flowInput: AITutorInput = {
         question: input,
-        history: messages,
+        history: currentMessages.map(({ audio, ...rest }) => rest), // Don't send audio back to the model
       };
       const result = await askAITutor(flowInput);
-      const modelMessage: Message = { role: 'model', content: result.answer };
+      const modelMessage: Message = { role: 'model', content: result.answer, audio: result.audio };
       setMessages(prev => [...prev, modelMessage]);
     } catch (error) {
       console.error("AI Tutor Error:", error);
@@ -56,6 +76,14 @@ export default function AiTutorPage() {
       setIsLoading(false);
     }
   };
+  
+  const playAudio = (audioDataUri: string | undefined) => {
+    if (audioDataUri && audioRef.current) {
+        audioRef.current.src = audioDataUri;
+        audioRef.current.play();
+    }
+  }
+
 
   if (isUserLoading) {
     return (
@@ -79,6 +107,7 @@ export default function AiTutorPage() {
 
   return (
     <div className="container mx-auto flex h-[calc(100vh-100px)] justify-center items-center py-4">
+      <audio ref={audioRef} hidden />
       <Card className="w-full max-w-2xl h-full flex flex-col shadow-soft">
         <CardHeader className="text-center border-b">
           <CardTitle className="text-2xl font-bold flex items-center justify-center gap-2">
@@ -88,7 +117,7 @@ export default function AiTutorPage() {
           <CardDescription>Your personal NEET study assistant. Ask me anything!</CardDescription>
         </CardHeader>
         <CardContent className="flex-1 flex flex-col gap-4 overflow-hidden p-4">
-          <ScrollArea className="flex-1 pr-4 -mr-4">
+          <ScrollArea className="flex-1 pr-4 -mr-4" ref={scrollAreaRef}>
             <div className="space-y-6">
               {messages.length === 0 && (
                 <div className="text-center text-muted-foreground p-8">
@@ -106,6 +135,11 @@ export default function AiTutorPage() {
                   )}
                   <div className={cn("p-3 rounded-lg max-w-[85%] prose prose-sm", message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-secondary')}>
                     <p className="whitespace-pre-wrap">{message.content}</p>
+                     {message.role === 'model' && message.audio && (
+                        <Button variant="ghost" size="icon" className="mt-2 h-7 w-7" onClick={() => playAudio(message.audio)}>
+                            <Volume2 className="h-4 w-4 text-muted-foreground" />
+                        </Button>
+                    )}
                   </div>
                    {message.role === 'user' && (
                     <Avatar className="flex-shrink-0 w-8 h-8">
