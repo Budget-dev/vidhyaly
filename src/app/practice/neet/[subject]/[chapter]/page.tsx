@@ -170,33 +170,40 @@ export default function MCQPracticePage() {
             <CardHeader>
                 <CardTitle className="text-lg md:text-xl leading-relaxed">{currentQuestion.question}</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-3">
                 {currentQuestion.options.map((option, index) => {
                     const isCorrect = index === currentQuestion.correctIndex;
                     const isSelected = selectedOption === index;
                     let stateClass = '';
                     if(isAnswered) {
-                        if(isCorrect) stateClass = 'bg-green-100 border-green-500 text-green-800 hover:bg-green-100';
-                        else if (isSelected) stateClass = 'bg-red-100 border-red-500 text-red-800 hover:bg-red-100';
+                        if(isCorrect) stateClass = 'bg-green-100 border-green-500 text-green-900';
+                        else if (isSelected) stateClass = 'bg-red-100 border-red-500 text-red-900';
+                    } else {
+                        stateClass = 'border-muted bg-background hover:bg-accent/10 hover:border-accent'
                     }
+
                     return (
-                        <Button
+                        <div
                             key={index}
-                            variant="outline"
-                            className={cn("w-full h-auto justify-start text-left text-base py-4 whitespace-normal", stateClass, isAnswered ? "cursor-not-allowed" : "hover:bg-accent/10")}
-                            onClick={() => handleOptionSelect(index)}
-                            disabled={isAnswered}
+                            onClick={() => !isAnswered && handleOptionSelect(index)}
+                            className={cn(
+                                "flex items-center w-full h-auto justify-start text-left text-base p-4 whitespace-normal rounded-lg border-2 transition-all",
+                                isAnswered ? "cursor-not-allowed" : "cursor-pointer",
+                                stateClass
+                            )}
                         >
-                           <div className="shrink-0 w-5 mr-3 flex items-center justify-center">
-                             {isAnswered && (
+                           <div className="shrink-0 w-6 mr-3 flex items-center justify-center">
+                             {isAnswered ? (
                                <>
-                                 {isCorrect && <CheckCircle className="h-5 w-5 text-green-600"/>}
-                                 {isSelected && !isCorrect && <XCircle className="h-5 w-5 text-red-600"/>}
+                                 {isCorrect && <CheckCircle className="h-6 w-6 text-green-600"/>}
+                                 {isSelected && !isCorrect && <XCircle className="h-6 w-6 text-red-600"/>}
                                </>
+                             ) : (
+                                <div className="h-5 w-5 rounded-full border-2 border-muted-foreground" />
                              )}
                            </div>
                            <span className="flex-1">{option}</span>
-                        </Button>
+                        </div>
                     );
                 })}
             </CardContent>

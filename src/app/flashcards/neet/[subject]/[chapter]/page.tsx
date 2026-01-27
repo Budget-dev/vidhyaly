@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { collection, query, where, orderBy } from 'firebase/firestore';
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Flashcard } from '@/components/flashcards/Flashcard';
 import { ChevronLeft, ChevronRight, Shuffle, BrainCircuit } from 'lucide-react';
 import Link from 'next/link';
+import { cn } from '@/lib/utils';
 
 // Fisher-Yates Shuffle algorithm
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -31,6 +32,7 @@ export default function FlashcardPlayerPage() {
   const [shuffledCards, setShuffledCards] = useState<NEETFlashcard[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
+  const [isAnimating, setIsAnimating] = useState(false);
 
   const flashcardsQuery = useMemoFirebase(() => {
     if (!firestore || !subject || !chapter) return null;
@@ -51,26 +53,31 @@ export default function FlashcardPlayerPage() {
     }
   }, [flashcards]);
 
-  const handleNext = () => {
+  const changeCard = (newIndex: number) => {
     setIsFlipped(false);
+    setIsAnimating(true);
     setTimeout(() => {
-      setCurrentIndex((prev) => (prev + 1) % shuffledCards.length);
-    }, 150);
+      setCurrentIndex(newIndex);
+      setIsAnimating(false);
+    }, 200);
+  };
+
+  const handleNext = () => {
+    changeCard((currentIndex + 1) % shuffledCards.length);
   };
 
   const handlePrev = () => {
-    setIsFlipped(false);
-    setTimeout(() => {
-      setCurrentIndex((prev) => (prev - 1 + shuffledCards.length) % shuffledCards.length);
-    }, 150);
+    changeCard((currentIndex - 1 + shuffledCards.length) % shuffledCards.length);
   };
   
   const handleShuffle = () => {
     setIsFlipped(false);
+    setIsAnimating(true);
     setTimeout(() => {
       setShuffledCards(shuffleArray(shuffledCards));
       setCurrentIndex(0);
-    }, 150);
+      setIsAnimating(false);
+    }, 200);
   };
 
   if (isLoading) {
@@ -108,7 +115,12 @@ export default function FlashcardPlayerPage() {
         <p className="text-muted-foreground mt-1">{subject}</p>
       </div>
 
-      <div className="w-full max-w-2xl min-h-[18rem] h-auto mb-6 cursor-pointer">
+      <div 
+        className={cn(
+          "w-full max-w-2xl min-h-[18rem] h-auto mb-6 cursor-pointer transition-all duration-200",
+          isAnimating ? 'scale-95 opacity-0' : 'scale-100 opacity-100'
+        )}
+      >
         {currentCard && (
             <Flashcard
             front={currentCard.front}

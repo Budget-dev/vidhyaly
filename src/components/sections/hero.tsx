@@ -53,7 +53,7 @@ export function Hero() {
           <p className="max-w-md text-lg text-muted-foreground">
             The intelligent study platform built for ambitious learners who demand more than memorization.
           </p>
-          <div className="flex items-center gap-4">
+          <div className="flex w-full flex-col gap-4 sm:w-auto sm:flex-row">
             <Button size="lg" className="bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4] text-white font-bold shadow-soft transition-transform hover:scale-105">
               Start Learning Free
             </Button>
