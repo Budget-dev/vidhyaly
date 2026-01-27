@@ -1,0 +1,383 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the QuizPro application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user account was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user account was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Flashcard": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Flashcard",
+      "type": "object",
+      "description": "Represents a flashcard created by a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Flashcard entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Flashcard)"
+        },
+        "frontText": {
+          "type": "string",
+          "description": "Text content on the front of the flashcard."
+        },
+        "backText": {
+          "type": "string",
+          "description": "Text content on the back of the flashcard."
+        },
+        "frontImageURL": {
+          "type": "string",
+          "description": "URL to the image on the front of the flashcard.",
+          "format": "uri"
+        },
+        "backImageURL": {
+          "type": "string",
+          "description": "URL to the image on the back of the flashcard.",
+          "format": "uri"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the flashcard was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the flashcard was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "frontText",
+        "backText",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudyGuide": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "StudyGuide",
+      "type": "object",
+      "description": "Represents a study guide created and shared by users.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the StudyGuide entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N StudyGuide)"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the study guide."
+        },
+        "content": {
+          "type": "string",
+          "description": "The rich text content of the study guide."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the study guide was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the study guide was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "content",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PracticeTest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PracticeTest",
+      "type": "object",
+      "description": "Represents a practice test generated from flashcards and study guides.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PracticeTest entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N PracticeTest)"
+        },
+        "flashcardIds": {
+          "type": "array",
+          "description": "References to Flashcards included in the Practice Test. (Relationship: Flashcard N:N PracticeTest)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "studyGuideIds": {
+          "type": "array",
+          "description": "References to StudyGuides included in the Practice Test. (Relationship: StudyGuide N:N PracticeTest)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the practice test was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the practice test was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GroupStudySession": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "GroupStudySession",
+      "type": "object",
+      "description": "Represents a collaborative study session with multiple users.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the GroupStudySession entity."
+        },
+        "userIds": {
+          "type": "array",
+          "description": "References to Users participating in the session. (Relationship: User N:N GroupStudySession)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "startTime": {
+          "type": "string",
+          "description": "Timestamp indicating when the study session starts.",
+          "format": "date-time"
+        },
+        "endTime": {
+          "type": "string",
+          "description": "Timestamp indicating when the study session ends.",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the group study session was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the group study session was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "startTime",
+        "endTime",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AnalyticsDashboard": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AnalyticsDashboard",
+      "type": "object",
+      "description": "Represents a dashboard that tracks user progress, strengths, and weaknesses.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AnalyticsDashboard entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:1 AnalyticsDashboard)"
+        },
+        "data": {
+          "type": "string",
+          "description": "Serialized JSON string containing the analytics data."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the analytics dashboard was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the analytics dashboard was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "data",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles.  Authorization is based on `request.auth.uid == userId`.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/flashcards/{flashcardId}",
+        "definition": {
+          "entityName": "Flashcard",
+          "schema": {
+            "$ref": "#/backend/entities/Flashcard"
+          },
+          "description": "Stores flashcards created by a specific user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "flashcardId",
+              "description": "The unique identifier of the flashcard."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/studyGuides/{studyGuideId}",
+        "definition": {
+          "entityName": "StudyGuide",
+          "schema": {
+            "$ref": "#/backend/entities/StudyGuide"
+          },
+          "description": "Stores study guides created by a specific user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "studyGuideId",
+              "description": "The unique identifier of the study guide."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/practiceTests/{practiceTestId}",
+        "definition": {
+          "entityName": "PracticeTest",
+          "schema": {
+            "$ref": "#/backend/entities/PracticeTest"
+          },
+          "description": "Stores practice tests created by a specific user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "practiceTestId",
+              "description": "The unique identifier of the practice test."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/groupStudySessions/{groupStudySessionId}",
+        "definition": {
+          "entityName": "GroupStudySession",
+          "schema": {
+            "$ref": "#/backend/entities/GroupStudySession"
+          },
+          "description": "Stores group study sessions.  Authorization is based on whether the user's ID is in the `userIds` array.",
+          "params": [
+            {
+              "name": "groupStudySessionId",
+              "description": "The unique identifier of the group study session."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/analyticsDashboards/{analyticsDashboardId}",
+        "definition": {
+          "entityName": "AnalyticsDashboard",
+          "schema": {
+            "$ref": "#/backend/entities/AnalyticsDashboard"
+          },
+          "description": "Stores analytics dashboards for a specific user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "analyticsDashboardId",
+              "description": "The unique identifier of the analytics dashboard."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability for the QuizPro application. User-generated content (Flashcards, Study Guides, Practice Tests, AnalyticsDashboard) is stored under the `/users/{userId}` path, guaranteeing clear ownership and simplifying security rules. GroupStudySessions, due to their collaborative nature, are stored in a separate top-level collection to allow for a membership-based authorization model.\n\nAuthorization Independence is achieved by denormalizing the `userId` into each document within the user-owned subcollections. For example, each flashcard stores the `userId` of its creator, eliminating the need for `get()` calls to the `/users/{userId}` document to verify ownership. For GroupStudySessions, the `userIds` array is used for managing membership. \n\nThe structure supports the required QAPs by segregating data based on access requirements and using a consistent membership model. Flashcards, StudyGuides, PracticeTests and AnalyticsDashboard can all be listed securely using the `userId` path.  GroupStudySessions uses the `userIds` array to control list access based on whether the user is a member of that group.\n"
+  }
+}
