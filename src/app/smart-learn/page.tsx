@@ -10,6 +10,8 @@ import { useToast } from '@/hooks/use-toast';
 import { UploadCloud, Loader2, Wand2, FileQuestion } from 'lucide-react';
 import Image from 'next/image';
 import mermaid from 'mermaid';
+import { useUser } from '@/firebase';
+import Link from 'next/link';
 
 mermaid.initialize({
   startOnLoad: false,
@@ -28,6 +30,8 @@ export default function SmartLearnPage() {
   const mermaidRef = useRef<HTMLDivElement>(null);
   // Use a key to force re-render of the mermaid div
   const [mermaidKey, setMermaidKey] = useState(0);
+
+  const { user, isUserLoading } = useUser();
 
   useEffect(() => {
     if (flowchart && mermaidRef.current) {
@@ -104,6 +108,26 @@ export default function SmartLearnPage() {
 
   const handleCardClick = () => {
     fileInputRef.current?.click();
+  }
+
+  if (isUserLoading) {
+    return (
+        <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-200px)] py-16 px-4">
+            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        </div>
+    );
+  }
+
+  if (!user) {
+    return (
+        <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-200px)] py-16 px-4 text-center">
+            <h2 className="text-3xl font-bold text-primary mb-4">Access Smart Learn</h2>
+            <p className="text-lg text-muted-foreground mb-8">Please log in to generate flowcharts from your study materials.</p>
+            <Button asChild size="lg">
+                <Link href="/login">Log In to Continue</Link>
+            </Button>
+        </div>
+    );
   }
 
   return (
