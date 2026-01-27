@@ -32,7 +32,7 @@ export default function SignUpPage() {
       username: '',
       email: '',
       password: '',
-      age: undefined,
+      age: '' as any,
       phoneNumber: '',
     },
   });
