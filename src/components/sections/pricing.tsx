@@ -13,7 +13,7 @@ const tiers = [
   },
   {
     name: "Pro",
-    price: "$9",
+    price: "₹199",
     pricePeriod: "/ month",
     description: "For serious learners who want to excel.",
     features: [
