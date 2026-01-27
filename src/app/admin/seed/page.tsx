@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useFirebase } from '@/firebase';
 import { collection, doc, writeBatch, getDocs, query, where, limit } from 'firebase/firestore';
 import { neetBiologyFlashcards } from '@/lib/neet-flashcards-seed';
-import { neetBiologyMCQs } from '@/lib/neet-biology-mcqs-seed';
+import { neetBiologyMCQs } from '@/lib/neet-mcqs-seed';
 import { neetChemistryMCQs } from '@/lib/neet-chemistry-mcqs-seed';
 import { neetPhysicsMCQs } from '@/lib/neet-physics-mcqs-seed';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -36,7 +36,7 @@ function SeedingStatus({ isLoading, isDone, title, description, seededCount }: {
                     </>
                 )}
             </div>
-            {isDone && <p className="text-sm text-muted-foreground mt-2">{seededCount > 0 ? `Added ${seededCount} new records.` : `Data was already present.`}</p>}
+            {isDone && <p className="text-sm text-muted-foreground mt-2">{seededCount > 0 ? `Added ${seededCount} new records.` : `Data for this subject was already present in the database.`}</p>}
           </CardContent>
         </Card>
     )
@@ -74,27 +74,27 @@ export default function SeedPage() {
         setCount: React.Dispatch<React.SetStateAction<number>>
     ) => {
         setLoading(true);
+        let count = 0;
         try {
             const dataCollection = collection(firestore, collectionName);
             // More specific query to check for existence
             const q = query(dataCollection, where("exam", "==", "NEET"), where("subject", "==", subject), limit(1));
             const querySnapshot = await getDocs(q);
 
-            if (!querySnapshot.empty) {
-                setCount(0);
-                toast({ title: `${subject} ${collectionName} data already exists!` });
-            } else {
+            if (querySnapshot.empty) {
                 const batch = writeBatch(firestore);
                 seedArray.forEach((item) => {
                     const docRef = doc(dataCollection);
                     batch.set(docRef, item);
                 });
                 await batch.commit();
-                setCount(seedArray.length);
+                count = seedArray.length;
                 toast({
                     title: "Success!",
                     description: `Seeded ${seedArray.length} ${subject} ${collectionName}.`,
                 });
+            } else {
+                 toast({ title: `${subject} ${collectionName} data already exists!` });
             }
         } catch (error) {
             console.error(`Error seeding ${subject} ${collectionName}:`, error);
@@ -105,6 +105,7 @@ export default function SeedPage() {
                 variant: "destructive"
             });
         } finally {
+            setCount(count);
             setLoading(false);
             setDone(true);
         }
@@ -119,17 +120,17 @@ export default function SeedPage() {
 
 
   return (
-    <div className="container mx-auto flex min-h-[calc(100vh-200px)] items-center justify-center py-16">
+    <div className="container mx-auto flex min-h-[calc(100vh-200px)] items-center justify-center py-16 px-4">
       <div className="grid w-full max-w-2xl grid-cols-1 gap-8">
         <div className="text-center">
             <h1 className="text-3xl font-bold">Seeding Database</h1>
-            <p className="text-muted-foreground mt-2">Populating Firestore with initial study content. This runs automatically.</p>
+            <p className="text-muted-foreground mt-2">Populating Firestore with initial study content for Biology, Chemistry, and Physics. This runs automatically on page load.</p>
         </div>
         <SeedingStatus 
             isLoading={isFlashcardLoading}
             isDone={isFlashcardDone}
             title="NEET Biology Flashcards"
-            description="Seeds flashcards for the Biology subject."
+            description="Seeds flashcards for the Biology subject into the 'flashcards' collection."
             seededCount={flashcardCount}
         />
          <SeedingStatus 
