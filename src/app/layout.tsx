@@ -4,6 +4,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
+import { DataSeeder } from '@/components/DataSeeder';
 
 export const metadata: Metadata = {
   title: 'QuizletPro - LEARN WITH FUN',
@@ -25,6 +26,7 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <FirebaseClientProvider>
+          <DataSeeder />
           <Header />
           <main className="pt-16">{children}</main>
           <Footer />
