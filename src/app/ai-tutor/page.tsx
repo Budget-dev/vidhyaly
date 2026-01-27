@@ -47,6 +47,12 @@ export default function AiTutorPage() {
   const handleSendMessage = async () => {
     if (!input.trim()) return;
 
+    // Stop any currently playing audio
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.src = '';
+    }
+
     const userMessage: Message = { role: 'user', content: input };
     const currentMessages: Message[] = [...messages, userMessage];
 
@@ -103,6 +109,7 @@ export default function AiTutorPage() {
   
   const playAudio = (audioDataUri: string | undefined) => {
     if (audioDataUri && audioRef.current) {
+        audioRef.current.pause();
         audioRef.current.src = audioDataUri;
         audioRef.current.play();
     }

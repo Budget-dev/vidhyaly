@@ -104,3 +104,12 @@ export const GenerateFlowchartOutputSchema = z.object({
   flowchart: z.string().describe("A flowchart in Mermaid.js syntax (graph TD)."),
 });
 export type GenerateFlowchartOutput = z.infer<typeof GenerateFlowchartOutputSchema>;
+
+// Smart Learn Image Explanation
+export const ExplainImageInputSchema = GenerateFlowchartInputSchema;
+export type ExplainImageInput = z.infer<typeof ExplainImageInputSchema>;
+
+export const ExplainImageOutputSchema = z.object({
+  explanation: z.string().describe("A text-based explanation for the user's question about the image."),
+});
+export type ExplainImageOutput = z.infer<typeof ExplainImageOutputSchema>;

@@ -2,16 +2,18 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { generateFlowchartFromImage } from '@/ai/actions/generate-flowchart-from-image';
+import { explainImageWithText } from '@/ai/actions/explain-image-with-text';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { UploadCloud, Loader2, Wand2, FileQuestion } from 'lucide-react';
+import { UploadCloud, Loader2, Wand2, FileQuestion, MessageSquare, Workflow } from 'lucide-react';
 import Image from 'next/image';
 import mermaid from 'mermaid';
 import { useUser } from '@/firebase';
 import Link from 'next/link';
+import { cn } from '@/lib/utils';
 
 mermaid.initialize({
   startOnLoad: false,
@@ -23,18 +25,23 @@ export default function SmartLearnPage() {
   const [question, setQuestion] = useState('');
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageDataUri, setImageDataUri] = useState<string | null>(null);
+
+  const [explanation, setExplanation] = useState<string | null>(null);
   const [flowchart, setFlowchart] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [view, setView] = useState<'explanation' | 'flowchart' | null>(null);
+  
+  const [isLoading, setIsLoading] = useState(false); // For initial explanation
+  const [isGeneratingFlowchart, setIsGeneratingFlowchart] = useState(false); // For flowchart
+
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mermaidRef = useRef<HTMLDivElement>(null);
-  // Use a key to force re-render of the mermaid div
   const [mermaidKey, setMermaidKey] = useState(0);
 
   const { user, isUserLoading } = useUser();
 
   useEffect(() => {
-    if (flowchart && mermaidRef.current) {
+    if (view === 'flowchart' && flowchart && mermaidRef.current) {
       mermaidRef.current.innerHTML = flowchart;
       try {
         mermaid.run({
@@ -49,7 +56,7 @@ export default function SmartLearnPage() {
         })
       }
     }
-  }, [flowchart, mermaidKey, toast]);
+  }, [view, flowchart, mermaidKey, toast]);
 
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -85,15 +92,44 @@ export default function SmartLearnPage() {
     }
 
     setIsLoading(true);
+    setExplanation(null);
     setFlowchart(null);
+    setView(null);
 
+    try {
+      const result = await explainImageWithText({
+        imageDataUri,
+        question,
+      });
+      setExplanation(result.explanation);
+      setView('explanation');
+    } catch (error) {
+      console.error('Explanation generation error:', error);
+      toast({
+        variant: 'destructive',
+        title: 'AI Error',
+        description: 'Failed to generate an explanation. Please try again.',
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGenerateFlowchart = async () => {
+    if (!imageDataUri || !question.trim()) return;
+    
+    setView('flowchart');
+
+    if (flowchart) return;
+
+    setIsGeneratingFlowchart(true);
     try {
       const result = await generateFlowchartFromImage({
         imageDataUri,
         question,
       });
       setFlowchart(result.flowchart);
-      setMermaidKey(prev => prev + 1); // Increment key to force re-render
+      setMermaidKey(prev => prev + 1);
     } catch (error) {
       console.error('Flowchart generation error:', error);
       toast({
@@ -101,10 +137,12 @@ export default function SmartLearnPage() {
         title: 'AI Error',
         description: 'Failed to generate flowchart. Please try again.',
       });
+      setView('explanation');
     } finally {
-      setIsLoading(false);
+      setIsGeneratingFlowchart(false);
     }
   };
+
 
   const handleCardClick = () => {
     fileInputRef.current?.click();
@@ -137,7 +175,7 @@ export default function SmartLearnPage() {
           Smart Learn
         </h1>
         <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
-          Upload an image from your notes, ask a question, and get a simple flowchart explanation.
+          Upload an image, ask a question, and get a simple explanation or a flowchart.
         </p>
       </div>
 
@@ -200,38 +238,68 @@ export default function SmartLearnPage() {
             ) : (
               <Wand2 className="mr-2 h-5 w-5" />
             )}
-            Generate Flowchart
+            Get Explanation
           </Button>
         </form>
       </div>
 
-      {(isLoading || flowchart) && (
-        <div className="mt-12">
+       <div className="mt-12">
+        {isLoading && (
             <Card className="w-full">
                 <CardHeader>
-                    <CardTitle>Generated Flowchart</CardTitle>
-                    <CardDescription>Here is a simplified flowchart of the concept you asked about.</CardDescription>
+                    <CardTitle>Generating Explanation...</CardTitle>
+                    <CardDescription>The AI is analyzing your image and question.</CardDescription>
                 </CardHeader>
                 <CardContent className="min-h-[200px] flex items-center justify-center">
-                    {isLoading && <Loader2 className="h-8 w-8 animate-spin text-primary" />}
-                    {flowchart && (
-                        <div key={mermaidKey} ref={mermaidRef} className="mermaid w-full text-center">
-                            {flowchart}
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                </CardContent>
+            </Card>
+        )}
+
+        {!isLoading && explanation && (
+            <Card className="w-full">
+                <CardHeader>
+                    <CardTitle>Generated Answer</CardTitle>
+                    <div className="flex items-center gap-2 pt-2 border-t mt-4">
+                        <Button variant={view === 'explanation' ? 'secondary' : 'ghost'} size="sm" onClick={() => setView('explanation')}>
+                            <MessageSquare className="mr-2 h-4 w-4" />
+                            Explanation
+                        </Button>
+                        <Button variant={view === 'flowchart' ? 'secondary' : 'ghost'} size="sm" onClick={handleGenerateFlowchart}>
+                             <Workflow className="mr-2 h-4 w-4" />
+                            Flowchart
+                        </Button>
+                    </div>
+                </CardHeader>
+                <CardContent className="min-h-[200px] pt-6">
+                    {view === 'explanation' && (
+                        <div className="prose prose-sm max-w-none text-muted-foreground">
+                            <p>{explanation}</p>
+                        </div>
+                    )}
+                    {view === 'flowchart' && (
+                        <div className="flex items-center justify-center">
+                            {isGeneratingFlowchart && <Loader2 className="h-8 w-8 animate-spin text-primary" />}
+                            {flowchart && !isGeneratingFlowchart && (
+                                <div key={mermaidKey} ref={mermaidRef} className="mermaid w-full text-center">
+                                    {flowchart}
+                                </div>
+                            )}
                         </div>
                     )}
                 </CardContent>
             </Card>
-        </div>
-      )}
+        )}
 
-      {!isLoading && !flowchart && (
-        <Card className="mt-12 bg-secondary/50 border-dashed">
-            <CardContent className="py-12 flex flex-col items-center justify-center text-center">
-                <FileQuestion className="h-12 w-12 text-muted-foreground" />
-                <p className="mt-4 font-semibold text-muted-foreground">Your flowchart will appear here.</p>
-            </CardContent>
-        </Card>
-      )}
+        {!isLoading && !explanation && (
+            <Card className="mt-12 bg-secondary/50 border-dashed">
+                <CardContent className="py-12 flex flex-col items-center justify-center text-center">
+                    <FileQuestion className="h-12 w-12 text-muted-foreground" />
+                    <p className="mt-4 font-semibold text-muted-foreground">Your explanation will appear here.</p>
+                </CardContent>
+            </Card>
+        )}
+      </div>
 
     </div>
   );
