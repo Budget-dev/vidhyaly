@@ -4,7 +4,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
-      "description": "Represents a user of the QuizPro application.",
+      "description": "Represents a user of the QuizletPro application.",
       "properties": {
         "id": {
           "type": "string",
@@ -378,6 +378,6 @@
         }
       }
     ],
-    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability for the QuizPro application. User-generated content (Flashcards, Study Guides, Practice Tests, AnalyticsDashboard) is stored under the `/users/{userId}` path, guaranteeing clear ownership and simplifying security rules. GroupStudySessions, due to their collaborative nature, are stored in a separate top-level collection to allow for a membership-based authorization model.\n\nAuthorization Independence is achieved by denormalizing the `userId` into each document within the user-owned subcollections. For example, each flashcard stores the `userId` of its creator, eliminating the need for `get()` calls to the `/users/{userId}` document to verify ownership. For GroupStudySessions, the `userIds` array is used for managing membership. \n\nThe structure supports the required QAPs by segregating data based on access requirements and using a consistent membership model. Flashcards, StudyGuides, PracticeTests and AnalyticsDashboard can all be listed securely using the `userId` path.  GroupStudySessions uses the `userIds` array to control list access based on whether the user is a member of that group.\n"
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability for the QuizletPro application. User-generated content (Flashcards, Study Guides, Practice Tests, AnalyticsDashboard) is stored under the `/users/{userId}` path, guaranteeing clear ownership and simplifying security rules. GroupStudySessions, due to their collaborative nature, are stored in a separate top-level collection to allow for a membership-based authorization model.\n\nAuthorization Independence is achieved by denormalizing the `userId` into each document within the user-owned subcollections. For example, each flashcard stores the `userId` of its creator, eliminating the need for `get()` calls to the `/users/{userId}` document to verify ownership. For GroupStudySessions, the `userIds` array is used for managing membership. \n\nThe structure supports the required QAPs by segregating data based on access requirements and using a consistent membership model. Flashcards, StudyGuides, PracticeTests and AnalyticsDashboard can all be listed securely using the `userId` path.  GroupStudySessions uses the `userIds` array to control list access based on whether the user is a member of that group.\n"
   }
 }

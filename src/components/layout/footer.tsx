@@ -1,14 +1,5 @@
 import Link from "next/link";
-import { Star } from "lucide-react";
-
-const Logo = () => (
-  <Link href="/" className="flex items-center gap-2">
-    <Star className="text-accent" size={28} />
-    <span className="text-xl font-bold font-headline text-primary">
-      QuizPro
-    </span>
-  </Link>
-);
+import { Logo } from "@/components/layout/logo";
 
 export function Footer() {
   return (
@@ -42,7 +33,7 @@ export function Footer() {
       </div>
       <div className="container mx-auto mt-8 max-w-7xl border-t border-border/50 px-4 pt-8">
         <p className="text-center text-sm text-muted-foreground">
-          © {new Date().getFullYear()} QuizPro. All rights reserved.
+          © {new Date().getFullYear()} QuizletPro. All rights reserved.
         </p>
       </div>
     </footer>

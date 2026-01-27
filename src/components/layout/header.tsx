@@ -1,17 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-const Logo = () => (
-  <Link href="/" className="flex items-center gap-2">
-    <Star className="text-accent" size={28} />
-    <span className="text-xl font-bold font-headline text-primary">
-      QuizPro
-    </span>
-  </Link>
-);
+import { Logo } from "@/components/layout/logo";
 
 export function Header() {
   return (

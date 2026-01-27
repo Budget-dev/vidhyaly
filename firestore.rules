@@ -1,5 +1,5 @@
 /**
- * This ruleset enforces a strict security model for the QuizPro application,
+ * This ruleset enforces a strict security model for the QuizletPro application,
  * prioritizing user data isolation and explicit sharing for collaborative features.
  *
  * Core Philosophy:
