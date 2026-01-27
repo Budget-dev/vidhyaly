@@ -13,7 +13,7 @@ export function SubjectAreas() {
   return (
     <section className="container mx-auto max-w-7xl py-24 px-4 sm:py-32">
       <div className="mb-12">
-        <h2 className="font-headline text-4xl font-extrabold tracking-tighter text-white sm:text-5xl">
+        <h2 className="font-headline text-4xl font-extrabold tracking-tighter text-primary sm:text-5xl">
           Explore <span className="text-gradient">Any Subject</span>
         </h2>
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
@@ -32,7 +32,7 @@ export function SubjectAreas() {
           }
            if (index < 3) {
             return (
-              <Link href="#" key={subject.id} className={`group relative overflow-hidden rounded-2xl shadow-soft ${gridClass}`}>
+              <Link href="#" key={subject.id} className={`group relative overflow-hidden rounded-lg shadow-soft ${gridClass}`}>
                 {subjectImage && (
                   <Image
                     src={subjectImage.imageUrl}

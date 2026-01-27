@@ -4,7 +4,7 @@ import { PlaceholderPage } from '@/components/placeholder-page';
 
 export default function FeaturesPage() {
     return (
-        <div className="pt-16">
+        <div>
             <PlaceholderPage title="Features" description="Explore the powerful tools that make QuizPro the ultimate learning platform."/>
             <StudyTools />
             <Differentiators />

@@ -42,7 +42,7 @@ export function Pricing() {
   return (
     <section className="container mx-auto max-w-7xl py-24 px-4 sm:py-32">
       <div className="mb-12 text-center">
-        <h2 className="font-headline text-4xl font-extrabold tracking-tighter text-white sm:text-5xl">
+        <h2 className="font-headline text-4xl font-extrabold tracking-tighter text-primary sm:text-5xl">
           Choose Your <span className="text-gradient">Plan</span>
         </h2>
         <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
@@ -60,7 +60,7 @@ export function Pricing() {
             <CardHeader className="flex-grow-0">
               <CardTitle className="font-accent text-2xl text-accent">{tier.name}</CardTitle>
               <div className="flex items-baseline gap-2">
-                <span className="font-headline text-4xl font-bold text-white">{tier.price}</span>
+                <span className="font-headline text-4xl font-bold text-primary">{tier.price}</span>
                 {tier.pricePeriod && <span className="text-muted-foreground">{tier.pricePeriod}</span>}
               </div>
               <CardDescription>{tier.description}</CardDescription>

@@ -34,7 +34,7 @@ export function Testimonials() {
     <section className="bg-secondary/20 py-24 sm:py-32">
       <div className="container mx-auto max-w-7xl px-4">
         <div className="mb-12 text-center">
-          <h2 className="font-headline text-4xl font-extrabold tracking-tighter text-white sm:text-5xl">
+          <h2 className="font-headline text-4xl font-extrabold tracking-tighter text-primary sm:text-5xl">
             Loved by <span className="text-gradient">Ambitious Learners</span>
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
@@ -56,7 +56,7 @@ export function Testimonials() {
                       </Avatar>
                     )}
                     <div>
-                      <p className="font-bold text-white">{testimonial.name}</p>
+                      <p className="font-bold text-primary">{testimonial.name}</p>
                       <p className="text-sm text-muted-foreground">{testimonial.title}</p>
                     </div>
                   </div>

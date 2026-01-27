@@ -29,7 +29,7 @@ export function Differentiators() {
     <section className="bg-secondary/20 py-24 sm:py-32">
       <div className="container mx-auto max-w-7xl px-4">
         <div className="mb-12 text-center">
-          <h2 className="font-headline text-4xl font-extrabold tracking-tighter text-white sm:text-5xl">
+          <h2 className="font-headline text-4xl font-extrabold tracking-tighter text-primary sm:text-5xl">
             Why <span className="text-gradient">QuizPro</span> is Different
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
@@ -59,7 +59,7 @@ export function Differentiators() {
                     <Icon className="h-6 w-6 text-accent" />
                   </div>
                   <div>
-                    <CardTitle className="font-headline text-xl text-white">{feature.title}</CardTitle>
+                    <CardTitle className="font-headline text-xl text-primary">{feature.title}</CardTitle>
                   </div>
                 </CardHeader>
                 <CardContent className="flex-grow">

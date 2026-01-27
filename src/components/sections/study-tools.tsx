@@ -65,9 +65,9 @@ const ToolCard = ({ tool }: { tool: (typeof tools)[0] }) => {
           </div>
         </CardHeader>
         <CardContent className="relative flex flex-grow flex-col justify-end gap-2">
-          <CardTitle className="font-headline text-2xl text-white">{tool.title}</CardTitle>
+          <CardTitle className="font-headline text-2xl text-primary">{tool.title}</CardTitle>
           <p className="text-muted-foreground">{tool.description}</p>
-          <div className="mt-4 flex items-center text-sm font-medium text-white">
+          <div className="mt-4 flex items-center text-sm font-medium text-primary">
             Learn More <ArrowRight className="ml-2 h-4 w-4 transform transition-transform group-hover:translate-x-1" />
           </div>
         </CardContent>
@@ -80,7 +80,7 @@ export function StudyTools() {
   return (
     <section className="container mx-auto max-w-7xl py-24 px-4 sm:py-32">
       <div className="mb-12 text-center">
-        <h2 className="font-headline text-4xl font-extrabold tracking-tighter text-white sm:text-5xl">
+        <h2 className="font-headline text-4xl font-extrabold tracking-tighter text-primary sm:text-5xl">
           The Ultimate <span className="text-gradient">Study Toolkit</span>
         </h2>
         <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
