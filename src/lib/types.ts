@@ -89,3 +89,19 @@ export const GeneratePersonalizedStudyPlanOutputSchema = z.object({
   studyPlan: z.string().describe('A personalized study plan.'),
 });
 export type GeneratePersonalizedStudyPlanOutput = z.infer<typeof GeneratePersonalizedStudyPlanOutputSchema>;
+
+// Smart Learn Flowchart Generation
+export const GenerateFlowchartInputSchema = z.object({
+  question: z.string().describe("The user's question about the image/document."),
+  imageDataUri: z
+    .string()
+    .describe(
+      "An image of the content to be turned into a flowchart, as a data URI."
+    ),
+});
+export type GenerateFlowchartInput = z.infer<typeof GenerateFlowchartInputSchema>;
+
+export const GenerateFlowchartOutputSchema = z.object({
+  flowchart: z.string().describe("A flowchart in Mermaid.js syntax (graph TD)."),
+});
+export type GenerateFlowchartOutput = z.infer<typeof GenerateFlowchartOutputSchema>;
