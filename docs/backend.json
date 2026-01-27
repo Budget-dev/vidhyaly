@@ -339,39 +339,52 @@
       ]
     },
     "AnalyticsDashboard": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "AnalyticsDashboard",
+      "description": "Tracks user progress, streaks, and performance.",
       "type": "object",
-      "description": "Represents a dashboard that tracks user progress, strengths, and weaknesses.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the AnalyticsDashboard entity."
-        },
         "userId": {
           "type": "string",
-          "description": "Reference to User. (Relationship: User 1:1 AnalyticsDashboard)"
+          "description": "The ID of the user this dashboard belongs to."
         },
-        "data": {
-          "type": "string",
-          "description": "Serialized JSON string containing the analytics data."
+        "mcqsAttempted": {
+          "type": "number",
+          "description": "Total number of MCQs attempted."
         },
-        "createdAt": {
+        "mcqsCorrect": {
+          "type": "number",
+          "description": "Total number of MCQs answered correctly."
+        },
+        "flashcardsStudied": {
+          "type": "number",
+          "description": "Total number of unique flashcards studied."
+        },
+        "currentStreak": {
+          "type": "number",
+          "description": "Current daily study streak in days."
+        },
+        "longestStreak": {
+          "type": "number",
+          "description": "Longest daily study streak achieved."
+        },
+        "lastActivityDate": {
           "type": "string",
-          "description": "Timestamp indicating when the analytics dashboard was created.",
-          "format": "date-time"
+          "format": "date",
+          "description": "The last date the user completed a study activity (YYYY-MM-DD)."
         },
         "updatedAt": {
           "type": "string",
-          "description": "Timestamp indicating when the analytics dashboard was last updated.",
           "format": "date-time"
         }
       },
       "required": [
-        "id",
         "userId",
-        "data",
-        "createdAt",
+        "mcqsAttempted",
+        "mcqsCorrect",
+        "flashcardsStudied",
+        "currentStreak",
+        "longestStreak",
+        "lastActivityDate",
         "updatedAt"
       ]
     }
@@ -477,21 +490,17 @@
         }
       },
       {
-        "path": "/users/{userId}/analyticsDashboards/{analyticsDashboardId}",
+        "path": "/analytics/{userId}",
         "definition": {
           "entityName": "AnalyticsDashboard",
           "schema": {
             "$ref": "#/backend/entities/AnalyticsDashboard"
           },
-          "description": "Stores analytics dashboards for a specific user. Includes denormalized 'userId' for authorization independence.",
+          "description": "Stores analytics and progress data for a specific user. The document ID is the user's UID.",
           "params": [
             {
               "name": "userId",
               "description": "The unique identifier of the user."
-            },
-            {
-              "name": "analyticsDashboardId",
-              "description": "The unique identifier of the analytics dashboard."
             }
           ]
         }

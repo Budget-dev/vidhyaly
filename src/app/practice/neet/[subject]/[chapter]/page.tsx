@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { collection, query, where, orderBy } from 'firebase/firestore';
-import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
+import { collection, query, where, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp } from 'firebase/firestore';
+import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
 import { NEETMCQ } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,6 +13,7 @@ import { Separator } from '@/components/ui/separator';
 import { CheckCircle, XCircle, ChevronRight, Repeat, Trophy } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { isToday, isYesterday } from 'date-fns';
 
 // Fisher-Yates Shuffle algorithm
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -32,6 +33,7 @@ export default function MCQPracticePage() {
   const chapter = decodeURIComponent(params.chapter as string);
 
   const { firestore } = useFirebase();
+  const { user } = useUser();
 
   // State
   const [shuffledMCQs, setShuffledMCQs] = useState<NEETMCQ[]>([]);
@@ -59,15 +61,69 @@ export default function MCQPracticePage() {
       setShuffledMCQs(shuffleArray(mcqs));
     }
   }, [mcqs]);
+
+  const trackAnswer = async (isCorrect: boolean) => {
+    if (!user || !firestore) return;
+
+    const analyticsRef = doc(firestore, 'analytics', user.uid);
+    const today = new Date();
+    const todayStr = today.toISOString().split('T')[0];
+
+    try {
+      const analyticsSnap = await getDoc(analyticsRef);
+
+      if (!analyticsSnap.exists()) {
+        await setDoc(analyticsRef, {
+          userId: user.uid,
+          mcqsAttempted: 1,
+          mcqsCorrect: isCorrect ? 1 : 0,
+          flashcardsStudied: 0,
+          currentStreak: 1,
+          longestStreak: 1,
+          lastActivityDate: todayStr,
+          updatedAt: serverTimestamp(),
+        });
+        return;
+      }
+
+      const data = analyticsSnap.data();
+      const lastActivity = new Date(data.lastActivityDate);
+      let newStreak = data.currentStreak;
+
+      const updates: any = {
+        mcqsAttempted: increment(1),
+        mcqsCorrect: isCorrect ? increment(1) : increment(0),
+        updatedAt: serverTimestamp(),
+      };
+
+      if (!isToday(lastActivity)) {
+        if (isYesterday(lastActivity)) {
+          newStreak++;
+        } else {
+          newStreak = 1; // Streak broken
+        }
+        updates.currentStreak = newStreak;
+        updates.longestStreak = Math.max(data.longestStreak || 0, newStreak);
+        updates.lastActivityDate = todayStr;
+      }
+
+      await updateDoc(analyticsRef, updates);
+
+    } catch (e) {
+      console.error("Error updating analytics:", e);
+    }
+  };
   
   const handleOptionSelect = (optionIndex: number) => {
     if (isAnswered) return;
 
+    const isCorrect = optionIndex === shuffledMCQs[currentQuestionIndex].correctIndex;
     setIsAnswered(true);
     setSelectedOption(optionIndex);
-    if (optionIndex === shuffledMCQs[currentQuestionIndex].correctIndex) {
+    if (isCorrect) {
       setScore(prev => prev + 1);
     }
+    trackAnswer(isCorrect);
   };
 
   const handleNextQuestion = () => {
@@ -178,8 +234,9 @@ export default function MCQPracticePage() {
                     if(isAnswered) {
                         if(isCorrect) stateClass = 'bg-green-100 border-green-500 text-green-900';
                         else if (isSelected) stateClass = 'bg-red-100 border-red-500 text-red-900';
+                        else stateClass = 'opacity-60'; // Fade out other options
                     } else {
-                        stateClass = 'border-muted bg-background hover:bg-accent/10 hover:border-accent'
+                        stateClass = 'border-muted bg-background hover:bg-accent/10 hover:border-accent hover:scale-[1.02]'
                     }
 
                     return (

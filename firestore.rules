@@ -11,6 +11,7 @@
  *
  * Data Structure:
  * - /users/{userId}: Stores a user's private profile.
+ * - /analytics/{userId}: Stores a user's private progress and analytics data.
  * - /users/{userId}/{subcollection}: All user-generated content is nested within
  *   their own data tree, ensuring a clear and enforceable ownership boundary.
  * - /groupStudySessions/{sessionId}: A top-level collection for shared resources,
@@ -162,23 +163,19 @@ service cloud.firestore {
         allow update: if isOwner(userId) && isExistingDoc() && isOwnerFieldImmutable();
         allow delete: if isOwner(userId) && isExistingDoc();
       }
-
-      /**
-       * @description Secures user-owned analytics dashboards. Only the owner can perform any action
-       *   on their own analytics dashboards.
-       * @path /users/{userId}/analyticsDashboards/{analyticsDashboardId}
-       * @allow (update) User 'user123' updating their own analytics dashboard.
-       * @deny (get) An unauthenticated user trying to read any analytics dashboard.
-       * @principle Enforces strict document ownership within a user's private data space.
-       */
-      match /analyticsDashboards/{analyticsDashboardId} {
-        allow get, list: if isOwner(userId);
-        allow create: if isOwner(userId) && isOwnerFieldValidOnCreate(userId);
-        allow update: if isOwner(userId) && isExistingDoc() && isOwnerFieldImmutable();
-        allow delete: if isOwner(userId) && isExistingDoc();
-      }
     }
 
+    /**
+     * @description Secures a user's analytics and progress dashboard.
+     * @path /analytics/{userId}
+     * @allow (read, write) A user can read and write to their own analytics document.
+     * @deny (read, write) A user cannot access another user's analytics.
+     * @principle Enforces strict 1-to-1 ownership of a user's progress data.
+     */
+    match /analytics/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+    
     /**
      * @description Manages collaborative group study sessions. Access is granted only to users
      *   whose UID is present in the document's 'userIds' array.

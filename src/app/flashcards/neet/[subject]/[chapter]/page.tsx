@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { collection, query, where, orderBy } from 'firebase/firestore';
-import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
+import { collection, query, where, orderBy, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp } from 'firebase/firestore';
+import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
 import { NEETFlashcard } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -11,6 +11,7 @@ import { Flashcard } from '@/components/flashcards/Flashcard';
 import { ChevronLeft, ChevronRight, Shuffle, BrainCircuit } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { isToday, isYesterday } from 'date-fns';
 
 // Fisher-Yates Shuffle algorithm
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -28,11 +29,13 @@ export default function FlashcardPlayerPage() {
   const chapter = decodeURIComponent(params.chapter as string);
 
   const { firestore } = useFirebase();
+  const { user } = useUser();
 
   const [shuffledCards, setShuffledCards] = useState<NEETFlashcard[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
+  const [studiedInSession, setStudiedInSession] = useState(new Set<number>());
 
   const flashcardsQuery = useMemoFirebase(() => {
     if (!firestore || !subject || !chapter) return null;
@@ -52,6 +55,59 @@ export default function FlashcardPlayerPage() {
       setShuffledCards(shuffleArray(flashcards));
     }
   }, [flashcards]);
+
+  const updateStreak = async (userId: string) => {
+    if (!firestore) return;
+    const analyticsRef = doc(firestore, 'analytics', userId);
+    const analyticsSnap = await getDoc(analyticsRef);
+
+    const today = new Date();
+    const todayStr = today.toISOString().split('T')[0];
+
+    if (!analyticsSnap.exists()) {
+      await setDoc(analyticsRef, {
+        userId,
+        mcqsAttempted: 0,
+        mcqsCorrect: 0,
+        flashcardsStudied: 1,
+        currentStreak: 1,
+        longestStreak: 1,
+        lastActivityDate: todayStr,
+        updatedAt: serverTimestamp(),
+      });
+      return;
+    }
+
+    const data = analyticsSnap.data();
+    const lastActivity = new Date(data.lastActivityDate);
+
+    if (isToday(lastActivity)) {
+        await updateDoc(analyticsRef, { flashcardsStudied: increment(1), updatedAt: serverTimestamp() });
+        return; // Already active today, just increment count
+    }
+
+    let newStreak = data.currentStreak;
+    if (isYesterday(lastActivity)) {
+        newStreak++;
+    } else {
+        newStreak = 1; // Streak broken
+    }
+    
+    await updateDoc(analyticsRef, {
+        flashcardsStudied: increment(1),
+        currentStreak: newStreak,
+        longestStreak: Math.max(data.longestStreak || 0, newStreak),
+        lastActivityDate: todayStr,
+        updatedAt: serverTimestamp()
+    });
+  };
+
+  useEffect(() => {
+    if (user && shuffledCards.length > 0 && !studiedInSession.has(currentIndex)) {
+      updateStreak(user.uid);
+      setStudiedInSession(prev => new Set(prev).add(currentIndex));
+    }
+  }, [currentIndex, user, shuffledCards, studiedInSession, firestore]);
 
   const changeCard = (newIndex: number) => {
     setIsFlipped(false);
@@ -77,6 +133,7 @@ export default function FlashcardPlayerPage() {
       setShuffledCards(shuffleArray(shuffledCards));
       setCurrentIndex(0);
       setIsAnimating(false);
+      setStudiedInSession(new Set()); // Reset session tracking on shuffle
     }, 200);
   };
 
