@@ -17,7 +17,7 @@ export function Hero() {
   const heroImage1 = placeHolderImages.find(img => img.id === "hero-1");
 
   return (
-    <section className="relative -mt-16 flex h-screen min-h-[800px] w-full items-center justify-center">
+    <section className="relative -mt-16 flex min-h-screen w-full items-center justify-center">
       <div className="absolute inset-0 h-full w-full animated-gradient" />
       <div className="absolute inset-0 bg-background/80" />
 

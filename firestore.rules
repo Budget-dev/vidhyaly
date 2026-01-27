@@ -19,6 +19,7 @@
  *   data tree.
  * - /flashcards/{flashcardId}: Stores public content like NEET flashcards.
  * - /mcqs/{mcqId}: Stores public content like NEET multiple-choice questions.
+ * - /chapterMetadata/{metadataId}: Stores aggregated metadata for fast UI rendering.
  *
  * Key Security Decisions:
  * - Default Deny: All paths are closed by default. Access must be explicitly granted.
@@ -214,6 +215,18 @@ service cloud.firestore {
      * @principle Provides public, read-only access to study materials.
      */
     match /mcqs/{mcqId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Manages public, aggregated chapter metadata for fast UI rendering.
+     * @path /chapterMetadata/{metadataId}
+     * @allow (read) Any user can read the chapter lists.
+     * @deny (write) No client-side writes are permitted. Content is managed by backend/seed processes.
+     * @principle Provides fast, read-only access to aggregated data to improve performance.
+     */
+    match /chapterMetadata/{metadataId} {
       allow get, list: if true;
       allow create, update, delete: if false;
     }

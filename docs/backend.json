@@ -204,6 +204,40 @@
         "isFree"
       ]
     },
+    "ChapterMetadata": {
+      "title": "ChapterMetadata",
+      "description": "Stores aggregated metadata for each chapter, such as flashcard and MCQ counts, to allow for efficient querying of chapter lists without loading all underlying documents.",
+      "type": "object",
+      "properties": {
+        "exam": {
+          "type": "string",
+          "description": "The exam the chapter belongs to (e.g., 'NEET')."
+        },
+        "subject": {
+          "type": "string",
+          "description": "The subject of the chapter."
+        },
+        "chapterName": {
+          "type": "string",
+          "description": "The name of the chapter."
+        },
+        "flashcardCount": {
+          "type": "number",
+          "description": "The total number of flashcards in this chapter."
+        },
+        "mcqCount": {
+          "type": "number",
+          "description": "The total number of MCQs in this chapter."
+        }
+      },
+      "required": [
+        "exam",
+        "subject",
+        "chapterName",
+        "flashcardCount",
+        "mcqCount"
+      ]
+    },
     "StudyGuide": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "StudyGuide",
@@ -533,6 +567,22 @@
             {
               "name": "mcqId",
               "description": "The unique identifier of the MCQ."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/chapterMetadata/{metadataId}",
+        "definition": {
+          "entityName": "ChapterMetadata",
+          "schema": {
+            "$ref": "#/backend/entities/ChapterMetadata"
+          },
+          "description": "Stores aggregated chapter metadata for fast lookups. Publicly readable, admin-writable.",
+          "params": [
+            {
+              "name": "metadataId",
+              "description": "The unique identifier for the chapter metadata document."
             }
           ]
         }

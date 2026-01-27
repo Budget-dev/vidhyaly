@@ -1,18 +1,17 @@
 'use client';
 
-import { useMemo } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, orderBy } from 'firebase/firestore';
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
-import { NEETFlashcard } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Book, ChevronRight } from 'lucide-react';
+import { BookOpen, Brain, ChevronRight } from 'lucide-react';
 
-type ChapterInfo = {
-  name: string;
-  cardCount: number;
+type ChapterMetadata = {
+  chapterName: string;
+  flashcardCount: number;
+  mcqCount: number;
 };
 
 const ChapterListSkeleton = () => (
@@ -24,7 +23,10 @@ const ChapterListSkeleton = () => (
           <Skeleton className="h-6 w-3/4" />
         </CardHeader>
         <CardContent className="flex justify-between items-center">
-          <Skeleton className="h-4 w-1/4" />
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-4 w-16" />
+          </div>
           <Skeleton className="h-5 w-5 rounded-full" />
         </CardContent>
       </Card>
@@ -38,25 +40,17 @@ export default function SubjectPage() {
   const subject = params.subject as string;
   const { firestore } = useFirebase();
 
-  const flashcardsQuery = useMemoFirebase(() => {
+  const metadataQuery = useMemoFirebase(() => {
     if (!firestore || !subject) return null;
     return query(
-      collection(firestore, 'flashcards'),
+      collection(firestore, 'chapterMetadata'),
       where('exam', '==', 'NEET'),
-      where('subject', '==', subject)
+      where('subject', '==', subject),
+      orderBy('chapterName', 'asc')
     );
   }, [firestore, subject]);
 
-  const { data: flashcards, isLoading, error } = useCollection<Omit<NEETFlashcard, 'id'>>(flashcardsQuery);
-
-  const chapters = useMemo<ChapterInfo[]>(() => {
-    if (!flashcards) return [];
-    const chapterNames = [...new Set(flashcards.map((card) => card.chapter))];
-    return chapterNames.map((name) => ({
-      name,
-      cardCount: flashcards.filter((card) => card.chapter === name).length,
-    })).sort((a, b) => a.name.localeCompare(b.name));
-  }, [flashcards]);
+  const { data: chapters, isLoading, error } = useCollection<ChapterMetadata>(metadataQuery);
 
   const decodedSubject = decodeURIComponent(subject);
 
@@ -73,21 +67,32 @@ export default function SubjectPage() {
 
       {isLoading && <ChapterListSkeleton />}
 
-      {!isLoading && !error && chapters.length > 0 && (
+      {!isLoading && !error && chapters && chapters.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
           {chapters.map((chapter) => (
             <Link
-              href={`/flashcards/neet/${subject}/${encodeURIComponent(chapter.name)}`}
-              key={chapter.name}
+              href={`/flashcards/neet/${subject}/${encodeURIComponent(chapter.chapterName)}`}
+              key={chapter.chapterName}
               className="group block"
             >
               <Card className="h-full flex flex-col justify-between transform transition-transform duration-300 ease-in-out group-hover:scale-105 group-hover:shadow-soft">
-                <CardHeader className="flex-row items-center gap-4">
-                   <Book className="w-8 h-8 text-accent" />
-                  <CardTitle className="text-lg font-bold text-primary">{chapter.name}</CardTitle>
+                <CardHeader className="flex-row items-start justify-between gap-4">
+                  <CardTitle className="text-lg font-bold text-primary">{chapter.chapterName}</CardTitle>
+                  <BookOpen className="w-7 h-7 text-accent shrink-0" />
                 </CardHeader>
-                <CardContent className="flex justify-between items-center">
-                  <p className="text-sm text-muted-foreground">{chapter.cardCount} Cards</p>
+                <CardContent className="flex justify-between items-end">
+                    <div>
+                        {chapter.flashcardCount > 0 && 
+                            <p className="text-sm text-muted-foreground flex items-center gap-2">
+                                <BookOpen className="h-4 w-4" /> {chapter.flashcardCount} Flashcards
+                            </p>
+                        }
+                        {chapter.mcqCount > 0 && 
+                             <p className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
+                                <Brain className="h-4 w-4" /> {chapter.mcqCount} MCQs
+                            </p>
+                        }
+                    </div>
                   <ChevronRight className="w-5 h-5 text-muted-foreground transform transition-transform group-hover:translate-x-1" />
                 </CardContent>
               </Card>
@@ -96,7 +101,7 @@ export default function SubjectPage() {
         </div>
       )}
       
-      {!isLoading && (chapters.length === 0 || error) && (
+      {!isLoading && (chapters === null || chapters.length === 0 || error) && (
         <div className="text-center py-16">
             <h2 className="text-2xl font-semibold text-primary mb-2">No Chapters Found</h2>
             <p className="text-muted-foreground">
@@ -105,10 +110,9 @@ export default function SubjectPage() {
         </div>
       )}
 
-
       <div className="text-center mt-16">
         <p className="text-sm text-muted-foreground">
-          Note: These flashcards are for NEET revision practice based on NCERT concepts.
+          Note: Study materials are for NEET revision practice based on NCERT concepts.
         </p>
       </div>
     </div>
