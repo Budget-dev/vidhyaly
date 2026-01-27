@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useFirebase } from '@/firebase';
-import { collection, doc, writeBatch, getDocs, query, where, limit } from 'firebase/firestore';
+import { collection, doc, writeBatch, getDocs, query, where } from 'firebase/firestore';
 import { neetBiologyFlashcards } from '@/lib/neet-biology-flashcards-seed';
 import { neetChemistryFlashcards } from '@/lib/neet-chemistry-flashcards-seed';
 import { neetPhysicsFlashcards } from '@/lib/neet-physics-flashcards-seed';
@@ -51,18 +51,18 @@ export default function SeedPage() {
 
     const seedChapterMetadata = async () => {
         const taskName = 'Chapter Metadata';
-        updateTaskStatus(taskName, 'checking');
+        updateTaskStatus(taskName, 'seeding');
         try {
             const metadataCollection = collection(firestore, 'chapterMetadata');
-            const q = query(metadataCollection, where("exam", "==", "NEET"), limit(1));
-            const querySnapshot = await getDocs(q);
-
-            if (!querySnapshot.empty) {
-                updateTaskStatus(taskName, 'skipped', 'Chapter metadata already exists.');
-                return;
+            
+            // Delete existing metadata to ensure a clean seed
+            const deleteQuery = query(metadataCollection, where("exam", "==", "NEET"));
+            const toDeleteSnapshot = await getDocs(deleteQuery);
+            if (!toDeleteSnapshot.empty) {
+                const deleteBatch = writeBatch(firestore);
+                toDeleteSnapshot.forEach(doc => deleteBatch.delete(doc.ref));
+                await deleteBatch.commit();
             }
-
-            updateTaskStatus(taskName, 'seeding');
             
             const chapterData = new Map<string, { exam: string; subject: string; chapterName: string; flashcardCount: number; mcqCount: number }>();
             
@@ -101,31 +101,33 @@ export default function SeedPage() {
         }
     };
     
-    const seedAllData = async () => {
-        const seedData = async (
+    const seedData = async (
             collectionName: string,
             seedArray: any[],
             subject: string,
             taskName: string
         ) => {
-            updateTaskStatus(taskName, 'checking');
+            updateTaskStatus(taskName, 'seeding');
             try {
                 const dataCollection = collection(firestore, collectionName);
-                const q = query(dataCollection, where("subject", "==", subject), limit(1));
-                const querySnapshot = await getDocs(q);
 
-                if (querySnapshot.empty) {
-                    updateTaskStatus(taskName, 'seeding');
-                    const batch = writeBatch(firestore);
-                    seedArray.forEach((item) => {
-                        const docRef = doc(dataCollection);
-                        batch.set(docRef, item);
-                    });
-                    await batch.commit();
-                    updateTaskStatus(taskName, 'seeded', `Added ${seedArray.length} items.`);
-                } else {
-                     updateTaskStatus(taskName, 'skipped', `Data for this subject already exists.`);
+                // Delete existing data for the subject to ensure a clean seed
+                const deleteQuery = query(dataCollection, where("subject", "==", subject));
+                const toDeleteSnapshot = await getDocs(deleteQuery);
+                if (!toDeleteSnapshot.empty) {
+                    const deleteBatch = writeBatch(firestore);
+                    toDeleteSnapshot.forEach(doc => deleteBatch.delete(doc.ref));
+                    await deleteBatch.commit();
                 }
+
+                // Seed new data
+                const seedBatch = writeBatch(firestore);
+                seedArray.forEach((item) => {
+                    const docRef = doc(dataCollection);
+                    seedBatch.set(docRef, item);
+                });
+                await seedBatch.commit();
+                updateTaskStatus(taskName, 'seeded', `Successfully seeded ${seedArray.length} items.`);
             } catch (error) {
                 console.error(`Error seeding ${taskName}:`, error);
                 const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
@@ -133,7 +135,8 @@ export default function SeedPage() {
             }
         };
 
-        toast({ title: "Database Seeding", description: "Starting process. This may take a moment.", icon: <Database className="h-5 w-5" /> });
+    const seedAllData = async () => {
+        toast({ title: "Database Seeding", description: "Starting full data refresh. This may take a moment.", icon: <Database className="h-5 w-5" /> });
         await seedData("flashcards", neetBiologyFlashcards, "Biology", "Biology Flashcards");
         await seedData("flashcards", neetChemistryFlashcards, "Chemistry", "Chemistry Flashcards");
         await seedData("flashcards", neetPhysicsFlashcards, "Physics", "Physics Flashcards");
@@ -143,7 +146,7 @@ export default function SeedPage() {
         
         await seedChapterMetadata();
         
-        toast({ title: "Database Seeding Complete", description: "All checks and seeding operations have finished." });
+        toast({ title: "Database Seeding Complete", description: "All data has been successfully refreshed." });
     };
 
     seedAllData();
@@ -168,10 +171,10 @@ export default function SeedPage() {
   
   const getStatusText = (status: SeedStatus) => {
       switch(status) {
-            case 'checking': return 'Checking...';
+            case 'checking': return 'Preparing...';
             case 'seeding': return 'Seeding data...';
             case 'seeded': return 'Completed';
-            case 'skipped': return 'Already exists';
+            case 'skipped': return 'Skipped';
             case 'error': return 'Error';
             default: return 'Pending...';
       }
@@ -182,9 +185,9 @@ export default function SeedPage() {
       <div className="grid w-full max-w-2xl grid-cols-1 gap-8">
         <Card className="w-full">
             <CardHeader>
-                <CardTitle>Automatic Database Seeding</CardTitle>
+                <CardTitle>Full Database Seed</CardTitle>
                 <CardDescription>
-                Your database is being populated with the initial set of questions and flashcards. This process checks if data exists before adding new content to prevent duplicates.
+                This page will clear and re-seed the entire public database for NEET flashcards, MCQs, and chapter metadata. This ensures your app has a fresh and complete dataset.
                 </CardDescription>
             </CardHeader>
             <CardContent>
