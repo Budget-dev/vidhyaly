@@ -36,23 +36,21 @@ export default function SeedPage() {
           description: "The Biology flashcards for 'Cell Structure and Function' have already been seeded.",
         });
         setIsFlashcardDone(true);
-        setIsFlashcardLoading(false);
-        return;
+      } else {
+        const batch = writeBatch(firestore);
+        neetBiologyFlashcards.forEach((flashcard) => {
+          const docRef = doc(flashcardsCollection);
+          batch.set(docRef, flashcard);
+        });
+
+        await batch.commit();
+
+        toast({
+          title: "Success!",
+          description: `Seeded ${neetBiologyFlashcards.length} Biology flashcards.`,
+        });
+        setIsFlashcardDone(true);
       }
-
-      const batch = writeBatch(firestore);
-      neetBiologyFlashcards.forEach((flashcard) => {
-        const docRef = doc(flashcardsCollection);
-        batch.set(docRef, flashcard);
-      });
-
-      await batch.commit();
-
-      toast({
-        title: "Success!",
-        description: `Seeded ${neetBiologyFlashcards.length} Biology flashcards.`,
-      });
-      setIsFlashcardDone(true);
     } catch (error) {
       console.error("Error seeding flashcards:", error);
       const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
@@ -82,23 +80,21 @@ export default function SeedPage() {
           description: "The Biology MCQs for 'Cell Structure and Function' have already been seeded.",
         });
         setIsMcqDone(true);
-        setIsMcqLoading(false);
-        return;
+      } else {
+        const batch = writeBatch(firestore);
+        neetBiologyMCQs.forEach((mcq) => {
+          const docRef = doc(mcqsCollection);
+          batch.set(docRef, mcq);
+        });
+
+        await batch.commit();
+
+        toast({
+          title: "Success!",
+          description: `Seeded ${neetBiologyMCQs.length} Biology MCQs.`,
+        });
+        setIsMcqDone(true);
       }
-
-      const batch = writeBatch(firestore);
-      neetBiologyMCQs.forEach((mcq) => {
-        const docRef = doc(mcqsCollection);
-        batch.set(docRef, mcq);
-      });
-
-      await batch.commit();
-
-      toast({
-        title: "Success!",
-        description: `Seeded ${neetBiologyMCQs.length} Biology MCQs.`,
-      });
-      setIsMcqDone(true);
     } catch (error) {
       console.error("Error seeding MCQs:", error);
       const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
