@@ -4,3 +4,4 @@ config();
 import '@/ai/flows/answer-questions-about-study-guides.ts';
 import '@/ai/flows/generate-personalized-study-plan.ts';
 import '@/ai/flows/generate-flashcards-from-text.ts';
+import '@/ai/flows/ai-tutor-flow.ts';

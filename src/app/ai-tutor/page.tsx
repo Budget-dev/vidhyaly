@@ -1,5 +1,148 @@
-import { PlaceholderPage } from '@/components/placeholder-page';
+'use client';
+
+import { useState } from 'react';
+import { askAITutor, type AITutorInput } from '@/ai/flows/ai-tutor-flow';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Bot, Loader2, Send, User as UserIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { useUser } from '@/firebase';
+import Link from 'next/link';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+
+interface Message {
+  role: 'user' | 'model';
+  content: string;
+}
 
 export default function AiTutorPage() {
-  return <PlaceholderPage title="AI Tutor" />;
+  const { user, isUserLoading } = useUser();
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
+  const getInitials = (name: string | null | undefined) => {
+    if (!name) return 'U';
+    const names = name.split(' ');
+    if (names.length > 1) {
+      return `${names[0][0]}${names[names.length - 1][0]}`.toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
+  }
+
+  const handleSendMessage = async () => {
+    if (!input.trim()) return;
+
+    const userMessage: Message = { role: 'user', content: input };
+    setMessages(prev => [...prev, userMessage]);
+    setInput('');
+    setIsLoading(true);
+
+    try {
+      const flowInput: AITutorInput = {
+        question: input,
+        history: messages,
+      };
+      const result = await askAITutor(flowInput);
+      const modelMessage: Message = { role: 'model', content: result.answer };
+      setMessages(prev => [...prev, modelMessage]);
+    } catch (error) {
+      console.error("AI Tutor Error:", error);
+      const errorMessage: Message = { role: 'model', content: 'Sorry, I encountered an error. Please try again.' };
+      setMessages(prev => [...prev, errorMessage]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (isUserLoading) {
+    return (
+        <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-200px)] py-16 px-4">
+            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        </div>
+    );
+  }
+
+  if (!user) {
+    return (
+        <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-200px)] py-16 px-4 text-center">
+            <h2 className="text-3xl font-bold text-primary mb-4">Access the AI Tutor</h2>
+            <p className="text-lg text-muted-foreground mb-8">Please log in to start a session with your personal AI Tutor.</p>
+            <Button asChild size="lg">
+                <Link href="/login">Log In to Continue</Link>
+            </Button>
+        </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto flex h-[calc(100vh-100px)] justify-center items-center py-4">
+      <Card className="w-full max-w-2xl h-full flex flex-col shadow-soft">
+        <CardHeader className="text-center border-b">
+          <CardTitle className="text-2xl font-bold flex items-center justify-center gap-2">
+            <Bot className="text-accent" />
+            QuizletPro AI Tutor
+          </CardTitle>
+          <CardDescription>Your personal NEET study assistant. Ask me anything!</CardDescription>
+        </CardHeader>
+        <CardContent className="flex-1 flex flex-col gap-4 overflow-hidden p-4">
+          <ScrollArea className="flex-1 pr-4 -mr-4">
+            <div className="space-y-6">
+              {messages.length === 0 && (
+                <div className="text-center text-muted-foreground p-8">
+                  <p>Start the conversation by asking a question about Biology, Chemistry, or Physics.</p>
+                </div>
+              )}
+              {messages.map((message, index) => (
+                <div key={index} className={cn("flex items-start gap-3", message.role === 'user' ? 'justify-end' : '')}>
+                  {message.role === 'model' && (
+                    <Avatar className="flex-shrink-0 w-8 h-8">
+                        <div className="w-full h-full flex items-center justify-center bg-primary rounded-full">
+                           <Bot className="text-primary-foreground" />
+                        </div>
+                    </Avatar>
+                  )}
+                  <div className={cn("p-3 rounded-lg max-w-[85%] prose prose-sm", message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-secondary')}>
+                    <p className="whitespace-pre-wrap">{message.content}</p>
+                  </div>
+                   {message.role === 'user' && (
+                    <Avatar className="flex-shrink-0 w-8 h-8">
+                        <AvatarFallback>{getInitials(user.displayName)}</AvatarFallback>
+                    </Avatar>
+                  )}
+                </div>
+              ))}
+              {isLoading && (
+                 <div className="flex items-start gap-3">
+                    <Avatar className="flex-shrink-0 w-8 h-8">
+                        <div className="w-full h-full flex items-center justify-center bg-primary rounded-full">
+                           <Bot className="text-primary-foreground" />
+                        </div>
+                    </Avatar>
+                    <div className="p-3 rounded-lg bg-secondary">
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                    </div>
+                </div>
+              )}
+            </div>
+          </ScrollArea>
+          <div className="flex items-center gap-2 pt-4 border-t">
+            <Input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="e.g., Explain the Krebs cycle..."
+              className="flex-1"
+              onKeyDown={(e) => e.key === 'Enter' && !isLoading && handleSendMessage()}
+              disabled={isLoading}
+            />
+            <Button onClick={handleSendMessage} disabled={isLoading || !input.trim()}>
+              {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
 }
