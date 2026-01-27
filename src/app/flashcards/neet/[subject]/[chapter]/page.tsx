@@ -108,7 +108,7 @@ export default function FlashcardPlayerPage() {
         <p className="text-muted-foreground mt-1">{subject}</p>
       </div>
 
-      <div className="w-full max-w-2xl h-72 mb-6 cursor-pointer">
+      <div className="w-full max-w-2xl min-h-[18rem] h-auto mb-6 cursor-pointer">
         {currentCard && (
             <Flashcard
             front={currentCard.front}

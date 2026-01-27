@@ -124,7 +124,9 @@ export default function SeedPage() {
       <div className="grid w-full max-w-2xl grid-cols-1 gap-8">
         <div className="text-center">
             <h1 className="text-3xl font-bold">Seeding Database</h1>
-            <p className="text-muted-foreground mt-2">Populating Firestore with initial study content for Biology, Chemistry, and Physics. This runs automatically on page load.</p>
+            <p className="mx-auto mt-2 max-w-3xl text-muted-foreground">
+                Populating Firestore with initial study content. The process runs automatically and handles each subject—Biology, Chemistry, and Physics—independently. There is no mixing of data; each subject's flashcards and MCQs are seeded into their correct collections separately. The status for each is shown below.
+            </p>
         </div>
         <SeedingStatus 
             isLoading={isFlashcardLoading}
@@ -137,21 +139,21 @@ export default function SeedPage() {
             isLoading={isBioMcqLoading}
             isDone={isBioMcqDone}
             title="NEET Biology MCQs"
-            description="Seeds 100 sample MCQs for the Biology subject into the 'mcqs' collection."
+            description="Seeds sample MCQs for the Biology subject into the 'mcqs' collection."
             seededCount={bioMcqCount}
         />
         <SeedingStatus 
             isLoading={isChemMcqLoading}
             isDone={isChemMcqDone}
             title="NEET Chemistry MCQs"
-            description="Seeds 100 sample MCQs for the Chemistry subject into the 'mcqs' collection."
+            description="Seeds sample MCQs for the Chemistry subject into the 'mcqs' collection."
             seededCount={chemMcqCount}
         />
         <SeedingStatus 
             isLoading={isPhyMcqLoading}
             isDone={isPhyMcqDone}
             title="NEET Physics MCQs"
-            description="Seeds 100 sample MCQs for the Physics subject into the 'mcqs' collection."
+            description="Seeds sample MCQs for the Physics subject into the 'mcqs' collection."
             seededCount={phyMcqCount}
         />
       </div>

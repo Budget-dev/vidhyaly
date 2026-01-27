@@ -93,13 +93,13 @@ export default function MCQPracticePage() {
   // Loading and Error States
   if (isLoading) {
     return (
-      <div className="container mx-auto max-w-2xl py-16 px-4">
+      <div className="container mx-auto max-w-2xl py-12 px-4 sm:py-16">
         <Skeleton className="h-8 w-3/4 mb-4" />
         <Skeleton className="h-4 w-1/2 mb-8" />
-        <Skeleton className="h-12 w-full mb-4" />
-        <Skeleton className="h-12 w-full mb-4" />
-        <Skeleton className="h-12 w-full mb-4" />
-        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-14 w-full mb-4" />
+        <Skeleton className="h-14 w-full mb-4" />
+        <Skeleton className="h-14 w-full mb-4" />
+        <Skeleton className="h-14 w-full" />
       </div>
     );
   }
@@ -170,7 +170,7 @@ export default function MCQPracticePage() {
             <CardHeader>
                 <CardTitle className="text-lg md:text-xl leading-relaxed">{currentQuestion.question}</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-4">
                 {currentQuestion.options.map((option, index) => {
                     const isCorrect = index === currentQuestion.correctIndex;
                     const isSelected = selectedOption === index;
@@ -183,7 +183,7 @@ export default function MCQPracticePage() {
                         <Button
                             key={index}
                             variant="outline"
-                            className={cn("w-full h-auto justify-start text-left text-base py-3 whitespace-normal", stateClass, isAnswered ? "cursor-not-allowed" : "hover:bg-accent/10")}
+                            className={cn("w-full h-auto justify-start text-left text-base py-4 whitespace-normal", stateClass, isAnswered ? "cursor-not-allowed" : "hover:bg-accent/10")}
                             onClick={() => handleOptionSelect(index)}
                             disabled={isAnswered}
                         >
@@ -195,7 +195,7 @@ export default function MCQPracticePage() {
                                </>
                              )}
                            </div>
-                           <span>{option}</span>
+                           <span className="flex-1">{option}</span>
                         </Button>
                     );
                 })}
