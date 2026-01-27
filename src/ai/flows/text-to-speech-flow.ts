@@ -1,8 +1,7 @@
-'use server';
 /**
  * @fileOverview A flow that converts text to speech using a GenAI model.
  *
- * - textToSpeech - A function that takes text and returns audio data.
+ * - textToSpeechFlow - The Genkit flow definition.
  */
 
 import {ai} from '@/ai/genkit';
@@ -40,7 +39,7 @@ async function toWav(
   });
 }
 
-const textToSpeechFlow = ai.defineFlow(
+export const textToSpeechFlow = ai.defineFlow(
   {
     name: 'textToSpeech',
     inputSchema: z.string(),
@@ -78,7 +77,3 @@ const textToSpeechFlow = ai.defineFlow(
     };
   }
 );
-
-export async function textToSpeech(query: string): Promise<{ media: string }> {
-  return textToSpeechFlow(query);
-}

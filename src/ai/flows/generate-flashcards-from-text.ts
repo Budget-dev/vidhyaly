@@ -1,8 +1,7 @@
-'use server';
 /**
  * @fileOverview A flow that generates flashcards from text input.
  *
- * - generateFlashcards - A function that generates flashcards from text.
+ * - generateFlashcardsFlow - The Genkit flow definition.
  */
 
 import {ai} from '@/ai/genkit';
@@ -12,10 +11,6 @@ import {
   GenerateFlashcardsOutputSchema,
   type GenerateFlashcardsOutput,
 } from '@/lib/types';
-
-export async function generateFlashcards(input: GenerateFlashcardsInput): Promise<GenerateFlashcardsOutput> {
-  return generateFlashcardsFlow(input);
-}
 
 const prompt = ai.definePrompt({
   name: 'generateFlashcardsPrompt',
@@ -30,7 +25,7 @@ const prompt = ai.definePrompt({
   `,
 });
 
-const generateFlashcardsFlow = ai.defineFlow(
+export const generateFlashcardsFlow = ai.defineFlow(
   {
     name: 'generateFlashcardsFlow',
     inputSchema: GenerateFlashcardsInputSchema,

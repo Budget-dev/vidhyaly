@@ -1,21 +1,13 @@
-'use server';
 /**
  * @fileOverview An AI Tutor flow for answering student questions.
  *
- * - askAITutor - A function that handles answering student questions.
+ * - aiTutorFlow - The Genkit flow definition.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { textToSpeech } from './text-to-speech-flow';
+import { textToSpeech } from '../actions/text-to-speech';
 import { AITutorInputSchema, type AITutorInput, AITutorOutputSchema, type AITutorOutput } from '@/lib/types';
-
-
-export async function askAITutor(
-  input: AITutorInput
-): Promise<AITutorOutput> {
-  return aiTutorFlow(input);
-}
 
 const prompt = ai.definePrompt({
   name: 'aiTutorPrompt',
@@ -43,7 +35,7 @@ const prompt = ai.definePrompt({
   `,
 });
 
-const aiTutorFlow = ai.defineFlow(
+export const aiTutorFlow = ai.defineFlow(
   {
     name: 'aiTutorFlow',
     inputSchema: AITutorInputSchema,

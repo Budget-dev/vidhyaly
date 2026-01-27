@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { askAITutor } from '@/ai/flows/ai-tutor-flow';
+import { askAITutor } from '@/ai/actions/ai-tutor';
 import { type AITutorInput } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

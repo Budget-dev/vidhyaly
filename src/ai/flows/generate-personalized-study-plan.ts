@@ -1,9 +1,7 @@
-// src/ai/flows/generate-personalized-study-plan.ts
-'use server';
 /**
  * @fileOverview Generates a personalized study plan based on user flashcards and learning goals.
  *
- * - generatePersonalizedStudyPlan - A function that generates a personalized study plan.
+ * - generatePersonalizedStudyPlanFlow - The Genkit flow definition.
  */
 
 import {ai} from '@/ai/genkit';
@@ -13,10 +11,6 @@ import {
   GeneratePersonalizedStudyPlanOutputSchema,
   type GeneratePersonalizedStudyPlanOutput,
 } from '@/lib/types';
-
-export async function generatePersonalizedStudyPlan(input: GeneratePersonalizedStudyPlanInput): Promise<GeneratePersonalizedStudyPlanOutput> {
-  return generatePersonalizedStudyPlanFlow(input);
-}
 
 const prompt = ai.definePrompt({
   name: 'generatePersonalizedStudyPlanPrompt',
@@ -33,7 +27,7 @@ const prompt = ai.definePrompt({
   `,
 });
 
-const generatePersonalizedStudyPlanFlow = ai.defineFlow(
+export const generatePersonalizedStudyPlanFlow = ai.defineFlow(
   {
     name: 'generatePersonalizedStudyPlanFlow',
     inputSchema: GeneratePersonalizedStudyPlanInputSchema,
