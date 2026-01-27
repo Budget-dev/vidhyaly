@@ -81,11 +81,7 @@ export default function MCQPracticePage() {
             };
             setDoc(analyticsRef, initialData)
                 .catch(error => {
-                    errorEmitter.emit('permission-error', new FirestorePermissionError({
-                        path: analyticsRef.path,
-                        operation: 'create',
-                        requestResourceData: initialData,
-                    }));
+                    console.error("Failed to create analytics data in the background:", error);
                 });
             return;
         }
@@ -112,27 +108,10 @@ export default function MCQPracticePage() {
 
         updateDoc(analyticsRef, updates)
             .catch(error => {
-                errorEmitter.emit('permission-error', new FirestorePermissionError({
-                    path: analyticsRef.path,
-                    operation: 'update',
-                    requestResourceData: updates,
-                }));
+                console.error("Failed to update analytics data in the background:", error);
             });
     }).catch(e => {
-        // Handle potential errors during the background analytics update.
-        // A Firestore error object often has a 'code' property.
-        if (e && (e as any).code === 'permission-denied') {
-            // This is a specific permission error on reading the analytics doc.
-            // We can emit it for the developer overlay.
-            errorEmitter.emit('permission-error', new FirestorePermissionError({
-                path: analyticsRef.path,
-                operation: 'get',
-            }));
-        } else {
-            // For all other errors (network issues, etc.), log them for debugging
-            // but do not crash the application, as this is a background task.
-            console.error("Failed to update analytics data in the background:", e);
-        }
+        console.error("Failed to get analytics data in the background:", e);
     });
   }, [user, firestore]);
   
