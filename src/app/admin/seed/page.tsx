@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useFirebase } from '@/firebase';
 import { collection, doc, writeBatch, getDocs, query, where, limit } from 'firebase/firestore';
 import { neetBiologyFlashcards } from '@/lib/neet-flashcards-seed';
+import { neetChemistryFlashcards } from '@/lib/neet-chemistry-flashcards-seed';
+import { neetPhysicsFlashcards } from '@/lib/neet-physics-flashcards-seed';
 import { neetBiologyMCQs } from '@/lib/neet-mcqs-seed';
 import { neetChemistryMCQs } from '@/lib/neet-chemistry-mcqs-seed';
 import { neetPhysicsMCQs } from '@/lib/neet-physics-mcqs-seed';
@@ -23,6 +25,8 @@ export default function SeedPage() {
   const { toast } = useToast();
   const [tasks, setTasks] = useState<SeedTask[]>([
     { name: 'Biology Flashcards', status: 'idle' },
+    { name: 'Chemistry Flashcards', status: 'idle' },
+    { name: 'Physics Flashcards', status: 'idle' },
     { name: 'Biology MCQs', status: 'idle' },
     { name: 'Chemistry MCQs', status: 'idle' },
     { name: 'Physics MCQs', status: 'idle' },
@@ -78,6 +82,8 @@ export default function SeedPage() {
 
         toast({ title: "Database Seeding", description: "Starting process. This may take a moment." });
         await seedData("flashcards", neetBiologyFlashcards, "Biology", "Biology Flashcards");
+        await seedData("flashcards", neetChemistryFlashcards, "Chemistry", "Chemistry Flashcards");
+        await seedData("flashcards", neetPhysicsFlashcards, "Physics", "Physics Flashcards");
         await seedData("mcqs", neetBiologyMCQs, "Biology", "Biology MCQs");
         await seedData("mcqs", neetChemistryMCQs, "Chemistry", "Chemistry MCQs");
         await seedData("mcqs", neetPhysicsMCQs, "Physics", "Physics MCQs");
