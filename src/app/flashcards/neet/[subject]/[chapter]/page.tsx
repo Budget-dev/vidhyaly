@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import { collection, query, where, orderBy, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp } from 'firebase/firestore';
 import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
@@ -8,7 +8,8 @@ import { NEETFlashcard } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Flashcard } from '@/components/flashcards/Flashcard';
-import { ChevronLeft, ChevronRight, Shuffle, BrainCircuit } from 'lucide-react';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel"
+import { ChevronLeft, ChevronRight, Shuffle, BrainCircuit, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { isToday, isYesterday } from 'date-fns';
@@ -31,10 +32,12 @@ export default function FlashcardPlayerPage() {
   const { firestore } = useFirebase();
   const { user } = useUser();
 
-  const [shuffledCards, setShuffledCards] = useState<NEETFlashcard[]>([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [api, setApi] = useState<CarouselApi>()
+  const [current, setCurrent] = useState(0)
+  const [count, setCount] = useState(0)
+
+  const [cards, setCards] = useState<NEETFlashcard[]>([]);
   const [isFlipped, setIsFlipped] = useState(false);
-  const [isAnimating, setIsAnimating] = useState(false);
   const [studiedInSession, setStudiedInSession] = useState(new Set<number>());
 
   const flashcardsQuery = useMemoFirebase(() => {
@@ -48,19 +51,41 @@ export default function FlashcardPlayerPage() {
     );
   }, [firestore, subject, chapter]);
 
-  const { data: flashcards, isLoading, error } = useCollection<NEETFlashcard>(flashcardsQuery);
+  const { data: originalFlashcards, isLoading, error } = useCollection<NEETFlashcard>(flashcardsQuery);
 
   useEffect(() => {
-    if (flashcards && flashcards.length > 0) {
-      setShuffledCards(shuffleArray(flashcards));
+    if (originalFlashcards && originalFlashcards.length > 0) {
+      setCards(shuffleArray(originalFlashcards));
     }
-  }, [flashcards]);
+  }, [originalFlashcards]);
+  
+  useEffect(() => {
+    if (!api) {
+      return
+    }
 
-  const updateStreak = async (userId: string) => {
-    if (!firestore) return;
+    setCount(api.scrollSnapList().length)
+    setCurrent(api.selectedScrollSnap() + 1)
+
+    const handleSelect = () => {
+        setCurrent(api.selectedScrollSnap() + 1);
+        setIsFlipped(false);
+    };
+
+    api.on("select", handleSelect);
+
+    return () => {
+      api.off("select", handleSelect);
+    }
+  }, [api])
+
+
+  const updateStreak = useCallback(async (userId: string, cardIndex: number) => {
+    if (!firestore || studiedInSession.has(cardIndex)) return;
+
+    setStudiedInSession(prev => new Set(prev).add(cardIndex));
     const analyticsRef = doc(firestore, 'analytics', userId);
     const analyticsSnap = await getDoc(analyticsRef);
-
     const today = new Date();
     const todayStr = today.toISOString().split('T')[0];
 
@@ -80,67 +105,44 @@ export default function FlashcardPlayerPage() {
 
     const data = analyticsSnap.data();
     const lastActivity = new Date(data.lastActivityDate);
+    const updates: any = { flashcardsStudied: increment(1), updatedAt: serverTimestamp() };
 
-    if (isToday(lastActivity)) {
-        await updateDoc(analyticsRef, { flashcardsStudied: increment(1), updatedAt: serverTimestamp() });
-        return; // Already active today, just increment count
-    }
-
-    let newStreak = data.currentStreak;
-    if (isYesterday(lastActivity)) {
-        newStreak++;
-    } else {
-        newStreak = 1; // Streak broken
+    if (!isToday(lastActivity)) {
+        let newStreak = data.currentStreak;
+        if (isYesterday(lastActivity)) {
+            newStreak++;
+        } else {
+            newStreak = 1; // Streak broken
+        }
+        updates.currentStreak = newStreak;
+        updates.longestStreak = Math.max(data.longestStreak || 0, newStreak);
+        updates.lastActivityDate = todayStr;
     }
     
-    await updateDoc(analyticsRef, {
-        flashcardsStudied: increment(1),
-        currentStreak: newStreak,
-        longestStreak: Math.max(data.longestStreak || 0, newStreak),
-        lastActivityDate: todayStr,
-        updatedAt: serverTimestamp()
-    });
-  };
+    await updateDoc(analyticsRef, updates);
+  }, [firestore, studiedInSession]);
 
   useEffect(() => {
-    if (user && shuffledCards.length > 0 && !studiedInSession.has(currentIndex)) {
-      updateStreak(user.uid);
-      setStudiedInSession(prev => new Set(prev).add(currentIndex));
+    if (user && api && cards.length > 0) {
+      updateStreak(user.uid, api.selectedScrollSnap());
     }
-  }, [currentIndex, user, shuffledCards, studiedInSession, firestore]);
+  }, [current, user, api, cards, updateStreak]);
 
-  const changeCard = (newIndex: number) => {
-    setIsFlipped(false);
-    setIsAnimating(true);
-    setTimeout(() => {
-      setCurrentIndex(newIndex);
-      setIsAnimating(false);
-    }, 200);
-  };
-
-  const handleNext = () => {
-    changeCard((currentIndex + 1) % shuffledCards.length);
-  };
-
-  const handlePrev = () => {
-    changeCard((currentIndex - 1 + shuffledCards.length) % shuffledCards.length);
-  };
-  
   const handleShuffle = () => {
     setIsFlipped(false);
-    setIsAnimating(true);
-    setTimeout(() => {
-      setShuffledCards(shuffleArray(shuffledCards));
-      setCurrentIndex(0);
-      setIsAnimating(false);
-      setStudiedInSession(new Set()); // Reset session tracking on shuffle
-    }, 200);
+    setCards(shuffleArray(cards));
+    api?.scrollTo(0, true);
+    setStudiedInSession(new Set());
   };
+
+  const handleFlipCurrentCard = () => {
+      setIsFlipped(!isFlipped);
+  }
 
   if (isLoading) {
     return (
       <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-200px)] py-16 px-4">
-        <Skeleton className="w-full max-w-2xl h-72 rounded-lg" />
+        <Skeleton className="w-full max-w-lg h-72 rounded-lg" />
         <div className="flex items-center gap-4 mt-8">
           <Skeleton className="h-12 w-24 rounded-md" />
           <Skeleton className="h-12 w-24 rounded-md" />
@@ -149,7 +151,7 @@ export default function FlashcardPlayerPage() {
     );
   }
 
-  if (error || !flashcards || flashcards.length === 0) {
+  if (error || !originalFlashcards || originalFlashcards.length === 0) {
     return (
       <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-200px)] py-16 px-4 text-center">
         <h2 className="text-2xl font-semibold text-primary mb-2">No Flashcards Found</h2>
@@ -163,48 +165,53 @@ export default function FlashcardPlayerPage() {
     );
   }
 
-  const currentCard = shuffledCards[currentIndex];
-
   return (
     <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-150px)] py-8 px-4">
-      <div className="w-full max-w-2xl mb-4 text-center">
+      <div className="w-full max-w-2xl mb-6 text-center">
         <h1 className="font-headline text-3xl font-extrabold tracking-tighter text-primary">{chapter}</h1>
         <p className="text-muted-foreground mt-1">{subject}</p>
       </div>
 
-      <div 
-        className={cn(
-          "w-full max-w-2xl min-h-[18rem] h-auto mb-6 cursor-pointer transition-all duration-200",
-          isAnimating ? 'scale-95 opacity-0' : 'scale-100 opacity-100'
-        )}
-      >
-        {currentCard && (
-            <Flashcard
-            front={currentCard.front}
-            back={currentCard.back}
-            isFlipped={isFlipped}
-            onClick={() => setIsFlipped(!isFlipped)}
-            />
-        )}
-      </div>
+      <Carousel setApi={setApi} className="w-full max-w-lg">
+        <CarouselContent>
+          {cards.map((card, index) => (
+            <CarouselItem key={index}>
+               <div className="h-72 w-full cursor-pointer" onClick={handleFlipCurrentCard}>
+                <Flashcard
+                    front={card.front}
+                    back={card.back}
+                    isFlipped={api?.selectedScrollSnap() === index ? isFlipped : false}
+                />
+               </div>
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+        <CarouselPrevious className="hidden md:flex" />
+        <CarouselNext className="hidden md:flex" />
+      </Carousel>
 
-      <div className="text-center mb-6">
+      <div className="text-center my-6">
         <p className="text-muted-foreground font-semibold">
-          Card {currentIndex + 1} of {shuffledCards.length}
+          Card {current} of {count}
         </p>
+         <p className="text-xs text-muted-foreground mt-2">(Tap card to flip, swipe to change)</p>
       </div>
       
-      <div className="flex flex-wrap items-center justify-center gap-4">
-        <Button variant="outline" size="lg" onClick={handlePrev}>
-          <ChevronLeft className="mr-2 h-5 w-5" /> Previous
+      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-4">
+        <Button variant="outline" size="lg" onClick={() => api?.scrollPrev()}>
+          <ChevronLeft className="mr-2 h-5 w-5" /> Prev
         </Button>
-        <Button variant="outline" size="icon" onClick={handleShuffle}>
+        <Button variant="outline" size="icon" title="Flip Card" onClick={handleFlipCurrentCard}>
+          <RotateCcw className="h-5 w-5" />
+        </Button>
+        <Button variant="outline" size="icon" title="Shuffle Cards" onClick={handleShuffle}>
           <Shuffle className="h-5 w-5" />
-          <span className="sr-only">Shuffle</span>
         </Button>
-        <Button variant="outline" size="lg" onClick={handleNext}>
+        <Button variant="outline" size="lg" onClick={() => api?.scrollNext()}>
           Next <ChevronRight className="ml-2 h-5 w-5" />
         </Button>
+      </div>
+      <div className="mt-8">
         <Button asChild size="lg" className="bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4] text-white font-bold">
             <Link href={`/practice/neet/${subject}/${encodeURIComponent(chapter)}`}>
                 <BrainCircuit className="mr-2 h-5 w-5" /> Practice MCQs

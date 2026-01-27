@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { collection, query, where, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp } from 'firebase/firestore';
 import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
@@ -15,7 +15,6 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { isToday, isYesterday } from 'date-fns';
 
-// Fisher-Yates Shuffle algorithm
 const shuffleArray = <T,>(array: T[]): T[] => {
   const newArray = [...array];
   for (let i = newArray.length - 1; i > 0; i--) {
@@ -24,7 +23,6 @@ const shuffleArray = <T,>(array: T[]): T[] => {
   }
   return newArray;
 };
-
 
 export default function MCQPracticePage() {
   const params = useParams();
@@ -35,7 +33,6 @@ export default function MCQPracticePage() {
   const { firestore } = useFirebase();
   const { user } = useUser();
 
-  // State
   const [shuffledMCQs, setShuffledMCQs] = useState<NEETMCQ[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
@@ -43,7 +40,6 @@ export default function MCQPracticePage() {
   const [score, setScore] = useState(0);
   const [showResults, setShowResults] = useState(false);
 
-  // Data fetching
   const mcqsQuery = useMemoFirebase(() => {
     if (!firestore || !subject || !chapter) return null;
     return query(
@@ -62,7 +58,7 @@ export default function MCQPracticePage() {
     }
   }, [mcqs]);
 
-  const trackAnswer = async (isCorrect: boolean) => {
+  const trackAnswer = useCallback(async (isCorrect: boolean) => {
     if (!user || !firestore) return;
 
     const analyticsRef = doc(firestore, 'analytics', user.uid);
@@ -112,7 +108,7 @@ export default function MCQPracticePage() {
     } catch (e) {
       console.error("Error updating analytics:", e);
     }
-  };
+  }, [user, firestore]);
   
   const handleOptionSelect = (optionIndex: number) => {
     if (isAnswered) return;
@@ -146,7 +142,6 @@ export default function MCQPracticePage() {
   };
 
 
-  // Loading and Error States
   if (isLoading) {
     return (
       <div className="container mx-auto max-w-2xl py-12 px-4 sm:py-16">
@@ -177,7 +172,6 @@ export default function MCQPracticePage() {
   const currentQuestion = shuffledMCQs[currentQuestionIndex];
   const progress = ((currentQuestionIndex + 1) / shuffledMCQs.length) * 100;
 
-  // Results Screen
   if (showResults) {
     const accuracy = Math.round((score / shuffledMCQs.length) * 100);
     return (
@@ -209,7 +203,6 @@ export default function MCQPracticePage() {
     );
   }
 
-
   return (
     <div className="container mx-auto max-w-2xl min-h-[calc(100vh-150px)] py-8 px-4">
         <div className="w-full mb-6">
@@ -222,7 +215,7 @@ export default function MCQPracticePage() {
             <Progress value={progress} className="w-full" />
         </div>
 
-        <Card>
+        <Card className="overflow-hidden">
             <CardHeader>
                 <CardTitle className="text-lg md:text-xl leading-relaxed">{currentQuestion.question}</CardTitle>
             </CardHeader>
@@ -230,37 +223,44 @@ export default function MCQPracticePage() {
                 {currentQuestion.options.map((option, index) => {
                     const isCorrect = index === currentQuestion.correctIndex;
                     const isSelected = selectedOption === index;
-                    let stateClass = '';
-                    if(isAnswered) {
-                        if(isCorrect) stateClass = 'bg-green-100 border-green-500 text-green-900';
-                        else if (isSelected) stateClass = 'bg-red-100 border-red-500 text-red-900';
-                        else stateClass = 'opacity-60'; // Fade out other options
-                    } else {
-                        stateClass = 'border-muted bg-background hover:bg-accent/10 hover:border-accent hover:scale-[1.02]'
+                    let stateClass = 'border-muted bg-background hover:bg-accent/10 hover:border-accent';
+
+                    if (isAnswered) {
+                      if (isCorrect) {
+                        stateClass = 'bg-green-100 border-green-500 text-green-900 ring-2 ring-green-500';
+                      } else if (isSelected) {
+                        stateClass = 'bg-red-100 border-red-500 text-red-900';
+                      } else {
+                        stateClass = 'opacity-60';
+                      }
                     }
 
                     return (
-                        <div
+                        <Button
                             key={index}
-                            onClick={() => !isAnswered && handleOptionSelect(index)}
+                            variant="outline"
+                            onClick={() => handleOptionSelect(index)}
+                            disabled={isAnswered}
                             className={cn(
                                 "flex items-center w-full h-auto justify-start text-left text-base p-4 whitespace-normal rounded-lg border-2 transition-all",
-                                isAnswered ? "cursor-not-allowed" : "cursor-pointer",
+                                "disabled:opacity-100 disabled:cursor-not-allowed",
                                 stateClass
                             )}
                         >
-                           <div className="shrink-0 w-6 mr-3 flex items-center justify-center">
-                             {isAnswered ? (
-                               <>
-                                 {isCorrect && <CheckCircle className="h-6 w-6 text-green-600"/>}
-                                 {isSelected && !isCorrect && <XCircle className="h-6 w-6 text-red-600"/>}
-                               </>
+                           <div className="shrink-0 w-6 mr-4 flex items-center justify-center">
+                             {isAnswered && isSelected ? (
+                               isCorrect ? (
+                                 <CheckCircle className="h-6 w-6 text-green-600"/>
+                               ) : (
+                                 <XCircle className="h-6 w-6 text-red-600"/>
+                               )
                              ) : (
-                                <div className="h-5 w-5 rounded-full border-2 border-muted-foreground" />
+                                <div className={cn("h-5 w-5 rounded-full border-2", isSelected ? "border-primary bg-primary" : "border-muted-foreground")} />
                              )}
                            </div>
                            <span className="flex-1">{option}</span>
-                        </div>
+                           {isAnswered && isCorrect && <CheckCircle className="ml-4 h-6 w-6 text-green-600"/>}
+                        </Button>
                     );
                 })}
             </CardContent>
