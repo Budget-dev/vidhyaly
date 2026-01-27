@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useFirebase } from '@/firebase';
 import { collection, doc, writeBatch, getDocs, query, where, limit } from 'firebase/firestore';
 import { neetBiologyFlashcards } from '@/lib/neet-flashcards-seed';
-import { neetBiologyMCQs } from '@/lib/neet-mcqs-seed';
+import { neetBiologyMCQs } from '@/lib/neet-biology-mcqs-seed';
 import { neetChemistryMCQs } from '@/lib/neet-chemistry-mcqs-seed';
 import { neetPhysicsMCQs } from '@/lib/neet-physics-mcqs-seed';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -76,6 +76,7 @@ export default function SeedPage() {
         setLoading(true);
         try {
             const dataCollection = collection(firestore, collectionName);
+            // More specific query to check for existence
             const q = query(dataCollection, where("exam", "==", "NEET"), where("subject", "==", subject), limit(1));
             const querySnapshot = await getDocs(q);
 
@@ -128,28 +129,28 @@ export default function SeedPage() {
             isLoading={isFlashcardLoading}
             isDone={isFlashcardDone}
             title="NEET Biology Flashcards"
-            description="Sample flashcards for 'Cell Structure and Function'."
+            description="Seeds flashcards for the Biology subject."
             seededCount={flashcardCount}
         />
          <SeedingStatus 
             isLoading={isBioMcqLoading}
             isDone={isBioMcqDone}
             title="NEET Biology MCQs"
-            description="100 sample MCQs for Biology."
+            description="Seeds 100 sample MCQs for the Biology subject into the 'mcqs' collection."
             seededCount={bioMcqCount}
         />
         <SeedingStatus 
             isLoading={isChemMcqLoading}
             isDone={isChemMcqDone}
             title="NEET Chemistry MCQs"
-            description="100 sample MCQs for Chemistry."
+            description="Seeds 100 sample MCQs for the Chemistry subject into the 'mcqs' collection."
             seededCount={chemMcqCount}
         />
         <SeedingStatus 
             isLoading={isPhyMcqLoading}
             isDone={isPhyMcqDone}
             title="NEET Physics MCQs"
-            description="100 sample MCQs for Physics."
+            description="Seeds 100 sample MCQs for the Physics subject into the 'mcqs' collection."
             seededCount={phyMcqCount}
         />
       </div>

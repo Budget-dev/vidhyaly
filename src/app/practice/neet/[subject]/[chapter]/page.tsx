@@ -96,10 +96,10 @@ export default function MCQPracticePage() {
       <div className="container mx-auto max-w-2xl py-16 px-4">
         <Skeleton className="h-8 w-3/4 mb-4" />
         <Skeleton className="h-4 w-1/2 mb-8" />
-        <Skeleton className="h-10 w-full mb-4" />
-        <Skeleton className="h-10 w-full mb-4" />
-        <Skeleton className="h-10 w-full mb-4" />
-        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-12 w-full mb-4" />
+        <Skeleton className="h-12 w-full mb-4" />
+        <Skeleton className="h-12 w-full mb-4" />
+        <Skeleton className="h-12 w-full" />
       </div>
     );
   }
@@ -135,7 +135,7 @@ export default function MCQPracticePage() {
             <CardDescription>You have finished the practice session for {chapter}.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="text-5xl font-bold">{accuracy}%</div>
+            <div className="text-4xl sm:text-5xl font-bold">{accuracy}%</div>
             <div className="text-lg text-muted-foreground">Accuracy</div>
             <div className="text-xl font-semibold">You scored {score} out of {shuffledMCQs.length}</div>
             <p className="text-sm text-muted-foreground pt-4">More chapter-wise practice coming soon.</p>
@@ -168,7 +168,7 @@ export default function MCQPracticePage() {
 
         <Card>
             <CardHeader>
-                <CardTitle className="text-xl leading-relaxed">{currentQuestion.question}</CardTitle>
+                <CardTitle className="text-lg md:text-xl leading-relaxed">{currentQuestion.question}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
                 {currentQuestion.options.map((option, index) => {
@@ -176,25 +176,25 @@ export default function MCQPracticePage() {
                     const isSelected = selectedOption === index;
                     let stateClass = '';
                     if(isAnswered) {
-                        if(isCorrect) stateClass = 'bg-green-100 border-green-500 text-green-800';
-                        else if (isSelected) stateClass = 'bg-red-100 border-red-500 text-red-800';
+                        if(isCorrect) stateClass = 'bg-green-100 border-green-500 text-green-800 hover:bg-green-100';
+                        else if (isSelected) stateClass = 'bg-red-100 border-red-500 text-red-800 hover:bg-red-100';
                     }
                     return (
                         <Button
                             key={index}
                             variant="outline"
-                            className={cn("w-full h-auto justify-start text-left py-3 whitespace-normal", stateClass, isAnswered ? "cursor-not-allowed" : "hover:bg-accent/50")}
+                            className={cn("w-full h-auto justify-start text-left text-base py-3 whitespace-normal", stateClass, isAnswered ? "cursor-not-allowed" : "hover:bg-accent/10")}
                             onClick={() => handleOptionSelect(index)}
                             disabled={isAnswered}
                         >
-                           {isAnswered && (
-                            <>
-                                {isCorrect && <CheckCircle className="mr-3 h-5 w-5 shrink-0"/>}
-                                {isSelected && !isCorrect && <XCircle className="mr-3 h-5 w-5 shrink-0"/>}
-                                {!isSelected && !isCorrect && <div className="mr-3 h-5 w-5 shrink-0"/>}
-                            </>
-                           )}
-                           {!isAnswered && <div className="mr-3 h-5 w-5 shrink-0"/>}
+                           <div className="shrink-0 w-5 mr-3 flex items-center justify-center">
+                             {isAnswered && (
+                               <>
+                                 {isCorrect && <CheckCircle className="h-5 w-5 text-green-600"/>}
+                                 {isSelected && !isCorrect && <XCircle className="h-5 w-5 text-red-600"/>}
+                               </>
+                             )}
+                           </div>
                            <span>{option}</span>
                         </Button>
                     );
@@ -212,11 +212,12 @@ export default function MCQPracticePage() {
             </>
         )}
         
-        <div className="mt-8 flex justify-end">
+        <div className="mt-8 flex justify-center">
             <Button
                 size="lg"
                 onClick={handleNextQuestion}
                 disabled={!isAnswered}
+                className="w-full sm:w-auto"
             >
                 {currentQuestionIndex === shuffledMCQs.length - 1 ? 'Finish Quiz' : 'Next Question'}
                 <ChevronRight className="ml-2 h-5 w-5" />
