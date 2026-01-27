@@ -13,6 +13,8 @@ import { ChevronLeft, ChevronRight, Shuffle, BrainCircuit, RotateCcw } from 'luc
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { isToday, isYesterday } from 'date-fns';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 // Fisher-Yates Shuffle algorithm
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -85,41 +87,67 @@ export default function FlashcardPlayerPage() {
 
     setStudiedInSession(prev => new Set(prev).add(cardIndex));
     const analyticsRef = doc(firestore, 'analytics', userId);
-    const analyticsSnap = await getDoc(analyticsRef);
-    const today = new Date();
-    const todayStr = today.toISOString().split('T')[0];
-
-    if (!analyticsSnap.exists()) {
-      await setDoc(analyticsRef, {
-        userId,
-        mcqsAttempted: 0,
-        mcqsCorrect: 0,
-        flashcardsStudied: 1,
-        currentStreak: 1,
-        longestStreak: 1,
-        lastActivityDate: todayStr,
-        updatedAt: serverTimestamp(),
-      });
-      return;
-    }
-
-    const data = analyticsSnap.data();
-    const lastActivity = new Date(data.lastActivityDate);
-    const updates: any = { flashcardsStudied: increment(1), updatedAt: serverTimestamp() };
-
-    if (!isToday(lastActivity)) {
-        let newStreak = data.currentStreak;
-        if (isYesterday(lastActivity)) {
-            newStreak++;
-        } else {
-            newStreak = 1; // Streak broken
-        }
-        updates.currentStreak = newStreak;
-        updates.longestStreak = Math.max(data.longestStreak || 0, newStreak);
-        updates.lastActivityDate = todayStr;
-    }
     
-    await updateDoc(analyticsRef, updates);
+    try {
+        const analyticsSnap = await getDoc(analyticsRef);
+        const today = new Date();
+        const todayStr = today.toISOString().split('T')[0];
+
+        if (!analyticsSnap.exists()) {
+            const initialData = {
+                userId,
+                mcqsAttempted: 0,
+                mcqsCorrect: 0,
+                flashcardsStudied: 1,
+                currentStreak: 1,
+                longestStreak: 1,
+                lastActivityDate: todayStr,
+                updatedAt: serverTimestamp(),
+            };
+            setDoc(analyticsRef, initialData)
+                .catch(error => {
+                    errorEmitter.emit('permission-error', new FirestorePermissionError({
+                        path: analyticsRef.path,
+                        operation: 'create',
+                        requestResourceData: initialData,
+                    }));
+                });
+            return;
+        }
+
+        const data = analyticsSnap.data();
+        const lastActivity = new Date(data.lastActivityDate);
+        const updates: any = { flashcardsStudied: increment(1), updatedAt: serverTimestamp() };
+
+        if (!isToday(lastActivity)) {
+            let newStreak = data.currentStreak;
+            if (isYesterday(lastActivity)) {
+                newStreak++;
+            } else {
+                newStreak = 1; // Streak broken
+            }
+            updates.currentStreak = newStreak;
+            updates.longestStreak = Math.max(data.longestStreak || 0, newStreak);
+            updates.lastActivityDate = todayStr;
+        }
+        
+        updateDoc(analyticsRef, updates)
+            .catch(error => {
+                errorEmitter.emit('permission-error', new FirestorePermissionError({
+                    path: analyticsRef.path,
+                    operation: 'update',
+                    requestResourceData: updates,
+                }));
+            });
+    } catch (e) {
+        console.error("Error reading analytics data:", e);
+        if (e instanceof Error && e.message.includes('permission-denied')) {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: analyticsRef.path,
+                operation: 'get',
+            }));
+        }
+    }
   }, [firestore, studiedInSession]);
 
   useEffect(() => {

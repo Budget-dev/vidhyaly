@@ -14,6 +14,8 @@ import { CheckCircle, XCircle, ChevronRight, Repeat, Trophy } from 'lucide-react
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { isToday, isYesterday } from 'date-fns';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const shuffleArray = <T,>(array: T[]): T[] => {
   const newArray = [...array];
@@ -69,7 +71,7 @@ export default function MCQPracticePage() {
       const analyticsSnap = await getDoc(analyticsRef);
 
       if (!analyticsSnap.exists()) {
-        await setDoc(analyticsRef, {
+        const initialData = {
           userId: user.uid,
           mcqsAttempted: 1,
           mcqsCorrect: isCorrect ? 1 : 0,
@@ -78,14 +80,20 @@ export default function MCQPracticePage() {
           longestStreak: 1,
           lastActivityDate: todayStr,
           updatedAt: serverTimestamp(),
-        });
+        };
+        setDoc(analyticsRef, initialData)
+            .catch(error => {
+                errorEmitter.emit('permission-error', new FirestorePermissionError({
+                    path: analyticsRef.path,
+                    operation: 'create',
+                    requestResourceData: initialData,
+                }));
+            });
         return;
       }
 
       const data = analyticsSnap.data();
       const lastActivity = new Date(data.lastActivityDate);
-      let newStreak = data.currentStreak;
-
       const updates: any = {
         mcqsAttempted: increment(1),
         mcqsCorrect: isCorrect ? increment(1) : increment(0),
@@ -93,6 +101,7 @@ export default function MCQPracticePage() {
       };
 
       if (!isToday(lastActivity)) {
+        let newStreak = data.currentStreak;
         if (isYesterday(lastActivity)) {
           newStreak++;
         } else {
@@ -103,10 +112,23 @@ export default function MCQPracticePage() {
         updates.lastActivityDate = todayStr;
       }
 
-      await updateDoc(analyticsRef, updates);
+      updateDoc(analyticsRef, updates)
+        .catch(error => {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: analyticsRef.path,
+                operation: 'update',
+                requestResourceData: updates,
+            }));
+        });
 
     } catch (e) {
-      console.error("Error updating analytics:", e);
+      console.error("Error reading analytics data:", e);
+      if (e instanceof Error && e.message.includes('permission-denied')) {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: analyticsRef.path,
+            operation: 'get',
+        }));
+    }
     }
   }, [user, firestore]);
   
