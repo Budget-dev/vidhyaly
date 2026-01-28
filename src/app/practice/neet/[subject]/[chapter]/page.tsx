@@ -179,6 +179,19 @@ export default function MCQPracticePage() {
       </div>
     );
   }
+  
+  if (shuffledMCQs.length === 0) {
+    return (
+        <div className="container mx-auto max-w-2xl py-12 px-4 sm:py-16">
+            <Skeleton className="h-8 w-3/4 mb-4" />
+            <Skeleton className="h-4 w-1/2 mb-8" />
+            <Skeleton className="h-14 w-full mb-4" />
+            <Skeleton className="h-14 w-full mb-4" />
+            <Skeleton className="h-14 w-full mb-4" />
+            <Skeleton className="h-14 w-full" />
+        </div>
+    );
+  }
 
   const currentQuestion = shuffledMCQs[currentQuestionIndex];
   const progress = ((currentQuestionIndex + 1) / shuffledMCQs.length) * 100;
