@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -6,7 +7,7 @@ import { collection, doc, writeBatch, getDocs, query, where } from 'firebase/fir
 import { neetBiologyFlashcards } from '@/lib/neet-biology-flashcards-seed';
 import { neetChemistryFlashcards } from '@/lib/neet-chemistry-flashcards-seed';
 import { neetPhysicsFlashcards } from '@/lib/neet-physics-flashcards-seed';
-import { neetBiologyMCQs } from '@/lib/neet-mcqs-seed';
+import { neetBiologyMCQs } from '@/lib/neet-biology-mcqs-seed';
 import { neetChemistryMCQs } from '@/lib/neet-chemistry-mcqs-seed';
 import { neetPhysicsMCQs } from '@/lib/neet-physics-mcqs-seed';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -206,3 +207,5 @@ export default function SeedPage() {
     </div>
   );
 }
+
+    
