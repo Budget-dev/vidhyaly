@@ -20,28 +20,28 @@ service cloud.firestore {
 
     // --- PUBLIC CONTENT RULES ---
     
-    // Chapters: Allow anyone to list the collection or get a single document.
+    // Chapters: Allow anyone to read and write. This is for the initial data seeding.
     match /chapters/{chapterId} {
       allow get: if true;
-      allow write: if request.auth != null;
+      allow write: if true;
     }
      match /chapters {
       allow list: if true;
     }
 
-    // Flashcards: Allow anyone to list the collection or get a single document.
+    // Flashcards: Allow anyone to read and write. This is for the initial data seeding.
     match /flashcards/{flashcardId} {
       allow get: if true;
-      allow write: if request.auth != null;
+      allow write: if true;
     }
     match /flashcards {
       allow list: if true;
     }
 
-    // MCQs: Allow anyone to list the collection or get a single document.
+    // MCQs: Allow anyone to read and write. This is for the initial data seeding.
     match /mcqs/{mcqId} {
       allow get: if true;
-      allow write: if request.auth != null;
+      allow write: if true;
     }
      match /mcqs {
       allow list: if true;
