@@ -37,7 +37,7 @@ export function Header() {
     { href: '/flashcards', label: 'Flashcards', icon: Layers },
     { href: '/smart-learn', label: 'Learn', icon: RefreshCw },
     { href: '/study-guides', label: 'Study Guides', icon: FileText },
-    { href: '/practice-tests', label: 'Practice Tests', icon: FileCheck },
+    { href: '/practice', label: 'Practice MCQs', icon: FileCheck },
     { href: '/ai-tutor', label: 'AI Tutor', icon: Bot },
     { href: '/expert-solutions', label: 'Expert solutions', icon: BookOpen },
     { href: '/group-study', label: 'Study groups', icon: Users },

@@ -19,7 +19,6 @@
  *   data tree.
  * - /flashcards/{flashcardId}: Stores public content like NEET flashcards.
  * - /mcqs/{mcqId}: Stores public content like NEET multiple-choice questions.
- * - /chapterMetadata/{metadataId}: Stores aggregated metadata for fast UI rendering.
  *
  * Key Security Decisions:
  * - Default Deny: All paths are closed by default. Access must be explicitly granted.
@@ -199,36 +198,24 @@ service cloud.firestore {
      * @description Manages public flashcard content for exams like NEET.
      * @path /flashcards/{flashcardId}
      * @allow (read) Any user can read the flashcards.
-     * @deny (write) No client-side writes are permitted. Content is managed by backend processes.
-     * @principle Provides public, read-only access to study materials.
+     * @allow (write) Allow writes for client-side seeding. For production, this should be locked down to admin roles.
+     * @principle Provides public, read-only access to study materials, with an open write rule for initial seeding.
      */
     match /flashcards/{flashcardId} {
       allow get, list: if true;
-      allow write: if true; // Allow writes for client-side seeding. TODO: Secure for production.
+      allow write: if true;
     }
     
     /**
      * @description Manages public MCQ content for exams like NEET.
      * @path /mcqs/{mcqId}
      * @allow (read) Any user can read the MCQs.
-     * @deny (write) No client-side writes are permitted. Content is managed by backend processes.
-     * @principle Provides public, read-only access to study materials.
+     * @allow (write) Allow writes for client-side seeding. For production, this should be locked down to admin roles.
+     * @principle Provides public, read-only access to study materials, with an open write rule for initial seeding.
      */
     match /mcqs/{mcqId} {
       allow get, list: if true;
-      allow write: if true; // Allow writes for client-side seeding. TODO: Secure for production.
-    }
-
-    /**
-     * @description Manages public, aggregated chapter metadata for fast UI rendering.
-     * @path /chapterMetadata/{metadataId}
-     * @allow (read) Any user can read the chapter lists.
-     * @deny (write) No client-side writes are permitted. Content is managed by backend/seed processes.
-     * @principle Provides fast, read-only access to aggregated data to improve performance.
-     */
-    match /chapterMetadata/{metadataId} {
-      allow get, list: if true;
-      allow write: if true; // Allow writes for client-side seeding. TODO: Secure for production.
+      allow write: if true;
     }
   }
 }

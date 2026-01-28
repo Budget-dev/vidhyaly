@@ -19,9 +19,9 @@ const tools = [
   },
   {
     icon: ShieldCheck,
-    title: 'Practice Tests',
+    title: 'Practice MCQs',
     description: 'Generate practice tests from your study materials.',
-    link: '/practice-tests',
+    link: '/practice',
     gradient: 'from-orange-500 to-red-500',
   },
   {

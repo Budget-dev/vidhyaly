@@ -1,116 +1,70 @@
-import { z } from 'zod';
+'use server';
+/**
+ * @fileOverview Converts text to speech using a Genkit flow.
+ *
+ * - textToSpeechFlow - The Genkit flow definition for text-to-speech.
+ */
 
-export interface NEETFlashcard {
-  id?: string;
-  exam: "NEET";
-  subject: "Biology" | "Physics" | "Chemistry";
-  chapter: string;
-  front: string;
-  back: string;
-  order: number;
-  isFree: boolean;
+import {ai} from '@/ai/genkit';
+import {googleAI} from '@genkit-ai/google-genai';
+import {z} from 'genkit';
+import wav from 'wav';
+
+async function toWav(
+  pcmData: Buffer,
+  channels = 1,
+  rate = 24000,
+  sampleWidth = 2
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const writer = new wav.Writer({
+      channels,
+      sampleRate: rate,
+      bitDepth: sampleWidth * 8,
+    });
+
+    const bufs: any[] = [];
+    writer.on('error', reject);
+    writer.on('data', function (d) {
+      bufs.push(d);
+    });
+    writer.on('end', function () {
+      resolve(Buffer.concat(bufs).toString('base64'));
+    });
+
+    writer.write(pcmData);
+    writer.end();
+  });
 }
 
-export interface NEETMCQ {
-  id?: string;
-  exam: "NEET";
-  subject: "Biology" | "Physics" | "Chemistry";
-  chapter: string;
-  question: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
-  difficulty: "Easy" | "Medium";
-  isFree: boolean;
-}
-
-// AI Tutor Types
-export const AITutorInputSchema = z.object({
-  question: z.string().describe("The student's question."),
-  history: z.array(z.object({
-    role: z.enum(['user', 'model']),
-    content: z.string(),
-  })).optional().describe('The conversation history.'),
-});
-export type AITutorInput = z.infer<typeof AITutorInputSchema>;
-
-export const AITutorOutputSchema = z.object({
-  answer: z.string().describe("The AI tutor's answer to the question. This should be a clear, concise explanation suitable for being read aloud."),
-  mindmap: z.string().optional().describe("A text-based mindmap of the solution using markdown-like syntax (e.g., using ->, -, *, etc.). This should be separate from the main answer."),
-});
-export type AITutorOutput = z.infer<typeof AITutorOutputSchema>;
-
-// Study Guide Q&A Types
-export const AnswerQuestionsAboutStudyGuidesInputSchema = z.object({
-  studyGuideContent: z
-    .string()
-    .describe('The content of the study guide.'),
-  question: z.string().describe('The question about the study guide.'),
-});
-export type AnswerQuestionsAboutStudyGuidesInput = z.infer<
-  typeof AnswerQuestionsAboutStudyGuidesInputSchema
->;
-
-export const AnswerQuestionsAboutStudyGuidesOutputSchema = z.object({
-  answer: z.string().describe('The answer to the question.'),
-});
-export type AnswerQuestionsAboutStudyGuidesOutput = z.infer<
-  typeof AnswerQuestionsAboutStudyGuidesOutputSchema
->;
-
-// Flashcard Generation Types
-export const GenerateFlashcardsInputSchema = z.object({
-  text: z.string().describe('The text to generate flashcards from.'),
-  numberOfFlashcards: z
-    .number()
-    .default(5)
-    .describe('The number of flashcards to generate.'),
-});
-export type GenerateFlashcardsInput = z.infer<typeof GenerateFlashcardsInputSchema>;
-
-export const GenerateFlashcardsOutputSchema = z.object({
-  flashcards: z.array(
-    z.object({
-      front: z.string().describe('The front of the flashcard.'),
-      back: z.string().describe('The back of the flashcard.'),
-    })
-  ),
-});
-export type GenerateFlashcardsOutput = z.infer<typeof GenerateFlashcardsOutputSchema>;
-
-// Personalized Study Plan Types
-export const GeneratePersonalizedStudyPlanInputSchema = z.object({
-  flashcards: z.array(z.string()).describe('An array of flashcard content.'),
-  learningGoals: z.string().describe('The user-defined learning goals.'),
-});
-export type GeneratePersonalizedStudyPlanInput = z.infer<typeof GeneratePersonalizedStudyPlanInputSchema>;
-
-export const GeneratePersonalizedStudyPlanOutputSchema = z.object({
-  studyPlan: z.string().describe('A personalized study plan.'),
-});
-export type GeneratePersonalizedStudyPlanOutput = z.infer<typeof GeneratePersonalizedStudyPlanOutputSchema>;
-
-// Smart Learn Flowchart Generation
-export const GenerateFlowchartInputSchema = z.object({
-  question: z.string().describe("The user's question about the image/document."),
-  imageDataUri: z
-    .string()
-    .describe(
-      "An image of the content to be turned into a flowchart, as a data URI."
-    ),
-});
-export type GenerateFlowchartInput = z.infer<typeof GenerateFlowchartInputSchema>;
-
-export const GenerateFlowchartOutputSchema = z.object({
-  flowchart: z.string().describe("A flowchart in Mermaid.js syntax (graph TD)."),
-});
-export type GenerateFlowchartOutput = z.infer<typeof GenerateFlowchartOutputSchema>;
-
-// Smart Learn Image Explanation
-export const ExplainImageInputSchema = GenerateFlowchartInputSchema;
-export type ExplainImageInput = z.infer<typeof ExplainImageInputSchema>;
-
-export const ExplainImageOutputSchema = z.object({
-  explanation: z.string().describe("A text-based explanation for the user's question about the image."),
-});
-export type ExplainImageOutput = z.infer<typeof ExplainImageOutputSchema>;
+export const textToSpeechFlow = ai.defineFlow(
+  {
+    name: 'textToSpeechFlow',
+    inputSchema: z.string(),
+    outputSchema: z.any(),
+  },
+  async query => {
+    const {media} = await ai.generate({
+      model: googleAI.model('gemini-2.5-flash-preview-tts'),
+      config: {
+        responseModalities: ['AUDIO'],
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: {voiceName: 'Algenib'},
+          },
+        },
+      },
+      prompt: query,
+    });
+    if (!media) {
+      throw new Error('no media returned');
+    }
+    const audioBuffer = Buffer.from(
+      media.url.substring(media.url.indexOf(',') + 1),
+      'base64'
+    );
+    return {
+      media: 'data:audio/wav;base64,' + (await toWav(audioBuffer)),
+    };
+  }
+);

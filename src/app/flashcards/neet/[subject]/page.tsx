@@ -2,31 +2,29 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { useMemo } from 'react';
+import { collection, query, where } from 'firebase/firestore';
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BookOpen, Brain, ChevronRight } from 'lucide-react';
+import { NEETFlashcard } from '@/lib/types';
 
-type ChapterMetadata = {
+type ChapterData = {
   chapterName: string;
   flashcardCount: number;
-  mcqCount: number;
 };
 
 const ChapterListSkeleton = () => (
   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
     {[...Array(9)].map((_, i) => (
       <Card key={i}>
-        <CardHeader className="flex-row items-center gap-4">
-          <Skeleton className="w-8 h-8 rounded-full" />
+        <CardHeader className="flex-row items-center justify-between gap-4">
           <Skeleton className="h-6 w-3/4" />
+          <Skeleton className="h-7 w-7 rounded-full" />
         </CardHeader>
         <CardContent className="flex justify-between items-center">
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-4 w-16" />
-          </div>
+          <Skeleton className="h-4 w-28" />
           <Skeleton className="h-5 w-5 rounded-full" />
         </CardContent>
       </Card>
@@ -34,23 +32,40 @@ const ChapterListSkeleton = () => (
   </div>
 );
 
-
 export default function SubjectPage() {
   const params = useParams();
   const subject = params.subject as string;
   const { firestore } = useFirebase();
 
-  const metadataQuery = useMemoFirebase(() => {
+  const flashcardsQuery = useMemoFirebase(() => {
     if (!firestore || !subject) return null;
     return query(
-      collection(firestore, 'chapterMetadata'),
+      collection(firestore, 'flashcards'),
       where('exam', '==', 'NEET'),
-      where('subject', '==', subject),
-      orderBy('chapterName', 'asc')
+      where('subject', '==', subject)
     );
   }, [firestore, subject]);
 
-  const { data: chapters, isLoading, error } = useCollection<ChapterMetadata>(metadataQuery);
+  const { data: flashcards, isLoading, error } = useCollection<NEETFlashcard>(flashcardsQuery);
+
+  const chapters = useMemo(() => {
+    if (!flashcards) return [];
+    
+    const chapterMap = new Map<string, ChapterData>();
+    flashcards.forEach(card => {
+      if (!chapterMap.has(card.chapter)) {
+        chapterMap.set(card.chapter, {
+          chapterName: card.chapter,
+          flashcardCount: 0,
+        });
+      }
+      chapterMap.get(card.chapter)!.flashcardCount++;
+    });
+    
+    const sortedChapters = Array.from(chapterMap.values());
+    sortedChapters.sort((a, b) => a.chapterName.localeCompare(b.chapterName));
+    return sortedChapters;
+  }, [flashcards]);
 
   const decodedSubject = decodeURIComponent(subject);
 
@@ -58,7 +73,7 @@ export default function SubjectPage() {
     <div className="container mx-auto py-16 px-4">
       <div className="text-center mb-12">
         <h1 className="font-headline text-5xl font-extrabold tracking-tighter text-primary">
-          {decodedSubject} Chapters
+          {decodedSubject} Flashcards
         </h1>
         <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
           Select a chapter to start your revision.
@@ -67,7 +82,7 @@ export default function SubjectPage() {
 
       {isLoading && <ChapterListSkeleton />}
 
-      {!isLoading && !error && chapters && chapters.length > 0 && (
+      {!isLoading && !error && chapters.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
           {chapters.map((chapter) => (
             <Link
@@ -81,18 +96,9 @@ export default function SubjectPage() {
                   <BookOpen className="w-7 h-7 text-accent shrink-0" />
                 </CardHeader>
                 <CardContent className="flex justify-between items-end">
-                    <div>
-                        {chapter.flashcardCount > 0 && 
-                            <p className="text-sm text-muted-foreground flex items-center gap-2">
-                                <BookOpen className="h-4 w-4" /> {chapter.flashcardCount} Flashcards
-                            </p>
-                        }
-                        {chapter.mcqCount > 0 && 
-                             <p className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
-                                <Brain className="h-4 w-4" /> {chapter.mcqCount} MCQs
-                            </p>
-                        }
-                    </div>
+                  <p className="text-sm text-muted-foreground flex items-center gap-2">
+                    <BookOpen className="h-4 w-4" /> {chapter.flashcardCount} Flashcards
+                  </p>
                   <ChevronRight className="w-5 h-5 text-muted-foreground transform transition-transform group-hover:translate-x-1" />
                 </CardContent>
               </Card>
@@ -101,7 +107,7 @@ export default function SubjectPage() {
         </div>
       )}
       
-      {!isLoading && (chapters === null || chapters.length === 0 || error) && (
+      {!isLoading && (chapters.length === 0 || error) && (
         <div className="text-center py-16">
             <h2 className="text-2xl font-semibold text-primary mb-2">No Chapters Found</h2>
             <p className="text-muted-foreground">
