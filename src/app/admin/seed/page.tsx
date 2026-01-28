@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { useFirebase } from '@/firebase';
 import { collection, doc, writeBatch, getDocs, query, where } from 'firebase/firestore';
 import { neetBiologyFlashcards } from '@/lib/neet-biology-flashcards-seed';
@@ -11,7 +11,7 @@ import { neetChemistryMCQs } from '@/lib/neet-chemistry-mcqs-seed';
 import { neetPhysicsMCQs } from '@/lib/neet-physics-mcqs-seed';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Check, Loader2, Info, AlertTriangle, Database, Rocket } from 'lucide-react';
+import { Check, Loader2, Info, AlertTriangle, Database, Rocket, BookOpen, BrainCircuit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
 
@@ -21,6 +21,12 @@ type SeedTaskName = 'Biology Flashcards' | 'Chemistry Flashcards' | 'Physics Fla
 interface SeedTask {
   name: SeedTaskName;
   status: SeedStatus;
+}
+
+interface DataCounts {
+    flashcards: number;
+    mcqs: number;
+    chapters: number;
 }
 
 const initialTasks: SeedTask[] = [
@@ -38,6 +44,8 @@ export default function SeedPage() {
   const { toast } = useToast();
   const [tasks, setTasks] = useState<SeedTask[]>(initialTasks);
   const [isSeeding, setIsSeeding] = useState(false);
+  const [dataCounts, setDataCounts] = useState<DataCounts | null>(null);
+  const [isCounting, setIsCounting] = useState(true);
 
   const getStatusIcon = (status: SeedStatus) => {
       switch(status) {
@@ -73,6 +81,44 @@ export default function SeedPage() {
         });
     }
   }, [toast]);
+
+  const fetchDataCounts = useCallback(async () => {
+    if (!firestore) return;
+    setIsCounting(true);
+    try {
+        const flashcardsQuery = query(collection(firestore, 'flashcards'));
+        const mcqsQuery = query(collection(firestore, 'mcqs'));
+        const chaptersQuery = query(collection(firestore, 'chapterMetadata'));
+
+        const [flashcardsSnapshot, mcqsSnapshot, chaptersSnapshot] = await Promise.all([
+            getDocs(flashcardsQuery),
+            getDocs(mcqsQuery),
+            getDocs(chaptersQuery),
+        ]);
+
+        setDataCounts({
+            flashcards: flashcardsSnapshot.size,
+            mcqs: mcqsSnapshot.size,
+            chapters: chaptersSnapshot.size,
+        });
+    } catch (error) {
+        console.error("Error fetching data counts:", error);
+        toast({
+            variant: "destructive",
+            title: "Could not fetch database counts",
+            description: error instanceof Error ? error.message : "An unknown error occurred.",
+        });
+        setDataCounts(null);
+    } finally {
+        setIsCounting(false);
+    }
+  }, [firestore, toast]);
+
+  useEffect(() => {
+    if (firestore) {
+        fetchDataCounts();
+    }
+  }, [firestore, fetchDataCounts]);
 
   const doSeedData = useCallback(async (collectionName: 'flashcards' | 'mcqs', seedArray: any[], subject: string, taskName: SeedTaskName) => {
     if (!firestore) return;
@@ -188,26 +234,61 @@ export default function SeedPage() {
     await doSeedChapterMetadata();
     
     toast({ title: "Database Seeding Complete", description: "All data has been refreshed." });
+    await fetchDataCounts();
     setIsSeeding(false);
-  }, [firestore, doSeedData, doSeedChapterMetadata, toast]);
+  }, [firestore, doSeedData, doSeedChapterMetadata, toast, fetchDataCounts]);
 
   const handleIndividualSeed = useCallback(async (collectionName: 'flashcards' | 'mcqs', seedArray: any[], subject: string, taskName: SeedTaskName) => {
     setIsSeeding(true);
     await doSeedData(collectionName, seedArray, subject, taskName);
     // Regenerate metadata after any individual seed operation
     await doSeedChapterMetadata();
+    await fetchDataCounts();
     setIsSeeding(false);
-  }, [doSeedData, doSeedChapterMetadata]);
+  }, [doSeedData, doSeedChapterMetadata, fetchDataCounts]);
 
   const handleMetadataSeed = useCallback(async () => {
     setIsSeeding(true);
     await doSeedChapterMetadata();
+    await fetchDataCounts();
     setIsSeeding(false);
-  }, [doSeedChapterMetadata]);
+  }, [doSeedChapterMetadata, fetchDataCounts]);
 
   return (
     <div className="container mx-auto flex min-h-[calc(100vh-200px)] items-start justify-center py-16 px-4">
       <div className="grid w-full max-w-4xl grid-cols-1 gap-8">
+        <Card>
+            <CardHeader>
+                <CardTitle>Current Database State</CardTitle>
+                <CardDescription>A real-time overview of the public study materials in your database. Click a seed button to refresh.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                {isCounting ? (
+                    <div className="flex justify-center items-center h-24">
+                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+                        <div className="p-4 bg-secondary rounded-lg">
+                            <BookOpen className="h-8 w-8 mx-auto text-accent" />
+                            <p className="text-3xl font-bold mt-2">{dataCounts?.flashcards ?? 0}</p>
+                            <p className="text-sm font-medium text-muted-foreground">Flashcards</p>
+                        </div>
+                        <div className="p-4 bg-secondary rounded-lg">
+                            <BrainCircuit className="h-8 w-8 mx-auto text-accent" />
+                            <p className="text-3xl font-bold mt-2">{dataCounts?.mcqs ?? 0}</p>
+                            <p className="text-sm font-medium text-muted-foreground">MCQs</p>
+                        </div>
+                        <div className="p-4 bg-secondary rounded-lg">
+                            <Database className="h-8 w-8 mx-auto text-accent" />
+                            <p className="text-3xl font-bold mt-2">{dataCounts?.chapters ?? 0}</p>
+                            <p className="text-sm font-medium text-muted-foreground">Chapters</p>
+                        </div>
+                    </div>
+                )}
+            </CardContent>
+        </Card>
+        
         <Card className="w-full">
             <CardHeader>
                 <CardTitle>Database Seeding Controls</CardTitle>
