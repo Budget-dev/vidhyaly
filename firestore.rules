@@ -204,7 +204,7 @@ service cloud.firestore {
      */
     match /flashcards/{flashcardId} {
       allow get, list: if true;
-      allow create, update, delete: if false;
+      allow write: if true; // Allow writes for client-side seeding. TODO: Secure for production.
     }
     
     /**
@@ -216,7 +216,7 @@ service cloud.firestore {
      */
     match /mcqs/{mcqId} {
       allow get, list: if true;
-      allow create, update, delete: if false;
+      allow write: if true; // Allow writes for client-side seeding. TODO: Secure for production.
     }
 
     /**
@@ -228,7 +228,7 @@ service cloud.firestore {
      */
     match /chapterMetadata/{metadataId} {
       allow get, list: if true;
-      allow create, update, delete: if false;
+      allow write: if true; // Allow writes for client-side seeding. TODO: Secure for production.
     }
   }
 }
