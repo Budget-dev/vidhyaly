@@ -1,22 +1,16 @@
 'use client';
 
-import React, { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { getFirebaseServices } from '@/firebase/config';
-import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
 /**
- * Initializes Firebase services via a singleton on the client
- * and renders the FirebaseErrorListener. This provider is intentionally
- * kept minimal to avoid triggering subscriptions before the app is ready.
+ * Initializes Firebase ONCE on the client.
+ * MUST NOT subscribe to Firestore, Auth listeners, or error listeners.
  */
 export function FirebaseClientProvider({ children }: { children: ReactNode }) {
-  // Ensures Firebase is initialized once on the client.
+  // Initialize Firebase singleton (safe)
   getFirebaseServices();
 
-  return (
-    <>
-      <FirebaseErrorListener />
-      {children}
-    </>
-  );
+  // Do NOT render any Firebase-related listeners here
+  return <>{children}</>;
 }

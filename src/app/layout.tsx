@@ -6,6 +6,7 @@ import { Footer } from '@/components/layout/footer';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { ThemeProvider } from '@/components/theme-provider';
 import { DatabaseSeeder } from '@/components/layout/DatabaseSeeder';
+import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
 export const metadata: Metadata = {
   title: 'QuizletPro - LEARN WITH FUN',
@@ -33,6 +34,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <FirebaseClientProvider>
+            <FirebaseErrorListener />
             <DatabaseSeeder />
             <Header />
             <main className="pt-16">{children}</main>
