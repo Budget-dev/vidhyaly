@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useFirebase } from '@/firebase';
-import { collection, writeBatch, getDocs, limit, query } from 'firebase/firestore';
+import { collection, doc, writeBatch, getDocs, limit, query } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { neetBiologyFlashcards } from '@/lib/neet-biology-flashcards-seed';
 import { neetChemistryFlashcards } from '@/lib/neet-chemistry-flashcards-seed';
@@ -11,7 +11,7 @@ import { neetBiologyMCQs } from '@/lib/neet-biology-mcqs-seed';
 import { neetChemistryMCQs } from '@/lib/neet-chemistry-mcqs-seed';
 import { neetPhysicsMCQs } from '@/lib/neet-physics-mcqs-seed';
 
-const SEED_FLAG = 'database_seeded_v1';
+const SEED_FLAG = 'database_seeded_v2_auto';
 
 export function DatabaseSeeder() {
   const { firestore } = useFirebase();
@@ -30,7 +30,6 @@ export function DatabaseSeeder() {
       setIsSeeding(true);
 
       try {
-        // Check if the database is truly empty to avoid re-seeding on different browsers/devices
         const flashcardsCheck = await getDocs(query(collection(firestore, 'flashcards'), limit(1)));
         if (!flashcardsCheck.empty) {
           localStorage.setItem(SEED_FLAG, 'true');
@@ -39,7 +38,7 @@ export function DatabaseSeeder() {
         }
 
         toast({
-          title: 'Database Setup',
+          title: 'Initializing Database',
           description: 'Populating the app with initial study data. This may take a moment...',
         });
 
@@ -58,19 +57,57 @@ export function DatabaseSeeder() {
         let batch = writeBatch(firestore);
         let opCount = 0;
 
+        const commitBatch = async () => {
+            await batch.commit();
+            batch = writeBatch(firestore);
+            opCount = 0;
+        }
+
         // Seed Flashcards
         const flashcardsCollection = collection(firestore, 'flashcards');
-        allFlashcards.forEach(item => {
-          batch.set(collection(flashcardsCollection).doc(), item);
+        for (const item of allFlashcards) {
+          const newDocRef = doc(flashcardsCollection);
+          batch.set(newDocRef, item);
           opCount++;
-        });
+          if (opCount >= 499) await commitBatch();
+        }
 
         // Seed MCQs
         const mcqsCollection = collection(firestore, 'mcqs');
-        allMCQs.forEach(item => {
-          batch.set(collection(mcqsCollection).doc(), item);
+        for (const item of allMCQs) {
+          const newDocRef = doc(mcqsCollection);
+          batch.set(newDocRef, item);
           opCount++;
-        });
+          if (opCount >= 499) await commitBatch();
+        }
+
+        // Generate and Seed Chapter Metadata
+        const chapterData = new Map<string, { exam: string; subject: string; chapterName: string; flashcardCount: number; mcqCount: number }>();
+        
+        const processItems = (items: any[], type: 'flashcard' | 'mcq') => {
+            items.forEach(item => {
+                const key = `${item.subject}-${item.chapter}`;
+                if (!chapterData.has(key)) {
+                    chapterData.set(key, { exam: 'NEET', subject: item.subject, chapterName: item.chapter, flashcardCount: 0, mcqCount: 0 });
+                }
+                const data = chapterData.get(key)!;
+                if (type === 'flashcard') data.flashcardCount++;
+                else if (type === 'mcq') data.mcqCount++;
+            });
+        };
+
+        processItems(allFlashcards, 'flashcard');
+        processItems(allMCQs, 'mcq');
+
+        const metadataCollection = collection(firestore, 'chapterMetadata');
+        const metadataToSeed = Array.from(chapterData.values());
+        
+        for (const item of metadataToSeed) {
+            const newDocRef = doc(metadataCollection);
+            batch.set(newDocRef, item);
+            opCount++;
+            if (opCount >= 499) await commitBatch();
+        }
 
         if (opCount > 0) {
           await batch.commit();
@@ -78,7 +115,7 @@ export function DatabaseSeeder() {
 
         localStorage.setItem(SEED_FLAG, 'true');
         toast({
-          title: 'Seeding Complete',
+          title: 'Database Ready',
           description: 'The database has been populated successfully.',
         });
 
@@ -94,8 +131,10 @@ export function DatabaseSeeder() {
       }
     };
 
-    performSeedCheck();
+    if(firestore) {
+      performSeedCheck();
+    }
   }, [firestore, toast, isSeeding]);
 
-  return null; // This component does not render anything
+  return null;
 }
