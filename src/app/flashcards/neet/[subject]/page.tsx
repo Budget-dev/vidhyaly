@@ -63,7 +63,7 @@ export default function SubjectPage() {
           {chapters.map((chapter) => (
             <Link
               href={`/flashcards/neet/${subject}/${encodeURIComponent(chapter.chapterName)}`}
-              key={chapter.chapterName}
+              key={chapter.id}
               className="group block"
             >
               <Card className="h-full flex flex-col justify-between transform transition-transform duration-300 ease-in-out group-hover:scale-105 group-hover:shadow-soft">

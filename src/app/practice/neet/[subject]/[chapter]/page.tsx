@@ -67,7 +67,6 @@ export default function MCQPracticePage() {
     const today = new Date();
     const todayStr = today.toISOString().split('T')[0];
 
-    // Non-blocking write with error handling
     getDoc(analyticsRef).then(analyticsSnap => {
         if (!analyticsSnap.exists()) {
             const initialData: AnalyticsData = {
@@ -111,7 +110,6 @@ export default function MCQPracticePage() {
         });
 
     }).catch(err => {
-        // This getDoc() failing is also a permission error
         errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'get' }));
     });
   }, [user, firestore]);

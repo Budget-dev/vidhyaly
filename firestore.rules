@@ -13,36 +13,44 @@ service cloud.firestore {
 
     // User Profile Rules
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false; // Disallow listing of all users for privacy.
-      allow create: if isOwner(userId) 
+      // Anyone can create their own user document upon signing up.
+      allow create: if isOwner(userId)
                     && request.resource.data.id == userId
                     && request.resource.data.username is string
                     && request.resource.data.email is string
                     && request.resource.data.age is number;
-      allow update: if isOwner(userId);
-      allow delete: if isOwner(userId);
+      
+      // Only the owner can read, update, or delete their own profile.
+      allow get, update, delete: if isOwner(userId);
+      
+      // Nobody can list all users for privacy reasons.
+      allow list: if false;
     }
     
     // User Analytics Rules
     match /analytics/{userId} {
+        // Only the owner can manage their own analytics data.
         allow get, create, update, delete: if isOwner(userId);
     }
 
-    // Public Writable Collections for Seeding
+    // Public Collections for Study Materials
+    // These collections are publicly readable by anyone.
+    // Writes are allowed for the initial automatic data seeding process.
+    // For a production app, these write rules should be locked down
+    // to be admin-only after the initial seed is complete.
     match /chapters/{chapterId} {
       allow get, list: if true;
-      allow write: if true;
+      allow write: if true; // Allows one-time automatic seeding
     }
 
     match /flashcards/{flashcardId} {
       allow get, list: if true;
-      allow write: if true;
+      allow write: if true; // Allows one-time automatic seeding
     }
 
     match /mcqs/{mcqId} {
       allow get, list: if true;
-      allow write: if true;
+      allow write: if true; // Allows one-time automatic seeding
     }
   }
 }

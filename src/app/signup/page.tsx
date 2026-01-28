@@ -39,6 +39,16 @@ export default function SignUpPage() {
 
   const onSubmit = async (data: SignUpInput) => {
     setIsLoading(true);
+    if (!auth || !firestore) {
+        toast({
+            variant: "destructive",
+            title: "Sign Up Failed",
+            description: "Firebase services are not available. Please try again later."
+        });
+        setIsLoading(false);
+        return;
+    }
+    
     try {
       // 1. Create user in Firebase Auth
       const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
@@ -59,10 +69,8 @@ export default function SignUpPage() {
         updatedAt: serverTimestamp(),
       };
       
-      // Use non-blocking write with standardized error handling
       setDoc(userRef, userProfileData)
         .catch(error => {
-          // This will be caught by the global FirebaseErrorListener
           errorEmitter.emit(
             'permission-error',
             new FirestorePermissionError({
@@ -72,11 +80,10 @@ export default function SignUpPage() {
             })
           );
           console.error('Error creating user profile:', error);
-          // Show a toast as a fallback UI notification
           toast({
               variant: "destructive",
               title: "Profile Creation Failed",
-              description: "Your account was created, but we couldn't save your profile information. Please check your connection or try updating it later."
+              description: "Your account was created, but we couldn't save your profile information."
           });
         });
 
