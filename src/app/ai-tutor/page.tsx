@@ -7,11 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Bot, Loader2, Send, User as UserIcon, Volume2, Mic, X, Square } from 'lucide-react';
+import { Bot, Loader2, Send, User as UserIcon, Volume2, Mic, Square } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/firebase/auth/use-user';
 import Link from 'next/link';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { useToast } from '@/hooks/use-toast';
 
 interface Message {
   role: 'user' | 'model';
@@ -33,10 +34,13 @@ export default function AiTutorPage() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
   
   const [selectedAvatar, setSelectedAvatar] = useState<AvatarKey>('priya');
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef<any>(null);
 
   // Load voices from browser
   useEffect(() => {
@@ -48,6 +52,12 @@ export default function AiTutorPage() {
     };
     window.speechSynthesis.onvoiceschanged = loadVoices;
     loadVoices();
+    
+    // Clean up speech synthesis and recognition on unmount
+    return () => {
+        window.speechSynthesis.cancel();
+        recognitionRef.current?.stop();
+    }
   }, []);
 
   const getInitials = (name: string | null | undefined) => {
@@ -77,6 +87,11 @@ export default function AiTutorPage() {
     if (!input.trim()) return;
     
     stopSpeaking();
+    if (isListening) {
+        recognitionRef.current?.stop();
+        setIsListening(false);
+    }
+
 
     const userMessage: Message = { role: 'user', content: input };
     const currentHistory = messages.map(({ mindmap, ...rest}) => rest); // Exclude mindmap from history
@@ -94,6 +109,7 @@ export default function AiTutorPage() {
       const result = await askAITutor(flowInput);
       const modelMessage: Message = { role: 'model', content: result.answer, mindmap: result.mindmap };
       setMessages(prev => [...prev, modelMessage]);
+      speakResponse(result.answer);
 
     } catch (error) {
       console.error("AI Tutor Error:", error);
@@ -126,6 +142,54 @@ export default function AiTutorPage() {
 
     window.speechSynthesis.speak(utterance);
   };
+  
+  const handleToggleListening = () => {
+    if (isListening) {
+        recognitionRef.current?.stop();
+        setIsListening(false);
+        return;
+    }
+    
+    stopSpeaking();
+
+    const SpeechRecognition = window.webkitSpeechRecognition || (window as any).SpeechRecognition;
+    if (!SpeechRecognition) {
+        toast({
+            variant: "destructive",
+            title: "Browser Not Supported",
+            description: "Your browser does not support voice recognition."
+        });
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognitionRef.current = recognition;
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.lang = 'en-US';
+
+    recognition.onstart = () => setIsListening(true);
+    recognition.onend = () => {
+        setIsListening(false);
+        recognitionRef.current = null;
+    };
+    recognition.onerror = (event: any) => {
+        console.error('Speech recognition error:', event.error);
+        setIsListening(false);
+        toast({
+            variant: "destructive",
+            title: "Voice Error",
+            description: `An error occurred: ${event.error}`
+        });
+    };
+    
+    recognition.onresult = (event: any) => {
+        const transcript = event.results[0][0].transcript;
+        setInput(prev => prev ? `${prev.trim()} ${transcript}` : transcript);
+    };
+    
+    recognition.start();
+  };
 
 
   if (isUserLoading) {
@@ -155,7 +219,7 @@ export default function AiTutorPage() {
                 <div className="space-y-6">
                   {messages.length === 0 && (
                     <div className="text-center text-muted-foreground p-8">
-                      <p>Start the conversation by asking a question about Biology, Chemistry, or Physics.</p>
+                      <p>Start the conversation by asking a question or clicking the mic to speak.</p>
                        {!user && <p className="text-sm mt-2">Note: <Link href="/login" className="underline font-semibold text-primary">Log in</Link> to get a more personalized experience.</p>}
                     </div>
                   )}
@@ -222,6 +286,9 @@ export default function AiTutorPage() {
                   onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && !isLoading && (e.preventDefault(), handleSendMessage())}
                   disabled={isLoading}
                 />
+                 <Button onClick={handleToggleListening} variant={isListening ? "destructive" : "outline"} size="icon" disabled={isLoading}>
+                    {isListening ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                </Button>
                 <Button onClick={handleSendMessage} disabled={isLoading || !input.trim()}>
                   {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 </Button>
@@ -261,7 +328,7 @@ export default function AiTutorPage() {
                         <Button onClick={() => {
                             const lastMessage = messages.filter(m => m.role === 'model').pop();
                             if (lastMessage) speakResponse(lastMessage.content);
-                        }} disabled={isSpeaking || messages.filter(m => m.role === 'model').length === 0} className="w-full">
+                        }} disabled={isSpeaking || isLoading || messages.filter(m => m.role === 'model').length === 0} className="w-full">
                             <Volume2 className="mr-2 h-4 w-4" /> Repeat
                         </Button>
                         <Button onClick={stopSpeaking} disabled={!isSpeaking} variant="destructive" className="w-full">
@@ -276,3 +343,5 @@ export default function AiTutorPage() {
     </div>
   );
 }
+
+    
