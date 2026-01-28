@@ -44,6 +44,16 @@ export interface AnalyticsData {
     updatedAt: any; // Can be serverTimestamp
 }
 
+export interface GroupMessage {
+  id?: string;
+  userId: string;
+  username: string;
+  subject: string;
+  chapter: string;
+  text: string;
+  timestamp: any; // Can be serverTimestamp
+}
+
 
 // AI Tutor Types
 export const AITutorInputSchema = z.object({
@@ -135,3 +145,16 @@ export const ExplainImageOutputSchema = z.object({
   explanation: z.string().describe("A text-based explanation for the user's question about the image."),
 });
 export type ExplainImageOutput = z.infer<typeof ExplainImageOutputSchema>;
+
+// Group Study Chat AI Explanation
+export const ExplainChatMessageInputSchema = z.object({
+  subject: z.string().describe("The subject of the chat (e.g., 'Biology')."),
+  chapter: z.string().describe("The chapter being discussed."),
+  messageText: z.string().describe("The text of the message to be explained."),
+});
+export type ExplainChatMessageInput = z.infer<typeof ExplainChatMessageInputSchema>;
+
+export const ExplainChatMessageOutputSchema = z.object({
+  explanation: z.string().describe("The AI-generated explanation of the message concept."),
+});
+export type ExplainChatMessageOutput = z.infer<typeof ExplainChatMessageOutputSchema>;
