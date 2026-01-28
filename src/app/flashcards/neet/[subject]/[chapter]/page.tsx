@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams } from 'next/navigation';
-import { collection, query, where, orderBy, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp, type Firestore } from 'firebase/firestore';
+import { collection, query, where, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp, type Firestore } from 'firebase/firestore';
 import { getFirebaseServices } from '@/firebase/config';
 import { useUser } from '@/firebase/auth/use-user';
 import { useCollection } from '@/firebase/firestore/use-collection';
@@ -53,8 +53,7 @@ export default function FlashcardPlayerPage() {
       collection(firestore, 'flashcards'),
       where('exam', '==', 'NEET'),
       where('subject', '==', subject),
-      where('chapter', '==', chapter),
-      orderBy('order', 'asc')
+      where('chapter', '==', chapter)
     );
   }, [firestore, subject, chapter]);
 
