@@ -20,8 +20,13 @@ service cloud.firestore {
     
     // User Analytics Rules
     match /analytics/{userId} {
-        // Only the owner can manage their own analytics data.
-        allow get, create, update, delete: if request.auth != null && request.auth.uid == userId;
+        // A user can only read their own analytics document.
+        allow read: if request.auth != null && request.auth.uid == userId;
+
+        // A user can only write to their own analytics document.
+        // We also validate that the document's userId field matches.
+        allow write: if request.auth != null && request.auth.uid == userId
+                     && request.resource.data.userId == userId;
     }
 
     // Public Collections for Study Materials
