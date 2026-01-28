@@ -136,18 +136,6 @@ export default function AiTutorPage() {
     );
   }
 
-  if (!user) {
-    return (
-        <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-200px)] py-16 px-4 text-center">
-            <h2 className="text-3xl font-bold text-primary mb-4">Access the AI Tutor</h2>
-            <p className="text-lg text-muted-foreground mb-8">Please log in to start a session with your personal AI Tutor.</p>
-            <Button asChild size="lg">
-                <Link href="/login">Log In to Continue</Link>
-            </Button>
-        </div>
-    );
-  }
-
   return (
     <div className="container mx-auto max-w-7xl h-[calc(100vh-80px)] py-4 px-4">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-full">
@@ -168,6 +156,7 @@ export default function AiTutorPage() {
                   {messages.length === 0 && (
                     <div className="text-center text-muted-foreground p-8">
                       <p>Start the conversation by asking a question about Biology, Chemistry, or Physics.</p>
+                       {!user && <p className="text-sm mt-2">Note: <Link href="/login" className="underline font-semibold text-primary">Log in</Link> to get a more personalized experience.</p>}
                     </div>
                   )}
                   {messages.map((message, index) => (
@@ -190,7 +179,7 @@ export default function AiTutorPage() {
                         </div>
                         {message.role === 'user' && (
                           <Avatar className="flex-shrink-0 w-8 h-8">
-                              <AvatarFallback>{getInitials(user.displayName)}</AvatarFallback>
+                              <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
                           </Avatar>
                         )}
                       </div>

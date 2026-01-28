@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Flame, Target, BookOpen, BarChart, Trophy, CalendarCheck2 } from 'lucide-react';
+import { Flame, Target, BookOpen, BarChart, Trophy, CalendarCheck2, Loader2 } from 'lucide-react';
 import { isToday } from 'date-fns';
 import { AnalyticsData } from '@/lib/types';
 
@@ -46,17 +46,9 @@ export default function DashboardPage() {
     const { data: analytics, isLoading, error } = useDoc<AnalyticsData>(analyticsRef);
 
     if (isUserLoading) {
-        return <div className="container mx-auto py-16 px-4"><DashboardSkeleton /></div>;
-    }
-
-    if (!user) {
         return (
-            <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-200px)] py-16 px-4 text-center">
-                <h2 className="text-3xl font-bold text-primary mb-4">Welcome to Your Dashboard!</h2>
-                <p className="text-lg text-muted-foreground mb-8">Please log in to track your progress and view your stats.</p>
-                <Button asChild size="lg">
-                    <Link href="/login">Log In to Continue</Link>
-                </Button>
+            <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-200px)] py-16 px-4">
+                <Loader2 className="h-12 w-12 animate-spin text-primary" />
             </div>
         );
     }
@@ -66,7 +58,7 @@ export default function DashboardPage() {
     }
     
     if (error) {
-        return <div className="text-center text-red-500">Error loading your data: {error.message}</div>;
+        return <div className="text-center text-red-500 py-16">Error loading your data. Please try again later.</div>;
     }
 
     const accuracy = analytics && analytics.mcqsAttempted > 0 
@@ -79,9 +71,11 @@ export default function DashboardPage() {
         <div className="container mx-auto py-12 px-4 md:py-16">
             <div className="mb-10">
                 <h1 className="font-headline text-4xl md:text-5xl font-extrabold tracking-tighter text-primary">
-                    Welcome back, <span className="text-gradient">{user.displayName || 'Learner'}!</span>
+                    Welcome back, <span className="text-gradient">{user?.displayName || 'Learner'}!</span>
                 </h1>
-                <p className="mt-2 text-lg text-muted-foreground">Here&apos;s a snapshot of your learning journey.</p>
+                <p className="mt-2 text-lg text-muted-foreground">
+                    {user ? "Here's a snapshot of your learning journey." : "Log in to track your progress and see your stats."}
+                </p>
             </div>
 
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -113,9 +107,15 @@ export default function DashboardPage() {
             </div>
             
             <div className="mt-16 text-center">
+               {!user ? (
+                 <Button asChild size="lg" className="bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4] text-white font-bold">
+                    <Link href="/login">Log In to Start Learning</Link>
+                </Button>
+               ) : (
                 <Button asChild size="lg" className="bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4] text-white font-bold">
                     <Link href="/flashcards">Start a New Study Session</Link>
                 </Button>
+               )}
             </div>
         </div>
     );

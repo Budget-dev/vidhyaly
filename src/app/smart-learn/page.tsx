@@ -156,18 +156,6 @@ export default function SmartLearnPage() {
     );
   }
 
-  if (!user) {
-    return (
-        <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-200px)] py-16 px-4 text-center">
-            <h2 className="text-3xl font-bold text-primary mb-4">Access Smart Learn</h2>
-            <p className="text-lg text-muted-foreground mb-8">Please log in to generate flowcharts from your study materials.</p>
-            <Button asChild size="lg">
-                <Link href="/login">Log In to Continue</Link>
-            </Button>
-        </div>
-    );
-  }
-
   return (
     <div className="container mx-auto max-w-4xl py-12 px-4">
       <div className="text-center mb-10">
