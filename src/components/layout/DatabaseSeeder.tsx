@@ -54,13 +54,13 @@ export function DatabaseSeeder() {
           ...neetPhysicsMCQs,
         ];
         
-        let writeBatch = writeBatch(firestore);
+        let batch = writeBatch(firestore);
         let opCount = 0;
 
         const commitBatch = async () => {
             if (opCount > 0) {
-                await writeBatch.commit();
-                writeBatch = writeBatch(firestore);
+                await batch.commit();
+                batch = writeBatch(firestore);
                 opCount = 0;
             }
         }
@@ -68,7 +68,7 @@ export function DatabaseSeeder() {
         const flashcardsCollection = collection(firestore, 'flashcards');
         for (const item of allFlashcards) {
           const newDocRef = doc(flashcardsCollection);
-          writeBatch.set(newDocRef, item);
+          batch.set(newDocRef, item);
           opCount++;
           if (opCount >= 499) await commitBatch();
         }
@@ -76,7 +76,7 @@ export function DatabaseSeeder() {
         const mcqsCollection = collection(firestore, 'mcqs');
         for (const item of allMCQs) {
           const newDocRef = doc(mcqsCollection);
-          writeBatch.set(newDocRef, item);
+          batch.set(newDocRef, item);
           opCount++;
           if (opCount >= 499) await commitBatch();
         }
@@ -103,7 +103,7 @@ export function DatabaseSeeder() {
         
         for (const item of metadataToSeed) {
             const newDocRef = doc(chaptersCollection);
-            writeBatch.set(newDocRef, item);
+            batch.set(newDocRef, item);
             opCount++;
             if (opCount >= 499) await commitBatch();
         }
