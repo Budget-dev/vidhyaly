@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { collection, query, where, orderBy } from 'firebase/firestore';
-import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BookOpen, ChevronRight } from 'lucide-react';
@@ -30,20 +30,22 @@ export default function SubjectPage() {
   const params = useParams();
   const subject = params.subject as string;
   const { firestore } = useFirebase();
+  const { isUserLoading } = useUser();
 
   const chaptersQuery = useMemoFirebase(() => {
-    if (!firestore || !subject) return null;
+    if (isUserLoading || !firestore || !subject) return null;
     return query(
       collection(firestore, 'chapters'),
       where('exam', '==', 'NEET'),
       where('subject', '==', subject),
       orderBy('chapterName', 'asc')
     );
-  }, [firestore, subject]);
+  }, [firestore, subject, isUserLoading]);
 
   const { data: chapters, isLoading, error } = useCollection<Chapter>(chaptersQuery);
 
   const decodedSubject = decodeURIComponent(subject);
+  const isPageLoading = isLoading || isUserLoading;
 
   return (
     <div className="container mx-auto py-16 px-4">
@@ -56,9 +58,9 @@ export default function SubjectPage() {
         </p>
       </div>
 
-      {isLoading && <ChapterListSkeleton />}
+      {isPageLoading && <ChapterListSkeleton />}
 
-      {!isLoading && !error && chapters && chapters.length > 0 && (
+      {!isPageLoading && !error && chapters && chapters.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
           {chapters.map((chapter) => (
             <Link
@@ -83,7 +85,7 @@ export default function SubjectPage() {
         </div>
       )}
       
-      {!isLoading && chapters && (chapters.length === 0 || error) && (
+      {!isPageLoading && chapters && (chapters.length === 0 || error) && (
         <div className="text-center py-16">
             <h2 className="text-2xl font-semibold text-primary mb-2">No Chapters Found</h2>
             <p className="text-muted-foreground">

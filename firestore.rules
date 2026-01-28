@@ -3,48 +3,44 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // User Profile Rules:
-    // A user can create their own profile.
-    // A user can only get, update, or delete their own profile.
-    // No one can list all users for privacy reasons.
+    // - A user can create their own profile upon sign-up.
+    // - A user can only get, update, or delete their own profile.
     match /users/{userId} {
       allow create: if request.auth != null && request.auth.uid == userId;
       allow get, update, delete: if request.auth != null && request.auth.uid == userId;
-      allow list: if false;
     }
     
     // User Analytics Rules:
-    // A user can only read or write to their own analytics document.
+    // - A user can only read or write to their own analytics document.
     match /analytics/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
     // --- PUBLIC CONTENT RULES ---
     
-    // Chapters: Allow anyone to read and write. This is for the initial data seeding.
+    // Public collections are readable by anyone and writable by anyone.
+    // The 'write' permission is open to allow the one-time database seeder to run
+    // on first application load without requiring a user to be logged in.
+    // The seeder component itself has logic to only run once.
     match /chapters/{chapterId} {
-      allow get: if true;
-      allow write: if true;
+      allow read, write: if true;
     }
-     match /chapters {
-      allow list: if true;
+    match /chapters {
+      allow read, write: if true;
     }
 
-    // Flashcards: Allow anyone to read and write. This is for the initial data seeding.
     match /flashcards/{flashcardId} {
-      allow get: if true;
-      allow write: if true;
+      allow read, write: if true;
     }
     match /flashcards {
-      allow list: if true;
+      allow read, write: if true;
     }
 
-    // MCQs: Allow anyone to read and write. This is for the initial data seeding.
     match /mcqs/{mcqId} {
-      allow get: if true;
-      allow write: if true;
+      allow read, write: if true;
     }
-     match /mcqs {
-      allow list: if true;
+    match /mcqs {
+      allow read, write: if true;
     }
   }
 }
