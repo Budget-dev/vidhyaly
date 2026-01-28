@@ -34,7 +34,7 @@ service cloud.firestore {
     // and document-level 'get', which is the correct and definitive fix.
 
     match /chapters {
-      allow list: if true;
+      allow list: if request.auth == null || request.auth != null;
     }
     match /chapters/{chapterId} {
       allow get: if true;
@@ -42,7 +42,7 @@ service cloud.firestore {
     }
 
     match /flashcards {
-      allow list: if true;
+      allow list: if request.auth == null || request.auth != null;
     }
     match /flashcards/{flashcardId} {
       allow get: if true;
@@ -50,7 +50,7 @@ service cloud.firestore {
     }
 
     match /mcqs {
-      allow list: if true;
+      allow list: if request.auth == null || request.auth != null;
     }
     match /mcqs/{mcqId} {
       allow get: if true;
