@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useFirebase } from '@/firebase';
 import { collection, doc, writeBatch, getDocs, query, where } from 'firebase/firestore';
 import { neetBiologyFlashcards } from '@/lib/neet-biology-flashcards-seed';
@@ -10,21 +9,21 @@ import { neetPhysicsFlashcards } from '@/lib/neet-physics-flashcards-seed';
 import { neetBiologyMCQs } from '@/lib/neet-biology-mcqs-seed';
 import { neetChemistryMCQs } from '@/lib/neet-chemistry-mcqs-seed';
 import { neetPhysicsMCQs } from '@/lib/neet-physics-mcqs-seed';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Check, Loader2, Info, AlertTriangle, Database } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Check, Loader2, Info, AlertTriangle, Database, Rocket } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { Separator } from '@/components/ui/separator';
 
-type SeedStatus = 'idle' | 'checking' | 'seeding' | 'seeded' | 'skipped' | 'error';
+type SeedStatus = 'idle' | 'seeding' | 'seeded' | 'error';
+type SeedTaskName = 'Biology Flashcards' | 'Chemistry Flashcards' | 'Physics Flashcards' | 'Biology MCQs' | 'Chemistry MCQs' | 'Physics MCQs' | 'Chapter Metadata';
 
 interface SeedTask {
-  name: string;
+  name: SeedTaskName;
   status: SeedStatus;
 }
 
-export default function SeedPage() {
-  const { firestore } = useFirebase();
-  const { toast } = useToast();
-  const [tasks, setTasks] = useState<SeedTask[]>([
+const initialTasks: SeedTask[] = [
     { name: 'Biology Flashcards', status: 'idle' },
     { name: 'Chemistry Flashcards', status: 'idle' },
     { name: 'Physics Flashcards', status: 'idle' },
@@ -32,185 +31,217 @@ export default function SeedPage() {
     { name: 'Chemistry MCQs', status: 'idle' },
     { name: 'Physics MCQs', status: 'idle' },
     { name: 'Chapter Metadata', status: 'idle' },
-  ]);
-  const [isSeedingRun, setIsSeedingRun] = useState(false);
+];
 
-  useEffect(() => {
-    if (!firestore || isSeedingRun) return;
-    setIsSeedingRun(true); // Ensure this runs only once per page load
+export default function SeedPage() {
+  const { firestore } = useFirebase();
+  const { toast } = useToast();
+  const [tasks, setTasks] = useState<SeedTask[]>(initialTasks);
+  const [isSeeding, setIsSeeding] = useState(false);
 
-    const updateTaskStatus = (name: string, status: SeedStatus, description?: string) => {
-        setTasks(prev => prev.map(task => task.name === name ? { ...task, status } : task));
-        if (description) {
-            toast({
-                title: name,
-                description,
-                variant: status === 'error' ? 'destructive' : 'default',
-            });
-        }
-    };
-
-    const seedChapterMetadata = async () => {
-        const taskName = 'Chapter Metadata';
-        updateTaskStatus(taskName, 'seeding');
-        try {
-            const metadataCollection = collection(firestore, 'chapterMetadata');
-            
-            // Delete existing metadata to ensure a clean seed
-            const deleteQuery = query(metadataCollection, where("exam", "==", "NEET"));
-            const toDeleteSnapshot = await getDocs(deleteQuery);
-            if (!toDeleteSnapshot.empty) {
-                const deleteBatch = writeBatch(firestore);
-                toDeleteSnapshot.forEach(doc => deleteBatch.delete(doc.ref));
-                await deleteBatch.commit();
-            }
-            
-            const chapterData = new Map<string, { exam: string; subject: string; chapterName: string; flashcardCount: number; mcqCount: number }>();
-            
-            const processItems = (items: any[], type: 'flashcard' | 'mcq') => {
-                items.forEach(item => {
-                    const key = `${item.subject}-${item.chapter}`;
-                    if (!chapterData.has(key)) {
-                        chapterData.set(key, { exam: 'NEET', subject: item.subject, chapterName: item.chapter, flashcardCount: 0, mcqCount: 0 });
-                    }
-                    const data = chapterData.get(key)!;
-                    if (type === 'flashcard') data.flashcardCount++;
-                    else if (type === 'mcq') data.mcqCount++;
-                });
-            };
-
-            processItems(neetBiologyFlashcards, 'flashcard');
-            processItems(neetChemistryFlashcards, 'flashcard');
-            processItems(neetPhysicsFlashcards, 'flashcard');
-            processItems(neetBiologyMCQs, 'mcq');
-            processItems(neetChemistryMCQs, 'mcq');
-            processItems(neetPhysicsMCQs, 'mcq');
-
-            const metadataToSeed = Array.from(chapterData.values());
-            const batch = writeBatch(firestore);
-            metadataToSeed.forEach((item) => {
-                const docRef = doc(metadataCollection);
-                batch.set(docRef, item);
-            });
-            await batch.commit();
-
-            updateTaskStatus(taskName, 'seeded', `Generated metadata for ${metadataToSeed.length} chapters.`);
-        } catch (error) {
-            console.error(`Error seeding ${taskName}:`, error);
-            const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
-            updateTaskStatus(taskName, 'error', errorMessage);
-        }
-    };
-    
-    const seedData = async (
-            collectionName: string,
-            seedArray: any[],
-            subject: string,
-            taskName: string
-        ) => {
-            updateTaskStatus(taskName, 'seeding');
-            try {
-                const dataCollection = collection(firestore, collectionName);
-
-                // Delete existing data for the subject to ensure a clean seed
-                const deleteQuery = query(dataCollection, where("subject", "==", subject));
-                const toDeleteSnapshot = await getDocs(deleteQuery);
-                if (!toDeleteSnapshot.empty) {
-                    const deleteBatch = writeBatch(firestore);
-                    toDeleteSnapshot.forEach(doc => deleteBatch.delete(doc.ref));
-                    await deleteBatch.commit();
-                }
-
-                // Seed new data
-                const seedBatch = writeBatch(firestore);
-                seedArray.forEach((item) => {
-                    const docRef = doc(dataCollection);
-                    seedBatch.set(docRef, item);
-                });
-                await seedBatch.commit();
-                updateTaskStatus(taskName, 'seeded', `Successfully seeded ${seedArray.length} items.`);
-            } catch (error) {
-                console.error(`Error seeding ${taskName}:`, error);
-                const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
-                updateTaskStatus(taskName, 'error', errorMessage);
-            }
-        };
-
-    const seedAllData = async () => {
-        toast({ title: "Database Seeding", description: "Starting full data refresh. This may take a moment.", icon: <Database className="h-5 w-5" /> });
-        
-        const seedingPromises = [
-            seedData("flashcards", neetBiologyFlashcards, "Biology", "Biology Flashcards"),
-            seedData("flashcards", neetChemistryFlashcards, "Chemistry", "Chemistry Flashcards"),
-            seedData("flashcards", neetPhysicsFlashcards, "Physics", "Physics Flashcards"),
-            seedData("mcqs", neetBiologyMCQs, "Biology", "Biology MCQs"),
-            seedData("mcqs", neetChemistryMCQs, "Chemistry", "Chemistry MCQs"),
-            seedData("mcqs", neetPhysicsMCQs, "Physics", "Physics MCQs")
-        ];
-
-        await Promise.all(seedingPromises);
-        
-        await seedChapterMetadata();
-        
-        toast({ title: "Database Seeding Complete", description: "All data has been successfully refreshed." });
-    };
-
-    seedAllData();
-
-  }, [firestore, toast, isSeedingRun]);
-  
   const getStatusIcon = (status: SeedStatus) => {
       switch(status) {
-          case 'checking':
           case 'seeding':
               return <Loader2 className="mr-2 h-5 w-5 animate-spin text-blue-500" />;
           case 'seeded':
               return <Check className="mr-2 h-5 w-5 text-green-500" />;
-          case 'skipped':
-              return <Info className="mr-2 h-5 w-5 text-yellow-500" />;
           case 'error':
               return <AlertTriangle className="mr-2 h-5 w-5 text-red-500" />;
+          case 'idle':
           default:
-              return <Loader2 className="mr-2 h-5 w-5 animate-spin text-muted-foreground" />;
+              return <Info className="mr-2 h-5 w-5 text-muted-foreground" />;
       }
   }
   
   const getStatusText = (status: SeedStatus) => {
       switch(status) {
-            case 'checking': return 'Preparing...';
-            case 'seeding': return 'Seeding data...';
+            case 'seeding': return 'Seeding...';
             case 'seeded': return 'Completed';
-            case 'skipped': return 'Skipped';
             case 'error': return 'Error';
-            default: return 'Pending...';
+            case 'idle':
+            default: return 'Idle';
       }
   }
 
+  const updateTaskStatus = useCallback((name: SeedTaskName, status: SeedStatus, description?: string) => {
+    setTasks(prev => prev.map(task => task.name === name ? { ...task, status } : task));
+    if (description) {
+        toast({
+            title: name,
+            description,
+            variant: status === 'error' ? 'destructive' : 'default',
+        });
+    }
+  }, [toast]);
+
+  const seedData = useCallback(async (collectionName: 'flashcards' | 'mcqs', seedArray: any[], subject: string, taskName: SeedTaskName) => {
+    if (!firestore || isSeeding) return;
+    setIsSeeding(true);
+    updateTaskStatus(taskName, 'seeding');
+    try {
+        const dataCollection = collection(firestore, collectionName);
+        const deleteQuery = query(dataCollection, where("subject", "==", subject));
+        const toDeleteSnapshot = await getDocs(deleteQuery);
+        if (!toDeleteSnapshot.empty) {
+            const deleteBatch = writeBatch(firestore);
+            toDeleteSnapshot.forEach(doc => deleteBatch.delete(doc.ref));
+            await deleteBatch.commit();
+        }
+
+        const seedBatch = writeBatch(firestore);
+        seedArray.forEach((item) => {
+            const docRef = doc(dataCollection);
+            seedBatch.set(docRef, item);
+        });
+        await seedBatch.commit();
+        updateTaskStatus(taskName, 'seeded', `Seeded ${seedArray.length} items.`);
+    } catch (error) {
+        console.error(`Error seeding ${taskName}:`, error);
+        const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
+        updateTaskStatus(taskName, 'error', errorMessage);
+    } finally {
+        setIsSeeding(false);
+    }
+  }, [firestore, isSeeding, updateTaskStatus]);
+
+  const seedChapterMetadata = useCallback(async () => {
+    if (!firestore || isSeeding) return;
+    const taskName = 'Chapter Metadata';
+    setIsSeeding(true);
+    updateTaskStatus(taskName, 'seeding');
+    try {
+        const metadataCollection = collection(firestore, 'chapterMetadata');
+        const deleteQuery = query(metadataCollection, where("exam", "==", "NEET"));
+        const toDeleteSnapshot = await getDocs(deleteQuery);
+        if (!toDeleteSnapshot.empty) {
+            const deleteBatch = writeBatch(firestore);
+            toDeleteSnapshot.forEach(doc => deleteBatch.delete(doc.ref));
+            await deleteBatch.commit();
+        }
+        
+        const chapterData = new Map<string, { exam: string; subject: string; chapterName: string; flashcardCount: number; mcqCount: number }>();
+        
+        const processItems = (items: any[], type: 'flashcard' | 'mcq') => {
+            items.forEach(item => {
+                const key = `${item.subject}-${item.chapter}`;
+                if (!chapterData.has(key)) {
+                    chapterData.set(key, { exam: 'NEET', subject: item.subject, chapterName: item.chapter, flashcardCount: 0, mcqCount: 0 });
+                }
+                const data = chapterData.get(key)!;
+                if (type === 'flashcard') data.flashcardCount++;
+                else if (type === 'mcq') data.mcqCount++;
+            });
+        };
+
+        processItems(neetBiologyFlashcards, 'flashcard');
+        processItems(neetChemistryFlashcards, 'flashcard');
+        processItems(neetPhysicsFlashcards, 'flashcard');
+        processItems(neetBiologyMCQs, 'mcq');
+        processItems(neetChemistryMCQs, 'mcq');
+        processItems(neetPhysicsMCQs, 'mcq');
+
+        const metadataToSeed = Array.from(chapterData.values());
+        const batch = writeBatch(firestore);
+        metadataToSeed.forEach((item) => {
+            const docRef = doc(metadataCollection);
+            batch.set(docRef, item);
+        });
+        await batch.commit();
+
+        updateTaskStatus(taskName, 'seeded', `Generated metadata for ${metadataToSeed.length} chapters.`);
+    } catch (error) {
+        console.error(`Error seeding ${taskName}:`, error);
+        const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
+        updateTaskStatus(taskName, 'error', errorMessage);
+    } finally {
+        setIsSeeding(false);
+    }
+  }, [firestore, isSeeding, updateTaskStatus]);
+
+  const seedAllData = useCallback(async () => {
+    if (!firestore || isSeeding) return;
+    toast({ title: "Database Seeding", description: "Starting full data refresh...", icon: <Database className="h-5 w-5" /> });
+    setIsSeeding(true);
+    setTasks(initialTasks.map(t => ({...t, status: 'seeding'})));
+    
+    await Promise.all([
+        seedData("flashcards", neetBiologyFlashcards, "Biology", "Biology Flashcards"),
+        seedData("flashcards", neetChemistryFlashcards, "Chemistry", "Chemistry Flashcards"),
+        seedData("flashcards", neetPhysicsFlashcards, "Physics", "Physics Flashcards"),
+        seedData("mcqs", neetBiologyMCQs, "Biology", "Biology MCQs"),
+        seedData("mcqs", neetChemistryMCQs, "Chemistry", "Chemistry MCQs"),
+        seedData("mcqs", neetPhysicsMCQs, "Physics", "Physics MCQs")
+    ]);
+    
+    await seedChapterMetadata();
+    
+    toast({ title: "Database Seeding Complete", description: "All data has been refreshed." });
+    setIsSeeding(false);
+  }, [firestore, isSeeding, seedData, seedChapterMetadata, toast, updateTaskStatus]);
+
+
   return (
-    <div className="container mx-auto flex min-h-[calc(100vh-200px)] items-center justify-center py-16 px-4">
-      <div className="grid w-full max-w-2xl grid-cols-1 gap-8">
+    <div className="container mx-auto flex min-h-[calc(100vh-200px)] items-start justify-center py-16 px-4">
+      <div className="grid w-full max-w-4xl grid-cols-1 gap-8">
         <Card className="w-full">
             <CardHeader>
-                <CardTitle>Full Database Seed</CardTitle>
+                <CardTitle>Database Seeding Controls</CardTitle>
                 <CardDescription>
-                This page will clear and re-seed the entire public database for NEET flashcards, MCQs, and chapter metadata. This ensures your app has a fresh and complete dataset.
+                Manually trigger seeding for public NEET study materials. You can seed all data at once or choose specific datasets to refresh.
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <ul className="space-y-4">
-                    {tasks.map(task => (
-                         <li key={task.name} className="flex items-center text-lg font-semibold">
-                            {getStatusIcon(task.status)}
-                            <span>{task.name}: </span>
-                            <span className="ml-2 font-medium text-muted-foreground">{getStatusText(task.status)}</span>
-                        </li>
-                    ))}
-                </ul>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <Card className="flex flex-col">
+                        <CardHeader>
+                            <CardTitle>Full Database Seed</CardTitle>
+                            <CardDescription>This is the fastest way to do a complete refresh. Clears and seeds all flashcards, MCQs, and metadata in parallel.</CardDescription>
+                        </CardHeader>
+                        <CardFooter className="mt-auto">
+                            <Button size="lg" className="w-full" onClick={seedAllData} disabled={isSeeding}>
+                                {isSeeding ? <Loader2 className="mr-2 h-5 w-5 animate-spin"/> : <Database className="mr-2 h-5 w-5" />}
+                                Seed All Data
+                            </Button>
+                        </CardFooter>
+                    </Card>
+                     <Card>
+                        <CardHeader>
+                            <CardTitle>Selective Seeding</CardTitle>
+                            <CardDescription>Run individual seeding tasks. Useful for updating specific subjects without touching others.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="grid grid-cols-2 gap-4">
+                           <Button variant="outline" onClick={() => seedData('flashcards', neetBiologyFlashcards, 'Biology', 'Biology Flashcards')} disabled={isSeeding}>Biology Flashcards</Button>
+                           <Button variant="outline" onClick={() => seedData('mcqs', neetBiologyMCQs, 'Biology', 'Biology MCQs')} disabled={isSeeding}>Biology MCQs</Button>
+                           <Button variant="outline" onClick={() => seedData('flashcards', neetChemistryFlashcards, 'Chemistry', 'Chemistry Flashcards')} disabled={isSeeding}>Chemistry Flashcards</Button>
+                           <Button variant="outline" onClick={() => seedData('mcqs', neetChemistryMCQs, 'Chemistry', 'Chemistry MCQs')} disabled={isSeeding}>Chemistry MCQs</Button>
+                           <Button variant="outline" onClick={() => seedData('flashcards', neetPhysicsFlashcards, 'Physics', 'Physics Flashcards')} disabled={isSeeding}>Physics Flashcards</Button>
+                           <Button variant="outline" onClick={() => seedData('mcqs', neetPhysicsMCQs, 'Physics', 'Physics MCQs')} disabled={isSeeding}>Physics MCQs</Button>
+                           <Button variant="secondary" className="col-span-2" onClick={seedChapterMetadata} disabled={isSeeding}>
+                                <Rocket className="mr-2 h-4 w-4" />
+                                Regenerate Chapter Metadata
+                            </Button>
+                        </CardContent>
+                    </Card>
+                </div>
+
+                <Separator className="my-8" />
+                
+                <div>
+                    <h3 className="text-lg font-semibold mb-4">Seeding Status</h3>
+                    <ul className="space-y-4">
+                        {tasks.map(task => (
+                            <li key={task.name} className="flex items-center text-md font-semibold">
+                                {getStatusIcon(task.status)}
+                                <span>{task.name}: </span>
+                                <span className="ml-2 font-medium text-muted-foreground">{getStatusText(task.status)}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+
             </CardContent>
         </Card>
       </div>
     </div>
   );
 }
-
-    
