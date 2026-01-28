@@ -79,11 +79,11 @@ export default function SignUpPage() {
               requestResourceData: userProfileData,
             })
           );
-          console.error('Error creating user profile:', error);
+          // We still show a success toast for auth, but warn about profile
           toast({
               variant: "destructive",
               title: "Profile Creation Failed",
-              description: "Your account was created, but we couldn't save your profile information."
+              description: "Your account was created, but we couldn't save your profile info."
           });
         });
 
@@ -94,7 +94,6 @@ export default function SignUpPage() {
       router.push('/');
 
     } catch (error: any) {
-      console.error('Sign Up Error:', error);
       let description = 'An unexpected error occurred. Please try again.';
       switch (error.code) {
         case 'auth/email-already-in-use':
