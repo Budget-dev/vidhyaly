@@ -89,12 +89,17 @@ export default {
           'from': { opacity: '0', transform: 'translateY(10px)' },
           'to': { opacity: '1', transform: 'translateY(0)' },
         },
+        'message-in': {
+          'from': { opacity: '0', transform: 'translateY(10px) scale(0.98)' },
+          'to': { opacity: '1', transform: 'translateY(0) scale(1)' },
+        },
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
         'glow': 'glow 2s ease-in-out infinite',
         'fade-in-up': 'fade-in-up 0.5s ease-out forwards',
+        'message-in': 'message-in 0.3s ease-out forwards',
       },
     },
   },

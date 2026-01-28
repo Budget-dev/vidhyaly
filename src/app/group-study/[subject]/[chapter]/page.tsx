@@ -12,12 +12,40 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Send, Info, Loader2, Bot } from 'lucide-react';
+import { Send, Info, Loader2, Bot, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
 import { explainChatMessage } from '@/ai/actions/explain-chat-message';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
+import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
+
+const MessageSkeleton = () => (
+    <div className="space-y-6 p-4">
+        <div className="flex items-start gap-3">
+            <Skeleton className="w-10 h-10 rounded-full" />
+            <div className='space-y-2'>
+                <Skeleton className="w-24 h-4" />
+                <Skeleton className="w-48 h-16 rounded-lg" />
+            </div>
+        </div>
+        <div className="flex items-start gap-3 justify-end">
+            <div className='space-y-2 items-end flex flex-col'>
+                <Skeleton className="w-24 h-4" />
+                <Skeleton className="w-40 h-12 rounded-lg" />
+            </div>
+            <Skeleton className="w-10 h-10 rounded-full" />
+        </div>
+        <div className="flex items-start gap-3">
+            <Skeleton className="w-10 h-10 rounded-full" />
+             <div className='space-y-2'>
+                <Skeleton className="w-24 h-4" />
+                <Skeleton className="w-56 h-20 rounded-lg" />
+            </div>
+        </div>
+    </div>
+);
+
 
 export default function ChapterChatPage() {
   const params = useParams();
@@ -33,6 +61,8 @@ export default function ChapterChatPage() {
   const [selectedMessage, setSelectedMessage] = useState<GroupMessage | null>(null);
   const [isExplanationLoading, setIsExplanationLoading] = useState(false);
   const [explanation, setExplanation] = useState<string | null>(null);
+  const [isExplanationSheetOpen, setIsExplanationSheetOpen] = useState(false);
+
 
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   
@@ -65,7 +95,9 @@ export default function ChapterChatPage() {
   // Auto-scroll to bottom
   useEffect(() => {
     if (scrollAreaRef.current) {
-      scrollAreaRef.current.scrollTo({ top: scrollAreaRef.current.scrollHeight, behavior: 'smooth' });
+      setTimeout(() => {
+          scrollAreaRef.current?.scrollTo({ top: scrollAreaRef.current.scrollHeight, behavior: 'smooth' });
+      }, 100);
     }
   }, [messages]);
 
@@ -81,6 +113,21 @@ export default function ChapterChatPage() {
     if (!newMessage.trim() || !user || !firestore || isSending) return;
 
     setIsSending(true);
+    const tempId = Date.now().toString();
+    const optimisticMessage: GroupMessage = {
+        id: tempId,
+        userId: user.uid,
+        username: user.displayName || 'Anonymous',
+        subject: subject,
+        chapter: chapter,
+        text: newMessage,
+        timestamp: new Date(),
+    };
+    
+    // Optimistic update
+    setNewMessage('');
+    //setMessages(prev => [...prev, optimisticMessage]);
+
     try {
       await addDoc(collection(firestore, 'group-messages'), {
         userId: user.uid,
@@ -90,10 +137,9 @@ export default function ChapterChatPage() {
         text: newMessage,
         timestamp: serverTimestamp(),
       });
-      setNewMessage('');
     } catch (e) {
       console.error("Error sending message:", e);
-      // Here you could add a toast notification for the user
+      // Revert optimistic update if needed
     } finally {
       setIsSending(false);
     }
@@ -102,6 +148,7 @@ export default function ChapterChatPage() {
   const handleExplainMessage = async (message: GroupMessage) => {
     setSelectedMessage(message);
     setExplanation(null);
+    setIsExplanationSheetOpen(true);
     setIsExplanationLoading(true);
     try {
       const result = await explainChatMessage({
@@ -135,80 +182,85 @@ export default function ChapterChatPage() {
   }
 
   return (
-    <div className="container mx-auto max-w-3xl h-[calc(100vh-80px)] py-4 flex flex-col">
-      <Card className="w-full h-full flex flex-col shadow-soft">
-        <CardHeader className="border-b">
-          <CardTitle className="text-xl font-bold">{chapter}</CardTitle>
-          <CardDescription>A real-time study group for {subject}.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex-1 flex flex-col gap-4 overflow-hidden p-4">
-          <ScrollArea className="flex-1 pr-4 -mr-4" ref={scrollAreaRef}>
-            <div className="space-y-6">
-              {isMessagesLoading && <div className="text-center p-8"><Loader2 className="h-6 w-6 animate-spin mx-auto"/></div>}
-              {!isMessagesLoading && messages.length === 0 && (
-                <div className="text-center text-muted-foreground p-8">
-                  <p className="font-semibold">No messages yet.</p>
-                  <p>Be the first to start the discussion!</p>
-                </div>
-              )}
-              {messages.map((msg) => (
-                <div key={msg.id} className={cn("flex items-start gap-3", msg.userId === user.uid ? 'justify-end' : '')}>
-                  {msg.userId !== user.uid && (
-                    <Avatar className="flex-shrink-0 w-8 h-8">
-                        <AvatarFallback>{getInitials(msg.username)}</AvatarFallback>
-                    </Avatar>
-                  )}
-                  <div className={cn("group p-3 rounded-lg max-w-[85%]", msg.userId === user.uid ? 'bg-primary text-primary-foreground' : 'bg-secondary')}>
-                    <div className="flex items-center justify-between">
-                        <p className="text-xs font-bold opacity-80">{msg.userId === user.uid ? 'You' : msg.username}</p>
-                        <Button variant="ghost" size="icon" className="h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => handleExplainMessage(msg)}>
-                            <Info className="h-4 w-4" />
+    <div className="bg-secondary/40">
+        <div className="container mx-auto max-w-4xl h-[calc(100vh-80px)] py-4 flex flex-col">
+        <Card className="w-full h-full flex flex-col shadow-soft overflow-hidden">
+            <CardHeader className="border-b z-10 bg-background/80 backdrop-blur-sm">
+            <CardTitle className="text-xl font-bold">{chapter}</CardTitle>
+            <CardDescription>A real-time study group for {subject}.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex-1 flex flex-col gap-4 overflow-hidden p-0">
+            <ScrollArea className="flex-1" ref={scrollAreaRef}>
+                <div className="space-y-8 p-4 md:p-6">
+                {isMessagesLoading && <MessageSkeleton />}
+                {!isMessagesLoading && messages.length === 0 && (
+                    <div className="text-center text-muted-foreground p-8">
+                    <p className="font-semibold">No messages yet.</p>
+                    <p>Be the first to start the discussion!</p>
+                    </div>
+                )}
+                {messages.map((msg) => (
+                    <div key={msg.id} className={cn("flex items-start gap-3 animate-message-in", msg.userId === user.uid ? 'justify-end' : '')}>
+                    {msg.userId !== user.uid && (
+                        <Avatar className="flex-shrink-0 w-10 h-10 border">
+                            <AvatarFallback>{getInitials(msg.username)}</AvatarFallback>
+                        </Avatar>
+                    )}
+                    <div className={cn("group relative max-w-[85%]")}>
+                        <p className={cn("text-xs font-bold mb-1", msg.userId === user.uid ? 'text-right' : 'text-left' )}>{msg.userId === user.uid ? 'You' : msg.username}</p>
+                        <div className={cn("p-3 rounded-2xl", msg.userId === user.uid ? 'bg-gradient-to-br from-primary to-slate-800 text-primary-foreground rounded-br-none' : 'bg-muted rounded-bl-none')}>
+                            <p className="whitespace-pre-wrap text-sm">{msg.text}</p>
+                        </div>
+                        <p className={cn("text-xs text-muted-foreground mt-1", msg.userId === user.uid ? 'text-right' : 'text-left' )}>
+                            {msg.timestamp ? formatDistanceToNow(msg.timestamp.toDate(), { addSuffix: true }) : 'sending...'}
+                        </p>
+                        <Button variant="ghost" size="icon" className="absolute top-1/2 -translate-y-1/2 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => handleExplainMessage(msg)} style={msg.userId === user.uid ? {left: '-2.5rem'} : {right: '-2.5rem'}}>
+                            <Sparkles className="h-4 w-4 text-accent" />
                         </Button>
                     </div>
-                    <p className="whitespace-pre-wrap text-sm mt-1">{msg.text}</p>
-                    <p className="text-xs opacity-60 mt-2 text-right">
-                      {msg.timestamp ? formatDistanceToNow(msg.timestamp.toDate(), { addSuffix: true }) : 'sending...'}
-                    </p>
-                  </div>
-                   {msg.userId === user.uid && (
-                    <Avatar className="flex-shrink-0 w-8 h-8">
-                        <AvatarFallback>{getInitials(user.displayName || '')}</AvatarFallback>
-                    </Avatar>
-                  )}
+                    {msg.userId === user.uid && (
+                        <Avatar className="flex-shrink-0 w-10 h-10 border">
+                            <AvatarFallback className="bg-primary text-primary-foreground">{getInitials(user.displayName || '')}</AvatarFallback>
+                        </Avatar>
+                    )}
+                    </div>
+                ))}
                 </div>
-              ))}
+            </ScrollArea>
+            <div className="flex items-center gap-2 p-4 border-t bg-background">
+                <Input
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                placeholder="Ask a question or discuss a concept..."
+                className="flex-1 h-11"
+                onKeyDown={(e) => e.key === 'Enter' && !isSending && handleSendMessage()}
+                disabled={isSending}
+                />
+                <Button onClick={handleSendMessage} disabled={isSending || !newMessage.trim()} size="lg">
+                {isSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                </Button>
             </div>
-          </ScrollArea>
-          <div className="flex items-center gap-2 pt-4 border-t">
-            <Input
-              value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
-              placeholder="Ask a question or discuss a concept..."
-              className="flex-1"
-              onKeyDown={(e) => e.key === 'Enter' && !isSending && handleSendMessage()}
-              disabled={isSending}
-            />
-            <Button onClick={handleSendMessage} disabled={isSending || !newMessage.trim()}>
-              {isSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-      
-      <Dialog open={!!selectedMessage} onOpenChange={(isOpen) => !isOpen && setSelectedMessage(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><Bot /> AI Explanation</DialogTitle>
-            <DialogDescription>
-              Here's a simple breakdown of the concept from your peer's message.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="py-4 prose prose-sm max-w-none text-muted-foreground">
-            {isExplanationLoading && <div className="flex justify-center items-center min-h-[100px]"><Loader2 className="h-6 w-6 animate-spin"/></div>}
-            {explanation && <p>{explanation}</p>}
-          </div>
-        </DialogContent>
-      </Dialog>
+            </CardContent>
+        </Card>
+        
+        <Sheet open={isExplanationSheetOpen} onOpenChange={setIsExplanationSheetOpen}>
+            <SheetContent>
+            <SheetHeader>
+                <SheetTitle className="flex items-center gap-2 text-accent"><Bot /> AI Explanation</SheetTitle>
+                <SheetDescription>
+                Here's a simple breakdown of the concept from your peer's message.
+                </SheetDescription>
+            </SheetHeader>
+            <div className="py-4 mt-4 border-t">
+                {selectedMessage && <blockquote className="p-4 bg-muted rounded-lg text-sm mb-4">"{selectedMessage.text}"</blockquote>}
+                <div className="prose prose-sm max-w-none text-muted-foreground min-h-[150px]">
+                    {isExplanationLoading && <div className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin"/>Analyzing...</div>}
+                    {explanation && <p>{explanation}</p>}
+                </div>
+            </div>
+            </SheetContent>
+        </Sheet>
+        </div>
     </div>
   );
 }
