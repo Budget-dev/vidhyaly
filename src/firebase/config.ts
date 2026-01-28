@@ -1,8 +1,9 @@
 export const firebaseConfig = {
-  "projectId": "quizletpro-e8d44",
-  "appId": "1:194568667500:web:c5662ef53540229c6db349",
-  "apiKey": "AIzaSyA9IQ2z72KyPo_rUKT8Oskwh5vdCaM-MSs",
-  "authDomain": "quizletpro-e8d44.firebaseapp.com",
-  "measurementId": "",
-  "messagingSenderId": "194568667500"
+  apiKey: "AIzaSyAaLAjtY1_BdXkwzMsf2BnWWfsc3-vFFls",
+  authDomain: "quizletpro-e8d44.firebaseapp.com",
+  projectId: "quizletpro-e8d44",
+  storageBucket: "quizletpro-e8d44.firebasestorage.app",
+  messagingSenderId: "831780699175",
+  appId: "1:831780699175:web:4011dfd39b729b9e352202",
+  measurementId: "G-0NXDR09HBX"
 };
