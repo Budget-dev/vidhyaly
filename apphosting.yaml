@@ -2,6 +2,9 @@
 # https://firebase.google.com/docs/app-hosting/configure
 
 runConfig:
-  # Increase this value if you'd like to automatically spin up
-  # more instances in response to increased traffic.
-  maxInstances: 1
+  # Sets a minimum number of server instances to be running at all times,
+  # reducing cold starts for users.
+  minInstances: 1
+  # Increased to allow the app to automatically scale up
+  # to handle increased traffic for up to 10,000 users.
+  maxInstances: 10
