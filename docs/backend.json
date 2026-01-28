@@ -1,274 +1,80 @@
 {
   "entities": {
     "User": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User",
       "type": "object",
       "description": "Represents a user of the QuizPro platform.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the User entity."
-        },
-        "email": {
-          "type": "string",
-          "description": "The user's email address.",
-          "format": "email"
-        },
-        "displayName": {
-          "type": "string",
-          "description": "The user's display name."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the user account was created.",
-          "format": "date-time"
-        },
-        "lastLogin": {
-          "type": "string",
-          "description": "Timestamp indicating the user's last login.",
-          "format": "date-time"
-        }
+        "id": { "type": "string" },
+        "username": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "age": { "type": "number" },
+        "phoneNumber": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "id",
-        "email",
-        "displayName",
-        "createdAt"
-      ]
+      "required": ["id", "username", "email", "age", "createdAt", "updatedAt"]
     },
-    "Flashcard": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Flashcard",
+    "Analytics": {
+      "title": "Analytics",
       "type": "object",
-      "description": "Represents a flashcard created by a user.",
+      "description": "Tracks a user's learning progress and stats.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Flashcard entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to User. (Relationship: User 1:N Flashcard)"
-        },
-        "frontText": {
-          "type": "string",
-          "description": "The text displayed on the front of the flashcard."
-        },
-        "backText": {
-          "type": "string",
-          "description": "The text displayed on the back of the flashcard."
-        },
-        "frontImage": {
-          "type": "string",
-          "description": "URL of the image displayed on the front of the flashcard (optional).",
-          "format": "uri"
-        },
-        "backImage": {
-          "type": "string",
-          "description": "URL of the image displayed on the back of the flashcard (optional).",
-          "format": "uri"
-        },
-        "frontAudio": {
-          "type": "string",
-          "description": "URL of the audio file associated with the front of the flashcard (optional).",
-          "format": "uri"
-        },
-        "backAudio": {
-          "type": "string",
-          "description": "URL of the audio file associated with the back of the flashcard (optional).",
-          "format": "uri"
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the flashcard was created.",
-          "format": "date-time"
-        }
+        "userId": { "type": "string" },
+        "mcqsAttempted": { "type": "number" },
+        "mcqsCorrect": { "type": "number" },
+        "flashcardsStudied": { "type": "number" },
+        "currentStreak": { "type": "number" },
+        "longestStreak": { "type": "number" },
+        "lastActivityDate": { "type": "string", "format": "date" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "id",
-        "userId",
-        "frontText",
-        "backText",
-        "createdAt"
-      ]
+      "required": ["userId", "lastActivityDate", "updatedAt"]
     },
-    "StudyGuide": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "StudyGuide",
+    "NEETFlashcard": {
+      "title": "NEET Flashcard",
       "type": "object",
-      "description": "Represents a study guide created and shared by users.",
+      "description": "Represents a public flashcard for NEET preparation.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the StudyGuide entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to User. (Relationship: User 1:N StudyGuide)"
-        },
-        "title": {
-          "type": "string",
-          "description": "The title of the study guide."
-        },
-        "content": {
-          "type": "string",
-          "description": "The content of the study guide (e.g., markdown, HTML)."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the study guide was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the study guide was last updated.",
-          "format": "date-time"
-        }
+        "exam": { "type": "string", "enum": ["NEET"] },
+        "subject": { "type": "string", "enum": ["Biology", "Physics", "Chemistry"] },
+        "chapter": { "type": "string" },
+        "front": { "type": "string" },
+        "back": { "type": "string" },
+        "order": { "type": "number" },
+        "isFree": { "type": "boolean" }
       },
-      "required": [
-        "id",
-        "userId",
-        "title",
-        "content",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["exam", "subject", "chapter", "front", "back", "order", "isFree"]
     },
-    "PracticeTest": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "PracticeTest",
+    "NEETMCQ": {
+      "title": "NEET MCQ",
       "type": "object",
-      "description": "Represents a practice test generated from flashcards and study guides.",
+      "description": "Represents a public multiple-choice question for NEET preparation.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the PracticeTest entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to User. (Relationship: User 1:N PracticeTest)"
-        },
-        "title": {
-          "type": "string",
-          "description": "The title of the practice test."
-        },
-        "flashcardIds": {
-          "type": "array",
-          "description": "References to Flashcards included in the practice test. (Relationship: Flashcard N:N PracticeTest)",
-          "items": {
-            "type": "string"
-          }
-        },
-        "studyGuideIds": {
-          "type": "array",
-          "description": "References to StudyGuides used to generate the practice test. (Relationship: StudyGuide N:N PracticeTest)",
-          "items": {
-            "type": "string"
-          }
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the practice test was created.",
-          "format": "date-time"
-        }
+        "exam": { "type": "string", "enum": ["NEET"] },
+        "subject": { "type": "string", "enum": ["Biology", "Physics", "Chemistry"] },
+        "chapter": { "type": "string" },
+        "question": { "type": "string" },
+        "options": { "type": "array", "items": { "type": "string" }},
+        "correctIndex": { "type": "number" },
+        "explanation": { "type": "string" },
+        "difficulty": { "type": "string", "enum": ["Easy", "Medium", "Hard"] },
+        "isFree": { "type": "boolean" }
       },
-      "required": [
-        "id",
-        "userId",
-        "title",
-        "flashcardIds",
-        "studyGuideIds",
-        "createdAt"
-      ]
+      "required": ["exam", "subject", "chapter", "question", "options", "correctIndex", "explanation", "difficulty", "isFree"]
     },
-    "StudySession": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "StudySession",
+    "Chapter": {
+      "title": "Chapter",
       "type": "object",
-      "description": "Represents a group study session.",
+      "description": "Metadata for a specific chapter, including content counts.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the StudySession entity."
-        },
-        "hostUserId": {
-          "type": "string",
-          "description": "Reference to User who is hosting the session. (Relationship: User 1:N StudySession (as Host))"
-        },
-        "title": {
-          "type": "string",
-          "description": "The title of the study session."
-        },
-        "description": {
-          "type": "string",
-          "description": "A description of the study session."
-        },
-        "startTime": {
-          "type": "string",
-          "description": "Timestamp indicating the start time of the study session.",
-          "format": "date-time"
-        },
-        "endTime": {
-          "type": "string",
-          "description": "Timestamp indicating the end time of the study session.",
-          "format": "date-time"
-        },
-        "participantIds": {
-          "type": "array",
-          "description": "References to Users participating in the study session. (Relationship: User N:N StudySession (as Participant))",
-          "items": {
-            "type": "string"
-          }
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the study session was created.",
-          "format": "date-time"
-        }
+        "exam": { "type": "string", "enum": ["NEET"] },
+        "subject": { "type": "string" },
+        "chapterName": { "type": "string" },
+        "flashcardCount": { "type": "number" },
+        "mcqCount": { "type": "number" }
       },
-      "required": [
-        "id",
-        "hostUserId",
-        "title",
-        "description",
-        "startTime",
-        "endTime",
-        "participantIds",
-        "createdAt"
-      ]
-    },
-    "AnalyticsDashboard": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "AnalyticsDashboard",
-      "type": "object",
-      "description": "Represents a user's personalized analytics dashboard.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the AnalyticsDashboard entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to User. (Relationship: User 1:1 AnalyticsDashboard)"
-        },
-        "data": {
-          "type": "string",
-          "description": "JSON string containing the analytics data (e.g., progress, strengths, weaknesses).",
-          "format": "json"
-        },
-        "lastUpdated": {
-          "type": "string",
-          "description": "Timestamp indicating when the analytics data was last updated.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "userId",
-        "data",
-        "lastUpdated"
-      ]
+      "required": ["exam", "subject", "chapterName", "flashcardCount", "mcqCount"]
     }
   },
   "auth": {
@@ -278,120 +84,25 @@
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "User",
-          "schema": {
-            "$ref": "#/backend/entities/User"
-          },
-          "description": "Stores user profiles. Only the user can access their own profile data based on the `userId`.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/flashcards/{flashcardId}",
-        "definition": {
-          "entityName": "Flashcard",
-          "schema": {
-            "$ref": "#/backend/entities/Flashcard"
-          },
-          "description": "Stores flashcards created by users. Access is restricted to the owner (`userId`).",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user who owns the flashcard."
-            },
-            {
-              "name": "flashcardId",
-              "description": "The unique identifier for the flashcard."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/studyGuides/{studyGuideId}",
-        "definition": {
-          "entityName": "StudyGuide",
-          "schema": {
-            "$ref": "#/backend/entities/StudyGuide"
-          },
-          "description": "Stores study guides created by users. Access is restricted to the owner (`userId`).",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user who owns the study guide."
-            },
-            {
-              "name": "studyGuideId",
-              "description": "The unique identifier for the study guide."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/practiceTests/{practiceTestId}",
-        "definition": {
-          "entityName": "PracticeTest",
-          "schema": {
-            "$ref": "#/backend/entities/PracticeTest"
-          },
-          "description": "Stores practice tests created by users. Access is restricted to the owner (`userId`).",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user who owns the practice test."
-            },
-            {
-              "name": "practiceTestId",
-              "description": "The unique identifier for the practice test."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/analyticsDashboard/{analyticsDashboardId}",
-        "definition": {
-          "entityName": "AnalyticsDashboard",
-          "schema": {
-            "$ref": "#/backend/entities/AnalyticsDashboard"
-          },
-          "description": "Stores analytics dashboards for users. Access is restricted to the owner (`userId`).",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user who owns the analytics dashboard."
-            },
-            {
-              "name": "analyticsDashboardId",
-              "description": "The unique identifier for the analytics dashboard."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/studySessions/{studySessionId}",
-        "definition": {
-          "entityName": "StudySession",
-          "schema": {
-            "$ref": "#/backend/entities/StudySession"
-          },
-          "description": "Stores study sessions. Access is controlled by the host user ID (`hostUserId`) and the list of participant IDs (`participantIds`). The `participantIds` array is denormalized in each document to avoid complex security rules.",
-          "params": [
-            {
-              "name": "studySessionId",
-              "description": "The unique identifier for the study session."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "The Firestore structure is designed to ensure security, scalability, and debuggability, adhering to the core principles of Authorization Independence, Clarity of Intent, DBAC (Database-Based Access Control), and QAPs (Rules are not Filters). Authorization Independence is achieved through denormalization, copying relevant authorization data (like members) into subcollections to avoid `get()` calls in security rules. Structural Segregation is maintained by grouping data with similar access requirements into separate collections. Access Modeling follows a consistent pattern using path-based ownership for user-owned data and membership maps for collaborative data. Here's a breakdown:\n\n*   **Users:** User profiles are stored in `/users/{userId}` using path-based ownership. This ensures only the user can access their own profile data.\n*   **Flashcards, Study Guides, Practice Tests, Analytics Dashboards:** These are user-owned entities and are stored under `/users/{userId}/flashcards/{flashcardId}`, `/users/{userId}/studyGuides/{studyGuideId}`, `/users/{userId}/practiceTests/{practiceTestId}`, and `/users/{userId}/analyticsDashboard/{analyticsDashboardId}` respectively, following the User 1:N and 1:1 relationship patterns for strong ownership and simple security rules.\n*   **Study Sessions:** Study sessions are stored in a top-level `/studySessions/{studySessionId}` collection. The `hostUserId` field indicates the session creator. Participants are managed via the `participantIds` array in the document, simplifying collaborative access control. The `participantIds` is denormalized into each StudySession document to avoid complex `get()` calls in security rules.\n\nThis structure supports QAPs (Rules are not Filters) by ensuring that list operations can be securely performed without requiring filtering based on data within documents. For instance, listing flashcards under `/users/{userId}/flashcards` only requires checking if the requesting user ID matches the `userId` parameter in the path. Similarly, listing study sessions can be secured by checking if the user ID is present in the `participantIds` array or matches the `hostUserId`."
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Stores user profiles. Only the user can access their own profile."
+    },
+    "/analytics/{userId}": {
+      "schema": { "$ref": "#/entities/Analytics" },
+      "description": "Stores individual user analytics and progress data."
+    },
+    "/flashcards/{flashcardId}": {
+      "schema": { "$ref": "#/entities/NEETFlashcard" },
+      "description": "Public collection of NEET flashcards."
+    },
+    "/mcqs/{mcqId}": {
+      "schema": { "$ref": "#/entities/NEETMCQ" },
+      "description": "Public collection of NEET MCQs."
+    },
+    "/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/Chapter" },
+      "description": "Public collection of chapter metadata for efficient querying."
+    }
   }
 }

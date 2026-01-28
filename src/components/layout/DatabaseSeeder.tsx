@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useFirebase } from '@/firebase';
-import { collection, doc, writeBatch, getDocs, limit, query } from 'firebase/firestore';
+import { collection, doc, writeBatch, getDocs, limit, query, deleteDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { neetBiologyFlashcards } from '@/lib/neet-biology-flashcards-seed';
 import { neetChemistryFlashcards } from '@/lib/neet-chemistry-flashcards-seed';
@@ -11,7 +11,7 @@ import { neetBiologyMCQs } from '@/lib/neet-biology-mcqs-seed';
 import { neetChemistryMCQs } from '@/lib/neet-chemistry-mcqs-seed';
 import { neetPhysicsMCQs } from '@/lib/neet-physics-mcqs-seed';
 
-const SEED_FLAG = 'database_seeded_v2_auto';
+const SEED_FLAG = 'database_seeded_v3_auto_rebuild';
 
 export function DatabaseSeeder() {
   const { firestore } = useFirebase();
@@ -23,25 +23,35 @@ export function DatabaseSeeder() {
       if (!firestore || isSeeding) return;
 
       const hasBeenSeeded = localStorage.getItem(SEED_FLAG);
-      if (hasBeenSeeded) {
+      if (hasBeenSeeded === 'true') {
         return;
       }
 
       setIsSeeding(true);
 
       try {
-        const flashcardsCheck = await getDocs(query(collection(firestore, 'flashcards'), limit(1)));
-        if (!flashcardsCheck.empty) {
+        const chaptersCheck = await getDocs(query(collection(firestore, 'chapters'), limit(1)));
+        if (!chaptersCheck.empty && hasBeenSeeded !== 'force') {
           localStorage.setItem(SEED_FLAG, 'true');
           setIsSeeding(false);
           return;
         }
-
+        
         toast({
           title: 'Initializing Database',
           description: 'Populating the app with initial study data. This may take a moment...',
         });
 
+        // --- Clear Existing Data ---
+        const collectionsToClear = ['flashcards', 'mcqs', 'chapters'];
+        for (const col of collectionsToClear) {
+          const snapshot = await getDocs(collection(firestore, col));
+          const deleteBatch = writeBatch(firestore);
+          snapshot.docs.forEach(doc => deleteBatch.delete(doc.ref));
+          await deleteBatch.commit();
+        }
+
+        // --- Prepare New Data ---
         const allFlashcards = [
           ...neetBiologyFlashcards,
           ...neetChemistryFlashcards,
@@ -54,12 +64,12 @@ export function DatabaseSeeder() {
           ...neetPhysicsMCQs,
         ];
         
-        let batch = writeBatch(firestore);
+        let writeBatch = writeBatch(firestore);
         let opCount = 0;
 
         const commitBatch = async () => {
-            await batch.commit();
-            batch = writeBatch(firestore);
+            await writeBatch.commit();
+            writeBatch = writeBatch(firestore);
             opCount = 0;
         }
 
@@ -67,7 +77,7 @@ export function DatabaseSeeder() {
         const flashcardsCollection = collection(firestore, 'flashcards');
         for (const item of allFlashcards) {
           const newDocRef = doc(flashcardsCollection);
-          batch.set(newDocRef, item);
+          writeBatch.set(newDocRef, item);
           opCount++;
           if (opCount >= 499) await commitBatch();
         }
@@ -76,12 +86,12 @@ export function DatabaseSeeder() {
         const mcqsCollection = collection(firestore, 'mcqs');
         for (const item of allMCQs) {
           const newDocRef = doc(mcqsCollection);
-          batch.set(newDocRef, item);
+          writeBatch.set(newDocRef, item);
           opCount++;
           if (opCount >= 499) await commitBatch();
         }
 
-        // Generate and Seed Chapter Metadata
+        // Generate and Seed Chapters
         const chapterData = new Map<string, { exam: string; subject: string; chapterName: string; flashcardCount: number; mcqCount: number }>();
         
         const processItems = (items: any[], type: 'flashcard' | 'mcq') => {
@@ -99,18 +109,18 @@ export function DatabaseSeeder() {
         processItems(allFlashcards, 'flashcard');
         processItems(allMCQs, 'mcq');
 
-        const metadataCollection = collection(firestore, 'chapterMetadata');
+        const chaptersCollection = collection(firestore, 'chapters');
         const metadataToSeed = Array.from(chapterData.values());
         
         for (const item of metadataToSeed) {
-            const newDocRef = doc(metadataCollection);
-            batch.set(newDocRef, item);
+            const newDocRef = doc(chaptersCollection);
+            writeBatch.set(newDocRef, item);
             opCount++;
             if (opCount >= 499) await commitBatch();
         }
 
         if (opCount > 0) {
-          await batch.commit();
+          await writeBatch.commit();
         }
 
         localStorage.setItem(SEED_FLAG, 'true');
@@ -124,8 +134,9 @@ export function DatabaseSeeder() {
         toast({
           variant: 'destructive',
           title: 'Seeding Failed',
-          description: 'Could not automatically populate the database. Please check console for errors.',
+          description: 'Could not automatically populate the database. Please try again or contact support.',
         });
+        localStorage.setItem(SEED_FLAG, 'failed');
       } finally {
         setIsSeeding(false);
       }

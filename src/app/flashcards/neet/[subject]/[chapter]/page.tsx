@@ -4,12 +4,15 @@ import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import { collection, query, where, orderBy, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp } from 'firebase/firestore';
 import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
-import { NEETFlashcard } from '@/lib/types';
+import { NEETFlashcard, AnalyticsData } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Flashcard } from '@/components/flashcards/Flashcard';
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel"
 import Link from 'next/link';
+import { isToday, isYesterday } from 'date-fns';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 // Fisher-Yates Shuffle algorithm
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -88,7 +91,7 @@ export default function FlashcardPlayerPage() {
       const todayStr = today.toISOString().split('T')[0];
 
       if (!analyticsSnap.exists()) {
-        const initialData = {
+        const initialData: AnalyticsData = {
           userId,
           mcqsAttempted: 0,
           mcqsCorrect: 0,
@@ -98,19 +101,21 @@ export default function FlashcardPlayerPage() {
           lastActivityDate: todayStr,
           updatedAt: serverTimestamp(),
         };
-        setDoc(analyticsRef, initialData)
-            .catch(error => {
-                console.error("Failed to create analytics data in the background:", error);
-            });
+        setDoc(analyticsRef, initialData).catch(error => {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'create', requestResourceData: initialData }));
+        });
         return;
       }
 
-      const data = analyticsSnap.data();
+      const data = analyticsSnap.data() as AnalyticsData;
       const lastActivity = new Date(data.lastActivityDate);
-      const updates: any = { flashcardsStudied: increment(1), updatedAt: serverTimestamp() };
+      const updates: Partial<AnalyticsData> & { [key: string]: any } = { 
+          flashcardsStudied: increment(1), 
+          updatedAt: serverTimestamp() 
+      };
 
       if (!isToday(lastActivity)) {
-          let newStreak = data.currentStreak;
+          let newStreak = data.currentStreak || 0;
           if (isYesterday(lastActivity)) {
               newStreak++;
           } else {
@@ -121,12 +126,11 @@ export default function FlashcardPlayerPage() {
           updates.lastActivityDate = todayStr;
       }
       
-      updateDoc(analyticsRef, updates)
-          .catch(error => {
-              console.error("Failed to update analytics data in the background:", error);
-          });
+      updateDoc(analyticsRef, updates).catch(error => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'update', requestResourceData: updates }));
+      });
     }).catch(e => {
-        console.error("Failed to get analytics data in the background:", e);
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'get' }));
     });
   }, [firestore, studiedInSession]);
 

@@ -8,15 +8,8 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Flame, Target, BookOpen, BarChart, Trophy, CalendarCheck2 } from 'lucide-react';
 import { isToday } from 'date-fns';
+import { AnalyticsData } from '@/lib/types';
 
-interface AnalyticsData {
-    mcqsAttempted: number;
-    mcqsCorrect: number;
-    flashcardsStudied: number;
-    currentStreak: number;
-    longestStreak: number;
-    lastActivityDate: string;
-}
 
 const StatCard = ({ title, value, icon: Icon, unit = '' }: { title: string; value: string | number; icon: React.ElementType, unit?: string }) => (
     <Card className="shadow-soft">

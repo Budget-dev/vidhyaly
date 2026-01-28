@@ -2,18 +2,12 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useMemo } from 'react';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, orderBy } from 'firebase/firestore';
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BookOpen, Brain, ChevronRight } from 'lucide-react';
-import { NEETFlashcard } from '@/lib/types';
-
-type ChapterData = {
-  chapterName: string;
-  flashcardCount: number;
-};
+import { BookOpen, ChevronRight } from 'lucide-react';
+import { Chapter } from '@/lib/types';
 
 const ChapterListSkeleton = () => (
   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
@@ -37,35 +31,17 @@ export default function SubjectPage() {
   const subject = params.subject as string;
   const { firestore } = useFirebase();
 
-  const flashcardsQuery = useMemoFirebase(() => {
+  const chaptersQuery = useMemoFirebase(() => {
     if (!firestore || !subject) return null;
     return query(
-      collection(firestore, 'flashcards'),
+      collection(firestore, 'chapters'),
       where('exam', '==', 'NEET'),
-      where('subject', '==', subject)
+      where('subject', '==', subject),
+      orderBy('chapterName', 'asc')
     );
   }, [firestore, subject]);
 
-  const { data: flashcards, isLoading, error } = useCollection<NEETFlashcard>(flashcardsQuery);
-
-  const chapters = useMemo(() => {
-    if (!flashcards) return [];
-    
-    const chapterMap = new Map<string, ChapterData>();
-    flashcards.forEach(card => {
-      if (!chapterMap.has(card.chapter)) {
-        chapterMap.set(card.chapter, {
-          chapterName: card.chapter,
-          flashcardCount: 0,
-        });
-      }
-      chapterMap.get(card.chapter)!.flashcardCount++;
-    });
-    
-    const sortedChapters = Array.from(chapterMap.values());
-    sortedChapters.sort((a, b) => a.chapterName.localeCompare(b.chapterName));
-    return sortedChapters;
-  }, [flashcards]);
+  const { data: chapters, isLoading, error } = useCollection<Chapter>(chaptersQuery);
 
   const decodedSubject = decodeURIComponent(subject);
 
@@ -82,7 +58,7 @@ export default function SubjectPage() {
 
       {isLoading && <ChapterListSkeleton />}
 
-      {!isLoading && !error && chapters.length > 0 && (
+      {!isLoading && !error && chapters && chapters.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
           {chapters.map((chapter) => (
             <Link
@@ -107,7 +83,7 @@ export default function SubjectPage() {
         </div>
       )}
       
-      {!isLoading && (chapters.length === 0 || error) && (
+      {!isLoading && chapters && (chapters.length === 0 || error) && (
         <div className="text-center py-16">
             <h2 className="text-2xl font-semibold text-primary mb-2">No Chapters Found</h2>
             <p className="text-muted-foreground">

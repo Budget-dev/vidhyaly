@@ -2,18 +2,12 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useMemo } from 'react';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, orderBy } from 'firebase/firestore';
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Brain, ChevronRight } from 'lucide-react';
-import { NEETMCQ } from '@/lib/types';
-
-type ChapterData = {
-  chapterName: string;
-  mcqCount: number;
-};
+import { Chapter } from '@/lib/types';
 
 const ChapterListSkeleton = () => (
   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
@@ -37,35 +31,17 @@ export default function SubjectPracticePage() {
   const subject = params.subject as string;
   const { firestore } = useFirebase();
 
-  const mcqsQuery = useMemoFirebase(() => {
+  const chaptersQuery = useMemoFirebase(() => {
     if (!firestore || !subject) return null;
     return query(
-      collection(firestore, 'mcqs'),
+      collection(firestore, 'chapters'),
       where('exam', '==', 'NEET'),
-      where('subject', '==', subject)
+      where('subject', '==', subject),
+      orderBy('chapterName', 'asc')
     );
   }, [firestore, subject]);
 
-  const { data: mcqs, isLoading, error } = useCollection<NEETMCQ>(mcqsQuery);
-
-  const chapters = useMemo(() => {
-    if (!mcqs) return [];
-    
-    const chapterMap = new Map<string, ChapterData>();
-    mcqs.forEach(mcq => {
-      if (!chapterMap.has(mcq.chapter)) {
-        chapterMap.set(mcq.chapter, {
-          chapterName: mcq.chapter,
-          mcqCount: 0,
-        });
-      }
-      chapterMap.get(mcq.chapter)!.mcqCount++;
-    });
-    
-    const sortedChapters = Array.from(chapterMap.values());
-    sortedChapters.sort((a, b) => a.chapterName.localeCompare(b.chapterName));
-    return sortedChapters;
-  }, [mcqs]);
+  const { data: chapters, isLoading, error } = useCollection<Chapter>(chaptersQuery);
 
   const decodedSubject = decodeURIComponent(subject);
 
@@ -82,7 +58,7 @@ export default function SubjectPracticePage() {
 
       {isLoading && <ChapterListSkeleton />}
 
-      {!isLoading && !error && chapters.length > 0 && (
+      {!isLoading && !error && chapters && chapters.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
           {chapters.map((chapter) => (
             <Link
@@ -107,7 +83,7 @@ export default function SubjectPracticePage() {
         </div>
       )}
       
-      {!isLoading && (chapters.length === 0 || error) && (
+      {!isLoading && chapters && (chapters.length === 0 || error) && (
         <div className="text-center py-16">
             <h2 className="text-2xl font-semibold text-primary mb-2">No Chapters Found</h2>
             <p className="text-muted-foreground">

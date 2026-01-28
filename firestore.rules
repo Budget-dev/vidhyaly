@@ -2,188 +2,47 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /**
-     * Core Philosophy: This ruleset enforces a strict user-ownership model for all personal
-     * learning materials (flashcards, study guides, etc.) and a collaborative, membership-based
-     * model for shared resources like study sessions. The primary goal is to ensure user
-     * data privacy while enabling controlled collaboration.
-     *
-     * Data Structure: All user-specific data is hierarchically organized under the /users/{userId}
-     * path, creating a secure data silo for each user. Collaborative data, such as study sessions,
-     * resides in a top-level collection to facilitate discovery and access between different users.
-     *
-     * Key Security Decisions:
-     * - User profiles are private; listing all users is disallowed. A user can only access their own document.
-     * - All user-generated content (flashcards, guides) is private by default, accessible only by the owner.
-     * - Study Sessions are collaborative spaces. Access is granted to the session's host and any
-     *   user explicitly added to the participants list.
-     * - The default security posture is to deny access unless explicitly granted.
-     *
-     * Denormalization for Authorization: To ensure fast and secure access control, the 'studySessions'
-     * documents contain a denormalized 'participantIds' array. This allows rules to grant access by
-     * checking this array directly, avoiding slow and costly `get()` calls to other collections.
-     * The session's 'hostUserId' is also denormalized onto the document to grant administrative privileges.
-     *
-     * Structural Segregation: User-private data (e.g., /users/{userId}/flashcards) is structurally
-     * separated from collaborative data (/studySessions). This clear separation simplifies security
-     * rules, prevents data leakage, and improves query performance.
-     */
-
-    // --------------------------------------------------------------------------------
     // Helper Functions
-    // --------------------------------------------------------------------------------
-
-    /**
-     * isSignedIn
-     * Checks if the user is authenticated.
-     */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * isOwner
-     * Checks if the authenticated user's UID matches the provided userId.
-     * Used for path-based security where the userId is in the document path.
-     */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /**
-     * isExistingOwner
-     * A stricter version of isOwner for update/delete operations.
-     * Ensures the document exists before allowing the operation.
-     */
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
-    }
-
-    /**
-     * isHost
-     * Checks if the authenticated user is the host of a study session.
-     */
-    function isHost(studySession) {
-      return isSignedIn() && request.auth.uid == studySession.hostUserId;
-    }
-
-    /**
-     * isParticipant
-     * Checks if the authenticated user is listed as a participant in a study session.
-     */
-    function isParticipant(studySession) {
-      return isSignedIn() && request.auth.uid in studySession.participantIds;
-    }
-    
-    /**
-     * isMemberOfSession
-     * Checks if the user is either the host or a participant of a session.
-     * Used for granting read access.
-     */
-    function isMemberOfSession(studySession) {
-      return isHost(studySession) || isParticipant(studySession);
-    }
-
-    // --------------------------------------------------------------------------------
     // User Profile Rules
-    // --------------------------------------------------------------------------------
-
-    /**
-     * @description Controls access to a user's own profile document.
-     * @path /users/{userId}
-     * @allow (create) An authenticated user creating their own profile document: auth.uid === userId.
-     * @deny (get) Another user trying to read a user's profile.
-     * @principle Restricts access to a user's own data tree and allows self-creation of a profile.
-     */
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false; // Disallow listing of all users for privacy.
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(userId);
+      allow create: if isOwner(userId) 
+                    && request.resource.data.id == userId
+                    && request.resource.data.username is string
+                    && request.resource.data.email is string
+                    && request.resource.data.age is number;
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
+    }
+    
+    // User Analytics Rules
+    match /analytics/{userId} {
+        allow get, create, update, delete: if isOwner(userId);
     }
 
-    // --------------------------------------------------------------------------------
-    // User-Owned Subcollection Rules
-    // --------------------------------------------------------------------------------
-
-    /**
-     * @description Secures a user's private flashcards.
-     * @path /users/{userId}/flashcards/{flashcardId}
-     * @allow (create) The owner creating a flashcard in their own subcollection.
-     * @deny (list) Another user trying to list the owner's flashcards.
-     * @principle Enforces document ownership and relational integrity within a user's data silo.
-     */
-    match /users/{userId}/flashcards/{flashcardId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-      allow delete: if isExistingOwner(userId);
+    // Public Read-Only Collections
+    match /chapters/{chapterId} {
+      allow get, list: if true;
+      allow write: if false;
     }
 
-    /**
-     * @description Secures a user's private study guides.
-     * @path /users/{userId}/studyGuides/{studyGuideId}
-     * @allow (update) The owner updating their own study guide.
-     * @deny (get) An unauthenticated user trying to read a study guide.
-     * @principle Enforces document ownership and relational integrity within a user's data silo.
-     */
-    match /users/{userId}/studyGuides/{studyGuideId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-      allow delete: if isExistingOwner(userId);
+    match /flashcards/{flashcardId} {
+      allow get, list: if true;
+      allow write: if false;
     }
 
-    /**
-     * @description Secures a user's private practice tests.
-     * @path /users/{userId}/practiceTests/{practiceTestId}
-     * @allow (delete) The owner deleting their own practice test.
-     * @deny (create) A different user trying to create a test in another user's account.
-     * @principle Enforces document ownership and relational integrity within a user's data silo.
-     */
-    match /users/{userId}/practiceTests/{practiceTestId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-      allow delete: if isExistingOwner(userId);
-    }
-
-    /**
-     * @description Secures a user's private analytics dashboard.
-     * @path /users/{userId}/analyticsDashboard/{analyticsDashboardId}
-     * @allow (get) The owner viewing their own analytics data.
-     * @deny (update) Anyone other than the owner trying to modify the dashboard data.
-     * @principle Enforces document ownership and relational integrity within a user's data silo.
-     */
-    match /users/{userId}/analyticsDashboard/{analyticsDashboardId} {
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-      allow delete: if isExistingOwner(userId);
-    }
-
-    // --------------------------------------------------------------------------------
-    // Collaborative Collection Rules
-    // --------------------------------------------------------------------------------
-
-    /**
-     * @description Controls access to collaborative study sessions.
-     * @path /studySessions/{studySessionId}
-     * @allow (get) A user in the `participantIds` array reading the session details.
-     * @deny (update) A participant who is not the `hostUserId` trying to change the session title.
-     * @principle Implements shared access using a denormalized list of members (`participantIds`) and a designated owner (`hostUserId`).
-     */
-    match /studySessions/{studySessionId} {
-      allow get: if isMemberOfSession(resource.data);
-      allow list: if isSignedIn(); // Allows queries like where('participantIds', 'array-contains', auth.uid). Firestore's 'get' rule will filter results.
-      allow create: if isSignedIn() && isHost(request.resource.data) && isParticipant(request.resource.data);
-      allow update: if resource != null && isHost(resource.data) && request.resource.data.hostUserId == resource.data.hostUserId;
-      allow delete: if resource != null && isHost(resource.data);
+    match /mcqs/{mcqId} {
+      allow get, list: if true;
+      allow write: if false;
     }
   }
 }

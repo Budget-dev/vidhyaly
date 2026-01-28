@@ -20,9 +20,30 @@ export interface NEETMCQ {
   options: string[];
   correctIndex: number;
   explanation: string;
-  difficulty: "Easy" | "Medium";
+  difficulty: "Easy" | "Medium" | "Hard";
   isFree: boolean;
 }
+
+export interface Chapter {
+  id?: string;
+  exam: "NEET";
+  subject: string;
+  chapterName: string;
+  flashcardCount: number;
+  mcqCount: number;
+}
+
+export interface AnalyticsData {
+    userId: string;
+    mcqsAttempted: number;
+    mcqsCorrect: number;
+    flashcardsStudied: number;
+    currentStreak: number;
+    longestStreak: number;
+    lastActivityDate: string;
+    updatedAt: any; // Can be serverTimestamp
+}
+
 
 // AI Tutor Types
 export const AITutorInputSchema = z.object({

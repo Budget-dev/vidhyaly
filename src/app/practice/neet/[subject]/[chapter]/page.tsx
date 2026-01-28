@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { collection, query, where, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp } from 'firebase/firestore';
 import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
-import { NEETMCQ } from '@/lib/types';
+import { NEETMCQ, AnalyticsData } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -67,51 +67,52 @@ export default function MCQPracticePage() {
     const today = new Date();
     const todayStr = today.toISOString().split('T')[0];
 
+    // Non-blocking write with error handling
     getDoc(analyticsRef).then(analyticsSnap => {
         if (!analyticsSnap.exists()) {
-            const initialData = {
-            userId: user.uid,
-            mcqsAttempted: 1,
-            mcqsCorrect: isCorrect ? 1 : 0,
-            flashcardsStudied: 0,
-            currentStreak: 1,
-            longestStreak: 1,
-            lastActivityDate: todayStr,
-            updatedAt: serverTimestamp(),
+            const initialData: AnalyticsData = {
+                userId: user.uid,
+                mcqsAttempted: 1,
+                mcqsCorrect: isCorrect ? 1 : 0,
+                flashcardsStudied: 0,
+                currentStreak: 1,
+                longestStreak: 1,
+                lastActivityDate: todayStr,
+                updatedAt: serverTimestamp(),
             };
-            setDoc(analyticsRef, initialData)
-                .catch(error => {
-                    console.error("Failed to create analytics data in the background:", error);
-                });
+            setDoc(analyticsRef, initialData).catch(err => {
+                errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'create', requestResourceData: initialData }));
+            });
             return;
         }
 
-        const data = analyticsSnap.data();
+        const data = analyticsSnap.data() as AnalyticsData;
         const lastActivity = new Date(data.lastActivityDate);
-        const updates: any = {
+        const updates: Partial<AnalyticsData> & { [key: string]: any } = {
             mcqsAttempted: increment(1),
             mcqsCorrect: isCorrect ? increment(1) : increment(0),
             updatedAt: serverTimestamp(),
         };
 
         if (!isToday(lastActivity)) {
-            let newStreak = data.currentStreak;
+            let newStreak = data.currentStreak || 0;
             if (isYesterday(lastActivity)) {
-            newStreak++;
+                newStreak++;
             } else {
-            newStreak = 1; // Streak broken
+                newStreak = 1; // Streak broken
             }
             updates.currentStreak = newStreak;
             updates.longestStreak = Math.max(data.longestStreak || 0, newStreak);
             updates.lastActivityDate = todayStr;
         }
 
-        updateDoc(analyticsRef, updates)
-            .catch(error => {
-                console.error("Failed to update analytics data in the background:", error);
-            });
-    }).catch(e => {
-        console.error("Failed to get analytics data in the background:", e);
+        updateDoc(analyticsRef, updates).catch(err => {
+             errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'update', requestResourceData: updates }));
+        });
+
+    }).catch(err => {
+        // This getDoc() failing is also a permission error
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'get' }));
     });
   }, [user, firestore]);
   
@@ -168,7 +169,7 @@ export default function MCQPracticePage() {
           {error ? `An error occurred: ${error.message}` : `MCQs for "${chapter}" are not available yet.`}
         </p>
         <Button asChild>
-          <Link href={`/flashcards/neet/${subject}`}>Back to Chapters</Link>
+          <Link href={`/practice/neet/${subject}`}>Back to Chapters</Link>
         </Button>
       </div>
     );
@@ -199,7 +200,7 @@ export default function MCQPracticePage() {
             <Button variant="outline" onClick={handleRestart} className="w-full">
               <Repeat className="mr-2 h-4 w-4" /> Try Again
             </Button>
-            <Button onClick={() => router.push(`/flashcards/neet/${subject}`)} className="w-full">
+            <Button onClick={() => router.push(`/practice/neet/${subject}`)} className="w-full">
               Back to Chapters
             </Button>
           </CardFooter>
