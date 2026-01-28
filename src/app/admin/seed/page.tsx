@@ -220,7 +220,7 @@ export default function SeedPage() {
                     <Card className="flex flex-col">
                         <CardHeader>
                             <CardTitle>Full Database Seed</CardTitle>
-                            <CardDescription>This is the fastest way to do a complete refresh. Clears and seeds all flashcards, MCQs, and metadata.</CardDescription>
+                            <CardDescription>This is the fastest way to do a complete refresh. Clears and seeds all flashcards, MCQs, and metadata. Usually takes less than 20 seconds.</CardDescription>
                         </CardHeader>
                         <CardFooter className="mt-auto">
                             <Button size="lg" className="w-full" onClick={handleSeedAllData} disabled={isSeeding}>
