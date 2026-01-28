@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams } from 'next/navigation';
-import { collection, query, where, orderBy, addDoc, serverTimestamp, type Firestore } from 'firebase/firestore';
+import { collection, query, where, addDoc, serverTimestamp, type Firestore } from 'firebase/firestore';
 import { getFirebaseServices } from '@/firebase/config';
 import { useUser } from '@/firebase/auth/use-user';
 import { useCollection } from '@/firebase/firestore/use-collection';
@@ -46,12 +46,21 @@ export default function ChapterChatPage() {
     return query(
       collection(firestore, 'group-messages'),
       where('subject', '==', subject),
-      where('chapter', '==', chapter),
-      orderBy('timestamp', 'asc')
+      where('chapter', '==', chapter)
     );
   }, [firestore, subject, chapter]);
 
-  const { data: messages, isLoading: isMessagesLoading, error } = useCollection<GroupMessage>(messagesQuery);
+  const { data: unsortedMessages, isLoading: isMessagesLoading, error } = useCollection<GroupMessage>(messagesQuery);
+
+  const messages = useMemo(() => {
+    if (!unsortedMessages) return [];
+    return [...unsortedMessages].sort((a, b) => {
+      if (!a.timestamp) return -1;
+      if (!b.timestamp) return 1;
+      return a.timestamp.toDate().getTime() - b.timestamp.toDate().getTime();
+    });
+  }, [unsortedMessages]);
+
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -136,13 +145,13 @@ export default function ChapterChatPage() {
           <ScrollArea className="flex-1 pr-4 -mr-4" ref={scrollAreaRef}>
             <div className="space-y-6">
               {isMessagesLoading && <div className="text-center p-8"><Loader2 className="h-6 w-6 animate-spin mx-auto"/></div>}
-              {!isMessagesLoading && messages?.length === 0 && (
+              {!isMessagesLoading && messages.length === 0 && (
                 <div className="text-center text-muted-foreground p-8">
                   <p className="font-semibold">No messages yet.</p>
                   <p>Be the first to start the discussion!</p>
                 </div>
               )}
-              {messages?.map((msg) => (
+              {messages.map((msg) => (
                 <div key={msg.id} className={cn("flex items-start gap-3", msg.userId === user.uid ? 'justify-end' : '')}>
                   {msg.userId !== user.uid && (
                     <Avatar className="flex-shrink-0 w-8 h-8">
