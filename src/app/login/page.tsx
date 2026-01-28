@@ -51,7 +51,6 @@ export default function LoginPage() {
       });
       router.push('/');
     } catch (error: any) {
-      console.error('Login Error:', error.code);
       let title = 'Login Failed';
       let description = 'An unexpected error occurred. Please try again.';
 
