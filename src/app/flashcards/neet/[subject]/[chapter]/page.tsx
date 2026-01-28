@@ -8,13 +8,8 @@ import { NEETFlashcard } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Flashcard } from '@/components/flashcards/Flashcard';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel"
-import { ChevronLeft, ChevronRight, Shuffle, BrainCircuit, RotateCcw } from 'lucide-react';
+import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel"
 import Link from 'next/link';
-import { cn } from '@/lib/utils';
-import { isToday, isYesterday } from 'date-fns';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
 
 // Fisher-Yates Shuffle algorithm
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -71,7 +66,7 @@ export default function FlashcardPlayerPage() {
 
     const handleSelect = () => {
         setCurrent(api.selectedScrollSnap() + 1);
-        setIsFlipped(false);
+        setIsFlipped(false); // Flip back to front when card changes
     };
 
     api.on("select", handleSelect);
@@ -141,24 +136,18 @@ export default function FlashcardPlayerPage() {
     }
   }, [current, user, api, cards, updateStreak]);
 
-  const handleShuffle = () => {
-    setIsFlipped(false);
-    setCards(shuffleArray(cards));
-    api?.scrollTo(0, true);
-    setStudiedInSession(new Set());
-  };
-
-  const handleFlipCurrentCard = () => {
+  const handleFlip = () => {
       setIsFlipped(!isFlipped);
   }
 
   if (isLoading) {
     return (
-      <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-200px)] py-16 px-4">
-        <Skeleton className="w-full max-w-lg h-72 rounded-lg" />
+      <div className="container mx-auto flex flex-col items-center justify-center min-h-screen py-8 px-4">
+        <Skeleton className="w-full max-w-lg h-96 rounded-2xl" />
         <div className="flex items-center gap-4 mt-8">
-          <Skeleton className="h-12 w-24 rounded-md" />
-          <Skeleton className="h-12 w-24 rounded-md" />
+          <Skeleton className="h-12 w-28 rounded-md" />
+          <Skeleton className="h-12 w-28 rounded-md" />
+          <Skeleton className="h-12 w-28 rounded-md" />
         </div>
       </div>
     );
@@ -179,62 +168,50 @@ export default function FlashcardPlayerPage() {
   }
 
   return (
-    <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-150px)] py-8 px-4">
-      <div className="w-full max-w-2xl mb-6 text-center">
-        <h1 className="font-headline text-3xl font-extrabold tracking-tighter text-primary">{chapter}</h1>
-        <p className="text-muted-foreground mt-1">{subject}</p>
-      </div>
+    <div className="container mx-auto flex flex-col items-center justify-center min-h-screen py-8 px-4">
 
       <Carousel setApi={setApi} className="w-full max-w-lg">
         <CarouselContent>
           {cards.map((card, index) => (
             <CarouselItem key={index}>
-               <div className="h-72 w-full cursor-pointer transition-transform duration-300 ease-in-out hover:scale-[1.02]" onClick={handleFlipCurrentCard}>
+               <div className="h-96 w-full cursor-pointer p-1" onClick={handleFlip}>
                 <Flashcard
                     front={card.front}
                     back={card.back}
+                    subject={subject}
+                    chapter={chapter}
                     isFlipped={api?.selectedScrollSnap() === index ? isFlipped : false}
                 />
                </div>
             </CarouselItem>
           ))}
         </CarouselContent>
-        <CarouselPrevious className="hidden md:flex" />
-        <CarouselNext className="hidden md:flex" />
       </Carousel>
 
       <div className="text-center my-6">
-        <p className="text-muted-foreground font-semibold">
-          Card {current} of {count}
+        <p className="text-sm text-muted-foreground font-semibold">
+          {count > 0 ? `Card ${current} of ${count}` : ''}
         </p>
-         <p className="text-xs text-muted-foreground mt-2">(Tap card to flip, swipe to change)</p>
       </div>
       
-      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-4">
-        <Button variant="outline" size="lg" onClick={() => api?.scrollPrev()}>
-          <ChevronLeft className="mr-2 h-5 w-5" /> Prev
+      <div className="flex w-full max-w-xs sm:max-w-sm items-center justify-center gap-4">
+        <Button variant="outline" size="lg" onClick={() => api?.scrollPrev()} disabled={!api?.canScrollPrev()}>
+          Previous
         </Button>
-        <Button variant="outline" size="icon" title="Flip Card" onClick={handleFlipCurrentCard}>
-          <RotateCcw className="h-5 w-5" />
+        <Button variant="secondary" size="lg" onClick={handleFlip} className="w-full">
+          Flip
         </Button>
-        <Button variant="outline" size="icon" title="Shuffle Cards" onClick={handleShuffle}>
-          <Shuffle className="h-5 w-5" />
-        </Button>
-        <Button variant="outline" size="lg" onClick={() => api?.scrollNext()}>
-          Next <ChevronRight className="ml-2 h-5 w-5" />
+        <Button variant="outline" size="lg" onClick={() => api?.scrollNext()} disabled={!api?.canScrollNext()}>
+          Next
         </Button>
       </div>
-      <div className="mt-8">
-        <Button asChild size="lg" className="bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4] text-white font-bold">
-            <Link href={`/practice/neet/${subject}/${encodeURIComponent(chapter)}`}>
-                <BrainCircuit className="mr-2 h-5 w-5" /> Practice MCQs
-            </Link>
+       
+      <div className="mt-12 text-center">
+        <Button variant="ghost" asChild>
+          <Link href={`/flashcards/neet/${encodeURIComponent(subject)}`}>
+            Back to Chapters
+          </Link>
         </Button>
-      </div>
-       <div className="text-center mt-12">
-        <p className="text-sm text-muted-foreground">
-          Note: These flashcards are for NEET revision practice based on NCERT concepts.
-        </p>
       </div>
     </div>
   );
