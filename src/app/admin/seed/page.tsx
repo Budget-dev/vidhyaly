@@ -65,7 +65,7 @@ export default function SeedPage() {
 
   const updateTaskStatus = useCallback((name: SeedTaskName, status: SeedStatus, description?: string) => {
     setTasks(prev => prev.map(task => task.name === name ? { ...task, status } : task));
-    if (description) {
+    if (description && status !== 'seeding') {
         toast({
             title: name,
             description,
@@ -74,9 +74,8 @@ export default function SeedPage() {
     }
   }, [toast]);
 
-  const seedData = useCallback(async (collectionName: 'flashcards' | 'mcqs', seedArray: any[], subject: string, taskName: SeedTaskName) => {
-    if (!firestore || isSeeding) return;
-    setIsSeeding(true);
+  const doSeedData = useCallback(async (collectionName: 'flashcards' | 'mcqs', seedArray: any[], subject: string, taskName: SeedTaskName) => {
+    if (!firestore) return;
     updateTaskStatus(taskName, 'seeding');
     try {
         const dataCollection = collection(firestore, collectionName);
@@ -99,15 +98,12 @@ export default function SeedPage() {
         console.error(`Error seeding ${taskName}:`, error);
         const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
         updateTaskStatus(taskName, 'error', errorMessage);
-    } finally {
-        setIsSeeding(false);
     }
-  }, [firestore, isSeeding, updateTaskStatus]);
+  }, [firestore, updateTaskStatus]);
 
-  const seedChapterMetadata = useCallback(async () => {
-    if (!firestore || isSeeding) return;
+  const doSeedChapterMetadata = useCallback(async () => {
+    if (!firestore) return;
     const taskName = 'Chapter Metadata';
-    setIsSeeding(true);
     updateTaskStatus(taskName, 'seeding');
     try {
         const metadataCollection = collection(firestore, 'chapterMetadata');
@@ -153,32 +149,43 @@ export default function SeedPage() {
         console.error(`Error seeding ${taskName}:`, error);
         const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
         updateTaskStatus(taskName, 'error', errorMessage);
-    } finally {
-        setIsSeeding(false);
     }
-  }, [firestore, isSeeding, updateTaskStatus]);
+  }, [firestore, updateTaskStatus]);
 
-  const seedAllData = useCallback(async () => {
+  const handleSeedAllData = useCallback(async () => {
     if (!firestore || isSeeding) return;
     toast({ title: "Database Seeding", description: "Starting full data refresh...", icon: <Database className="h-5 w-5" /> });
     setIsSeeding(true);
     setTasks(initialTasks.map(t => ({...t, status: 'seeding'})));
     
     await Promise.all([
-        seedData("flashcards", neetBiologyFlashcards, "Biology", "Biology Flashcards"),
-        seedData("flashcards", neetChemistryFlashcards, "Chemistry", "Chemistry Flashcards"),
-        seedData("flashcards", neetPhysicsFlashcards, "Physics", "Physics Flashcards"),
-        seedData("mcqs", neetBiologyMCQs, "Biology", "Biology MCQs"),
-        seedData("mcqs", neetChemistryMCQs, "Chemistry", "Chemistry MCQs"),
-        seedData("mcqs", neetPhysicsMCQs, "Physics", "Physics MCQs")
+        doSeedData("flashcards", neetBiologyFlashcards, "Biology", "Biology Flashcards"),
+        doSeedData("flashcards", neetChemistryFlashcards, "Chemistry", "Chemistry Flashcards"),
+        doSeedData("flashcards", neetPhysicsFlashcards, "Physics", "Physics Flashcards"),
+        doSeedData("mcqs", neetBiologyMCQs, "Biology", "Biology MCQs"),
+        doSeedData("mcqs", neetChemistryMCQs, "Chemistry", "Chemistry MCQs"),
+        doSeedData("mcqs", neetPhysicsMCQs, "Physics", "Physics MCQs")
     ]);
     
-    await seedChapterMetadata();
+    await doSeedChapterMetadata();
     
     toast({ title: "Database Seeding Complete", description: "All data has been refreshed." });
     setIsSeeding(false);
-  }, [firestore, isSeeding, seedData, seedChapterMetadata, toast, updateTaskStatus]);
+  }, [firestore, isSeeding, doSeedData, doSeedChapterMetadata, toast]);
 
+  const handleIndividualSeed = useCallback(async (collectionName: 'flashcards' | 'mcqs', seedArray: any[], subject: string, taskName: SeedTaskName) => {
+    if (isSeeding) return;
+    setIsSeeding(true);
+    await doSeedData(collectionName, seedArray, subject, taskName);
+    setIsSeeding(false);
+  }, [isSeeding, doSeedData]);
+
+  const handleMetadataSeed = useCallback(async () => {
+    if (isSeeding) return;
+    setIsSeeding(true);
+    await doSeedChapterMetadata();
+    setIsSeeding(false);
+  }, [isSeeding, doSeedChapterMetadata]);
 
   return (
     <div className="container mx-auto flex min-h-[calc(100vh-200px)] items-start justify-center py-16 px-4">
@@ -198,7 +205,7 @@ export default function SeedPage() {
                             <CardDescription>This is the fastest way to do a complete refresh. Clears and seeds all flashcards, MCQs, and metadata in parallel.</CardDescription>
                         </CardHeader>
                         <CardFooter className="mt-auto">
-                            <Button size="lg" className="w-full" onClick={seedAllData} disabled={isSeeding}>
+                            <Button size="lg" className="w-full" onClick={handleSeedAllData} disabled={isSeeding}>
                                 {isSeeding ? <Loader2 className="mr-2 h-5 w-5 animate-spin"/> : <Database className="mr-2 h-5 w-5" />}
                                 Seed All Data
                             </Button>
@@ -210,13 +217,13 @@ export default function SeedPage() {
                             <CardDescription>Run individual seeding tasks. Useful for updating specific subjects without touching others.</CardDescription>
                         </CardHeader>
                         <CardContent className="grid grid-cols-2 gap-4">
-                           <Button variant="outline" onClick={() => seedData('flashcards', neetBiologyFlashcards, 'Biology', 'Biology Flashcards')} disabled={isSeeding}>Biology Flashcards</Button>
-                           <Button variant="outline" onClick={() => seedData('mcqs', neetBiologyMCQs, 'Biology', 'Biology MCQs')} disabled={isSeeding}>Biology MCQs</Button>
-                           <Button variant="outline" onClick={() => seedData('flashcards', neetChemistryFlashcards, 'Chemistry', 'Chemistry Flashcards')} disabled={isSeeding}>Chemistry Flashcards</Button>
-                           <Button variant="outline" onClick={() => seedData('mcqs', neetChemistryMCQs, 'Chemistry', 'Chemistry MCQs')} disabled={isSeeding}>Chemistry MCQs</Button>
-                           <Button variant="outline" onClick={() => seedData('flashcards', neetPhysicsFlashcards, 'Physics', 'Physics Flashcards')} disabled={isSeeding}>Physics Flashcards</Button>
-                           <Button variant="outline" onClick={() => seedData('mcqs', neetPhysicsMCQs, 'Physics', 'Physics MCQs')} disabled={isSeeding}>Physics MCQs</Button>
-                           <Button variant="secondary" className="col-span-2" onClick={seedChapterMetadata} disabled={isSeeding}>
+                           <Button variant="outline" onClick={() => handleIndividualSeed('flashcards', neetBiologyFlashcards, 'Biology', 'Biology Flashcards')} disabled={isSeeding}>Biology Flashcards</Button>
+                           <Button variant="outline" onClick={() => handleIndividualSeed('mcqs', neetBiologyMCQs, 'Biology', 'Biology MCQs')} disabled={isSeeding}>Biology MCQs</Button>
+                           <Button variant="outline" onClick={() => handleIndividualSeed('flashcards', neetChemistryFlashcards, 'Chemistry', 'Chemistry Flashcards')} disabled={isSeeding}>Chemistry Flashcards</Button>
+                           <Button variant="outline" onClick={() => handleIndividualSeed('mcqs', neetChemistryMCQs, 'Chemistry', 'Chemistry MCQs')} disabled={isSeeding}>Chemistry MCQs</Button>
+                           <Button variant="outline" onClick={() => handleIndividualSeed('flashcards', neetPhysicsFlashcards, 'Physics', 'Physics Flashcards')} disabled={isSeeding}>Physics Flashcards</Button>
+                           <Button variant="outline" onClick={() => handleIndividualSeed('mcqs', neetPhysicsMCQs, 'Physics', 'Physics MCQs')} disabled={isSeeding}>Physics MCQs</Button>
+                           <Button variant="secondary" className="col-span-2" onClick={handleMetadataSeed} disabled={isSeeding}>
                                 <Rocket className="mr-2 h-4 w-4" />
                                 Regenerate Chapter Metadata
                             </Button>
