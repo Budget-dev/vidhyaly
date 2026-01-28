@@ -35,7 +35,8 @@ export const AITutorInputSchema = z.object({
 export type AITutorInput = z.infer<typeof AITutorInputSchema>;
 
 export const AITutorOutputSchema = z.object({
-  answer: z.string().describe("The AI tutor's answer to the question."),
+  answer: z.string().describe("The AI tutor's answer to the question. This should be a clear, concise explanation suitable for being read aloud."),
+  mindmap: z.string().optional().describe("A text-based mindmap of the solution using markdown-like syntax (e.g., using ->, -, *, etc.). This should be separate from the main answer."),
 });
 export type AITutorOutput = z.infer<typeof AITutorOutputSchema>;
 

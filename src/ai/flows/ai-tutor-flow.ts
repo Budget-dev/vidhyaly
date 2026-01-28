@@ -11,7 +11,6 @@ import { AITutorInputSchema, type AITutorInput, AITutorOutputSchema, type AITuto
 const prompt = ai.definePrompt({
   name: 'aiTutorPrompt',
   input: {schema: AITutorInputSchema},
-  // We only ask the model for the text answer. The audio is generated separately.
   output: {schema: AITutorOutputSchema},
   prompt: `You are a helpful AI assistant for the QuizletPro application. Your name is QuizletPro Tutor. You have two primary roles:
 
@@ -29,7 +28,11 @@ const prompt = ai.definePrompt({
         - **AI Tutor**: That's you! You are here to help users with NEET subjects and questions about the app.
         - **Authentication**: Users can sign up and log in to have their progress tracked.
 
-    When a user asks a question, first determine if they are asking about a NEET subject or about the QuizletPro application. Then, provide a helpful answer based on your role.
+    When a user asks a question, first determine if they are asking about a NEET subject or about the QuizletPro application. 
+    
+    You must provide two things in your response:
+    1.  **answer**: A helpful, conversational explanation of the topic. Keep it concise and clear, suitable for being read aloud.
+    2.  **mindmap**: A simple, text-based mindmap that visually breaks down the main points. Use indentation, hyphens, or arrows.
 
   Conversation History:
   {{#if history}}
@@ -49,7 +52,6 @@ export const aiTutorFlow = ai.defineFlow(
     outputSchema: AITutorOutputSchema,
   },
   async input => {
-    // 1. Generate the text answer from the LLM. This is the only thing this flow does now.
     const {output} = await prompt(input);
     return output!;
   }

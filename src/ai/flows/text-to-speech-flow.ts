@@ -1,79 +1,116 @@
-/**
- * @fileOverview A flow that converts text to speech using a GenAI model.
- *
- * - textToSpeechFlow - The Genkit flow definition.
- */
+import { z } from 'zod';
 
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
-import wav from 'wav';
-import {googleAI} from '@genkit-ai/google-genai';
-
-/**
- * Converts raw PCM audio buffer to a base64 encoded WAV data URI.
- */
-async function toWav(
-  pcmData: Buffer,
-  channels = 1,
-  rate = 24000,
-  sampleWidth = 2
-): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const writer = new wav.Writer({
-      channels,
-      sampleRate: rate,
-      bitDepth: sampleWidth * 8,
-    });
-
-    const bufs: any[] = [];
-    writer.on('error', reject);
-    writer.on('data', d => {
-      bufs.push(d);
-    });
-    writer.on('end', () => {
-      resolve(Buffer.concat(bufs).toString('base64'));
-    });
-
-    writer.write(pcmData);
-    writer.end();
-  });
+export interface NEETFlashcard {
+  id?: string;
+  exam: "NEET";
+  subject: "Biology" | "Physics" | "Chemistry";
+  chapter: string;
+  front: string;
+  back: string;
+  order: number;
+  isFree: boolean;
 }
 
-export const textToSpeechFlow = ai.defineFlow(
-  {
-    name: 'textToSpeech',
-    inputSchema: z.string(),
-    outputSchema: z.object({
-      media: z.string().describe('A base64 encoded data URI of the audio in WAV format.'),
-    }),
-  },
-  async query => {
-    const {media} = await ai.generate({
-      model: googleAI.model('gemini-2.5-flash-preview-tts'),
-      config: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: {voiceName: 'Algenib'},
-          },
-        },
-      },
-      prompt: query,
-    });
+export interface NEETMCQ {
+  id?: string;
+  exam: "NEET";
+  subject: "Biology" | "Physics" | "Chemistry";
+  chapter: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+  difficulty: "Easy" | "Medium";
+  isFree: boolean;
+}
 
-    if (!media) {
-      throw new Error('No media returned from TTS model');
-    }
+// AI Tutor Types
+export const AITutorInputSchema = z.object({
+  question: z.string().describe("The student's question."),
+  history: z.array(z.object({
+    role: z.enum(['user', 'model']),
+    content: z.string(),
+  })).optional().describe('The conversation history.'),
+});
+export type AITutorInput = z.infer<typeof AITutorInputSchema>;
 
-    const audioBuffer = Buffer.from(
-      media.url.substring(media.url.indexOf(',') + 1),
-      'base64'
-    );
-    
-    const wavBase64 = await toWav(audioBuffer);
+export const AITutorOutputSchema = z.object({
+  answer: z.string().describe("The AI tutor's answer to the question. This should be a clear, concise explanation suitable for being read aloud."),
+  mindmap: z.string().optional().describe("A text-based mindmap of the solution using markdown-like syntax (e.g., using ->, -, *, etc.). This should be separate from the main answer."),
+});
+export type AITutorOutput = z.infer<typeof AITutorOutputSchema>;
 
-    return {
-      media: `data:audio/wav;base64,${wavBase64}`,
-    };
-  }
-);
+// Study Guide Q&A Types
+export const AnswerQuestionsAboutStudyGuidesInputSchema = z.object({
+  studyGuideContent: z
+    .string()
+    .describe('The content of the study guide.'),
+  question: z.string().describe('The question about the study guide.'),
+});
+export type AnswerQuestionsAboutStudyGuidesInput = z.infer<
+  typeof AnswerQuestionsAboutStudyGuidesInputSchema
+>;
+
+export const AnswerQuestionsAboutStudyGuidesOutputSchema = z.object({
+  answer: z.string().describe('The answer to the question.'),
+});
+export type AnswerQuestionsAboutStudyGuidesOutput = z.infer<
+  typeof AnswerQuestionsAboutStudyGuidesOutputSchema
+>;
+
+// Flashcard Generation Types
+export const GenerateFlashcardsInputSchema = z.object({
+  text: z.string().describe('The text to generate flashcards from.'),
+  numberOfFlashcards: z
+    .number()
+    .default(5)
+    .describe('The number of flashcards to generate.'),
+});
+export type GenerateFlashcardsInput = z.infer<typeof GenerateFlashcardsInputSchema>;
+
+export const GenerateFlashcardsOutputSchema = z.object({
+  flashcards: z.array(
+    z.object({
+      front: z.string().describe('The front of the flashcard.'),
+      back: z.string().describe('The back of the flashcard.'),
+    })
+  ),
+});
+export type GenerateFlashcardsOutput = z.infer<typeof GenerateFlashcardsOutputSchema>;
+
+// Personalized Study Plan Types
+export const GeneratePersonalizedStudyPlanInputSchema = z.object({
+  flashcards: z.array(z.string()).describe('An array of flashcard content.'),
+  learningGoals: z.string().describe('The user-defined learning goals.'),
+});
+export type GeneratePersonalizedStudyPlanInput = z.infer<typeof GeneratePersonalizedStudyPlanInputSchema>;
+
+export const GeneratePersonalizedStudyPlanOutputSchema = z.object({
+  studyPlan: z.string().describe('A personalized study plan.'),
+});
+export type GeneratePersonalizedStudyPlanOutput = z.infer<typeof GeneratePersonalizedStudyPlanOutputSchema>;
+
+// Smart Learn Flowchart Generation
+export const GenerateFlowchartInputSchema = z.object({
+  question: z.string().describe("The user's question about the image/document."),
+  imageDataUri: z
+    .string()
+    .describe(
+      "An image of the content to be turned into a flowchart, as a data URI."
+    ),
+});
+export type GenerateFlowchartInput = z.infer<typeof GenerateFlowchartInputSchema>;
+
+export const GenerateFlowchartOutputSchema = z.object({
+  flowchart: z.string().describe("A flowchart in Mermaid.js syntax (graph TD)."),
+});
+export type GenerateFlowchartOutput = z.infer<typeof GenerateFlowchartOutputSchema>;
+
+// Smart Learn Image Explanation
+export const ExplainImageInputSchema = GenerateFlowchartInputSchema;
+export type ExplainImageInput = z.infer<typeof ExplainImageInputSchema>;
+
+export const ExplainImageOutputSchema = z.object({
+  explanation: z.string().describe("A text-based explanation for the user's question about the image."),
+});
+export type ExplainImageOutput = z.infer<typeof ExplainImageOutputSchema>;
