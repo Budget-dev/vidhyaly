@@ -29,20 +29,20 @@ service cloud.firestore {
         allow get, create, update, delete: if isOwner(userId);
     }
 
-    // Public Read-Only Collections
+    // Public Writable Collections for Seeding
     match /chapters/{chapterId} {
       allow get, list: if true;
-      allow write: if false;
+      allow write: if true;
     }
 
     match /flashcards/{flashcardId} {
       allow get, list: if true;
-      allow write: if false;
+      allow write: if true;
     }
 
     match /mcqs/{mcqId} {
       allow get, list: if true;
-      allow write: if false;
+      allow write: if true;
     }
   }
 }
