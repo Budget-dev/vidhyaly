@@ -1,8 +1,10 @@
 'use client';
 
-import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
+import { useState, useEffect, useMemo } from 'react';
+import { useUser } from '@/firebase/auth/use-user';
+import { getFirebaseServices } from '@/firebase/config';
 import { useDoc } from '@/firebase/firestore/use-doc';
-import { doc } from 'firebase/firestore';
+import { doc, type Firestore } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
@@ -10,7 +12,6 @@ import Link from 'next/link';
 import { Flame, Target, BookOpen, BarChart, Trophy, CalendarCheck2, Loader2 } from 'lucide-react';
 import { isToday } from 'date-fns';
 import { AnalyticsData } from '@/lib/types';
-
 
 const StatCard = ({ title, value, icon: Icon, unit = '' }: { title: string; value: string | number; icon: React.ElementType, unit?: string }) => (
     <Card className="shadow-soft">
@@ -37,9 +38,14 @@ const DashboardSkeleton = () => (
 
 export default function DashboardPage() {
     const { user, isUserLoading } = useUser();
-    const firestore = useFirestore();
+    const [firestore, setFirestore] = useState<Firestore | null>(null);
 
-    const analyticsRef = useMemoFirebase(() => {
+    useEffect(() => {
+        const services = getFirebaseServices();
+        setFirestore(services.firestore);
+    }, []);
+
+    const analyticsRef = useMemo(() => {
         if (!user || !firestore) return null;
         return doc(firestore, 'analytics', user.uid);
     }, [firestore, user]);
@@ -54,7 +60,9 @@ export default function DashboardPage() {
         );
     }
     
-    if (isLoading) {
+    const isDataLoading = isLoading || !firestore;
+
+    if (isDataLoading && user) {
        return <div className="container mx-auto py-16 px-4"><DashboardSkeleton /></div>;
     }
     
@@ -79,33 +87,40 @@ export default function DashboardPage() {
                 </p>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                 <Card className="shadow-soft flex flex-col items-center justify-center text-center">
-                    <CardHeader>
-                        <CardTitle className="text-sm font-medium text-muted-foreground">Today&apos;s Activity</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                       {activityToday ? (
-                           <>
-                            <CalendarCheck2 className="h-16 w-16 text-green-500 mx-auto" strokeWidth={1.5} />
-                            <p className="text-xl font-bold mt-2 text-green-600">Goal Met!</p>
-                            <p className="text-sm text-muted-foreground">You studied today. Keep it up!</p>
-                           </>
-                       ) : (
-                           <>
-                            <CalendarCheck2 className="h-16 w-16 text-muted-foreground/50 mx-auto" strokeWidth={1.5} />
-                            <p className="text-xl font-bold mt-2">Study Today</p>
-                             <p className="text-sm text-muted-foreground">Complete a lesson to keep your streak.</p>
-                           </>
-                       )}
-                    </CardContent>
-                </Card>
-                <StatCard title="Current Streak" value={analytics?.currentStreak || 0} icon={Flame} unit=" days" />
-                <StatCard title="Longest Streak" value={analytics?.longestStreak || 0} icon={Trophy} unit=" days" />
-                <StatCard title="MCQ Accuracy" value={accuracy} icon={Target} unit="%" />
-                <StatCard title="MCQs Answered" value={analytics?.mcqsAttempted || 0} icon={BarChart} />
-                <StatCard title="Flashcards Studied" value={analytics?.flashcardsStudied || 0} icon={BookOpen} />
-            </div>
+            {user ? (
+                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                     <Card className="shadow-soft flex flex-col items-center justify-center text-center">
+                        <CardHeader>
+                            <CardTitle className="text-sm font-medium text-muted-foreground">Today&apos;s Activity</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                           {activityToday ? (
+                               <>
+                                <CalendarCheck2 className="h-16 w-16 text-green-500 mx-auto" strokeWidth={1.5} />
+                                <p className="text-xl font-bold mt-2 text-green-600">Goal Met!</p>
+                                <p className="text-sm text-muted-foreground">You studied today. Keep it up!</p>
+                               </>
+                           ) : (
+                               <>
+                                <CalendarCheck2 className="h-16 w-16 text-muted-foreground/50 mx-auto" strokeWidth={1.5} />
+                                <p className="text-xl font-bold mt-2">Study Today</p>
+                                 <p className="text-sm text-muted-foreground">Complete a lesson to keep your streak.</p>
+                               </>
+                           )}
+                        </CardContent>
+                    </Card>
+                    <StatCard title="Current Streak" value={analytics?.currentStreak || 0} icon={Flame} unit=" days" />
+                    <StatCard title="Longest Streak" value={analytics?.longestStreak || 0} icon={Trophy} unit=" days" />
+                    <StatCard title="MCQ Accuracy" value={accuracy} icon={Target} unit="%" />
+                    <StatCard title="MCQs Answered" value={analytics?.mcqsAttempted || 0} icon={BarChart} />
+                    <StatCard title="Flashcards Studied" value={analytics?.flashcardsStudied || 0} icon={BookOpen} />
+                </div>
+            ) : (
+                 <div className="text-center py-16 border-2 border-dashed rounded-lg">
+                    <h3 className="text-xl font-bold text-primary">Log in to see your progress!</h3>
+                    <p className="text-muted-foreground mt-2">Your personal dashboard is waiting for you.</p>
+                </div>
+            )}
             
             <div className="mt-16 text-center">
                {!user ? (

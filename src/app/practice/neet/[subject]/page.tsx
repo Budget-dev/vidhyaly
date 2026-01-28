@@ -2,13 +2,15 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { collection, query, where, orderBy } from 'firebase/firestore';
-import { useFirebase, useMemoFirebase, useUser } from '@/firebase';
+import { collection, query, where, orderBy, type Firestore } from 'firebase/firestore';
+import { getFirebaseServices } from '@/firebase/config';
+import { useUser } from '@/firebase/auth/use-user';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Brain, ChevronRight } from 'lucide-react';
 import { Chapter } from '@/lib/types';
+import { useState, useEffect, useMemo } from 'react';
 
 const ChapterListSkeleton = () => (
   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
@@ -30,10 +32,15 @@ const ChapterListSkeleton = () => (
 export default function SubjectPracticePage() {
   const params = useParams();
   const subject = params.subject as string;
-  const { firestore } = useFirebase();
+  const [firestore, setFirestore] = useState<Firestore | null>(null);
   const { isUserLoading } = useUser();
 
-  const chaptersQuery = useMemoFirebase(() => {
+  useEffect(() => {
+    const services = getFirebaseServices();
+    setFirestore(services.firestore);
+  }, []);
+
+  const chaptersQuery = useMemo(() => {
     if (isUserLoading || !firestore || !subject) return null;
     return query(
       collection(firestore, 'chapters'),

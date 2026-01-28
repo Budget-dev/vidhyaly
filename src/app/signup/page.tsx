@@ -1,13 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { useAuth, useFirestore } from '@/firebase';
+import { doc, setDoc, serverTimestamp, type Firestore } from 'firebase/firestore';
+import { useUser } from '@/firebase/auth/use-user';
+import { getFirebaseServices } from '@/firebase/config';
 import { SignUpSchema, type SignUpInput } from '@/lib/schemas';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -21,10 +22,15 @@ import { Loader2 } from 'lucide-react';
 
 export default function SignUpPage() {
   const [isLoading, setIsLoading] = useState(false);
-  const auth = useAuth();
-  const firestore = useFirestore();
+  const { auth } = useUser();
+  const [firestore, setFirestore] = useState<Firestore | null>(null);
   const router = useRouter();
   const { toast } = useToast();
+
+  useEffect(() => {
+    const services = getFirebaseServices();
+    setFirestore(services.firestore);
+  }, []);
 
   const form = useForm<SignUpInput>({
     resolver: zodResolver(SignUpSchema),

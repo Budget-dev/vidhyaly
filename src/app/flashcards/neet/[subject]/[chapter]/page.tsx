@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams } from 'next/navigation';
-import { collection, query, where, orderBy, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp } from 'firebase/firestore';
-import { useFirebase, useMemoFirebase, useUser } from '@/firebase';
+import { collection, query, where, orderBy, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp, type Firestore } from 'firebase/firestore';
+import { getFirebaseServices } from '@/firebase/config';
+import { useUser } from '@/firebase/auth/use-user';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { NEETFlashcard, AnalyticsData } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -30,8 +31,13 @@ export default function FlashcardPlayerPage() {
   const subject = params.subject as string;
   const chapter = decodeURIComponent(params.chapter as string);
 
-  const { firestore } = useFirebase();
+  const [firestore, setFirestore] = useState<Firestore | null>(null);
   const { user } = useUser();
+
+  useEffect(() => {
+    const services = getFirebaseServices();
+    setFirestore(services.firestore);
+  }, []);
 
   const [api, setApi] = useState<CarouselApi>()
   const [current, setCurrent] = useState(0)
@@ -41,7 +47,7 @@ export default function FlashcardPlayerPage() {
   const [isFlipped, setIsFlipped] = useState(false);
   const [studiedInSession, setStudiedInSession] = useState(new Set<number>());
 
-  const flashcardsQuery = useMemoFirebase(() => {
+  const flashcardsQuery = useMemo(() => {
     if (!firestore || !subject || !chapter) return null;
     return query(
       collection(firestore, 'flashcards'),

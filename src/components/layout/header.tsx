@@ -25,7 +25,7 @@ import {
   Loader2,
   Bot
 } from 'lucide-react';
-import { useUser } from "@/firebase";
+import { useUser } from "@/firebase/auth/use-user";
 import { UserMenu } from "@/components/auth/user-menu";
 import { ThemeToggle } from "../theme-toggle";
 

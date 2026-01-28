@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { useAuth } from '@/firebase';
+import { useUser } from '@/firebase/auth/use-user';
 import { LogInSchema, type LogInInput } from '@/lib/schemas';
 
 import { Button } from '@/components/ui/button';
@@ -29,7 +29,7 @@ import {
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [showUserNotFoundDialog, setShowUserNotFoundDialog] = useState(false);
-  const auth = useAuth();
+  const { auth } = useUser();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -42,6 +42,10 @@ export default function LoginPage() {
   });
 
   const onSubmit = async (data: LogInInput) => {
+    if (!auth) {
+        toast({ variant: 'destructive', title: 'Login Failed', description: 'Authentication service is not ready.' });
+        return;
+    }
     setIsLoading(true);
     try {
       await signInWithEmailAndPassword(auth, data.email, data.password);

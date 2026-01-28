@@ -2,7 +2,7 @@
 
 import { signOut } from 'firebase/auth';
 import type { User } from 'firebase/auth';
-import { useAuth } from '@/firebase';
+import { useUser } from '@/firebase/auth/use-user';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,11 +21,12 @@ interface UserMenuProps {
 }
 
 export function UserMenu({ user }: UserMenuProps) {
-  const auth = useAuth();
+  const { auth } = useUser();
   const { toast } = useToast();
   const router = useRouter();
 
   const handleLogout = async () => {
+    if (!auth) return;
     try {
       await signOut(auth);
       toast({

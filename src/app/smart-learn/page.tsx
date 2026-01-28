@@ -11,7 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { UploadCloud, Loader2, Wand2, FileQuestion, MessageSquare, Workflow } from 'lucide-react';
 import Image from 'next/image';
 import mermaid from 'mermaid';
-import { useUser } from '@/firebase';
+import { useUser } from '@/firebase/auth/use-user';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
