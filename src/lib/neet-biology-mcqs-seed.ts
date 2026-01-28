@@ -87,6 +87,17 @@ export const neetBiologyMCQs: Omit<NEETMCQ, 'id'>[] = [
     difficulty: 'Easy',
     isFree: true,
   },
+  {
+    exam: 'NEET',
+    subject: 'Biology',
+    chapter: 'Biomolecules',
+    question: 'Which of the following is a polysaccharide?',
+    options: ['Glucose', 'Sucrose', 'Starch', 'Fructose'],
+    correctIndex: 2,
+    explanation: 'Starch is a polysaccharide made up of many glucose units. Glucose and Fructose are monosaccharides, and Sucrose is a disaccharide.',
+    difficulty: 'Easy',
+    isFree: true,
+  },
 
   // Chapter: Human Physiology
   {
@@ -388,6 +399,17 @@ export const neetBiologyMCQs: Omit<NEETMCQ, 'id'>[] = [
     difficulty: 'Easy',
     isFree: true,
   },
+  {
+    exam: 'NEET',
+    subject: 'Biology',
+    chapter: 'Ecology and Environment',
+    question: 'What constitutes a food chain?',
+    options: ['Producers, consumers, decomposers', 'Plants, animals, fungi', 'Sun, water, air', 'Herbivores, carnivores, omnivores'],
+    correctIndex: 0,
+    explanation: 'A food chain shows how energy is transferred from one living organism to another. It typically starts with a producer, followed by consumers, and ends with decomposers.',
+    difficulty: 'Easy',
+    isFree: true,
+  },
 
   // Chapter: Plant Physiology
   {
@@ -570,6 +592,17 @@ export const neetBiologyMCQs: Omit<NEETMCQ, 'id'>[] = [
     correctIndex: 1,
     explanation: 'The Golgi apparatus (or Golgi complex) modifies, sorts, and packages proteins and lipids for secretion or delivery to other organelles.',
     difficulty: 'Medium',
+    isFree: true,
+  },
+  {
+    exam: 'NEET',
+    subject: 'Biology',
+    chapter: 'Structural Organisation in Plants & Animals',
+    question: 'Which of the following is a connective tissue?',
+    options: ['Skin', 'Blood', 'Muscle', 'Nerve'],
+    correctIndex: 1,
+    explanation: 'Blood is considered a specialized connective tissue because it has a matrix (plasma) and originates from mesenchyme.',
+    difficulty: 'Easy',
     isFree: true,
   },
 ];
