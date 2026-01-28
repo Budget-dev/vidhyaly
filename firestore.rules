@@ -2,53 +2,51 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // User Profile Rules
+    // User Profile Rules:
+    // A user can create their own profile.
+    // A user can only get, update, or delete their own profile.
+    // No one can list all users for privacy reasons.
     match /users/{userId} {
-      // Anyone can create their own user document upon signing up.
       allow create: if request.auth != null && request.auth.uid == userId
                     && request.resource.data.id == userId
                     && request.resource.data.username is string
                     && request.resource.data.email is string
                     && request.resource.data.age is number;
-      
-      // Only the owner can read, update, or delete their own profile.
       allow get, update, delete: if request.auth != null && request.auth.uid == userId;
-      
-      // Nobody can list all users for privacy reasons.
       allow list: if false;
     }
     
-    // User Analytics Rules
+    // User Analytics Rules:
+    // A user can only read or write to their own analytics document.
     match /analytics/{userId} {
-        // A user can only read their own analytics document.
-        allow read: if request.auth != null && request.auth.uid == userId;
-
-        // A user can only write to their own analytics document.
-        allow write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
     // --- PUBLIC CONTENT RULES ---
-    // These rules are now split to explicitly handle collection-level 'list'
-    // and document-level 'get', which is the correct and definitive fix.
-
+    // The following collections are public. Anyone can read them,
+    // but only authenticated users can write to them (for seeding purposes).
+    
+    // Chapters: Allow anyone to list the collection or get a single document.
     match /chapters {
-      allow list: if request.auth == null || request.auth != null;
+      allow list: if true;
     }
     match /chapters/{chapterId} {
       allow get: if true;
       allow write: if request.auth != null;
     }
 
+    // Flashcards: Allow anyone to list the collection or get a single document.
     match /flashcards {
-      allow list: if request.auth == null || request.auth != null;
+      allow list: if true;
     }
     match /flashcards/{flashcardId} {
       allow get: if true;
       allow write: if request.auth != null;
     }
 
+    // MCQs: Allow anyone to list the collection or get a single document.
     match /mcqs {
-      allow list: if request.auth == null || request.auth != null;
+      allow list: if true;
     }
     match /mcqs/{mcqId} {
       allow get: if true;
