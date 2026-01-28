@@ -81,18 +81,34 @@ export default function SeedPage() {
         const dataCollection = collection(firestore, collectionName);
         const deleteQuery = query(dataCollection, where("subject", "==", subject));
         const toDeleteSnapshot = await getDocs(deleteQuery);
-        if (!toDeleteSnapshot.empty) {
-            const deleteBatch = writeBatch(firestore);
-            toDeleteSnapshot.forEach(doc => deleteBatch.delete(doc.ref));
-            await deleteBatch.commit();
-        }
+        
+        let batch = writeBatch(firestore);
+        let count = 0;
 
-        const seedBatch = writeBatch(firestore);
+        if (!toDeleteSnapshot.empty) {
+            toDeleteSnapshot.forEach(doc => {
+                batch.delete(doc.ref);
+                count++;
+                if (count >= 499) { // Firestore batch limit
+                    batch.commit();
+                    batch = writeBatch(firestore);
+                    count = 0;
+                }
+            });
+        }
+        
         seedArray.forEach((item) => {
             const docRef = doc(dataCollection);
-            seedBatch.set(docRef, item);
+            batch.set(docRef, item);
+            count++;
+            if (count >= 499) {
+                batch.commit();
+                batch = writeBatch(firestore);
+                count = 0;
+            }
         });
-        await seedBatch.commit();
+
+        await batch.commit(); // Commit any remaining operations
         updateTaskStatus(taskName, 'seeded', `Seeded ${seedArray.length} items.`);
     } catch (error) {
         console.error(`Error seeding ${taskName}:`, error);
@@ -109,6 +125,7 @@ export default function SeedPage() {
         const metadataCollection = collection(firestore, 'chapterMetadata');
         const deleteQuery = query(metadataCollection, where("exam", "==", "NEET"));
         const toDeleteSnapshot = await getDocs(deleteQuery);
+        
         if (!toDeleteSnapshot.empty) {
             const deleteBatch = writeBatch(firestore);
             toDeleteSnapshot.forEach(doc => deleteBatch.delete(doc.ref));
@@ -153,10 +170,10 @@ export default function SeedPage() {
   }, [firestore, updateTaskStatus]);
 
   const handleSeedAllData = useCallback(async () => {
-    if (!firestore || isSeeding) return;
-    toast({ title: "Database Seeding", description: "Starting full data refresh...", icon: <Database className="h-5 w-5" /> });
+    if (!firestore) return;
     setIsSeeding(true);
-    setTasks(initialTasks.map(t => ({...t, status: 'seeding'})));
+    toast({ title: "Database Seeding", description: "Starting full data refresh...", icon: <Database className="h-5 w-5" /> });
+    setTasks(initialTasks.map(t => ({...t, status: 'idle'}))); // Reset status
     
     await Promise.all([
         doSeedData("flashcards", neetBiologyFlashcards, "Biology", "Biology Flashcards"),
@@ -167,25 +184,26 @@ export default function SeedPage() {
         doSeedData("mcqs", neetPhysicsMCQs, "Physics", "Physics MCQs")
     ]);
     
+    // This MUST run after all other data has been seeded
     await doSeedChapterMetadata();
     
     toast({ title: "Database Seeding Complete", description: "All data has been refreshed." });
     setIsSeeding(false);
-  }, [firestore, isSeeding, doSeedData, doSeedChapterMetadata, toast]);
+  }, [firestore, doSeedData, doSeedChapterMetadata, toast]);
 
   const handleIndividualSeed = useCallback(async (collectionName: 'flashcards' | 'mcqs', seedArray: any[], subject: string, taskName: SeedTaskName) => {
-    if (isSeeding) return;
     setIsSeeding(true);
     await doSeedData(collectionName, seedArray, subject, taskName);
+    // Regenerate metadata after any individual seed operation
+    await doSeedChapterMetadata();
     setIsSeeding(false);
-  }, [isSeeding, doSeedData]);
+  }, [doSeedData, doSeedChapterMetadata]);
 
   const handleMetadataSeed = useCallback(async () => {
-    if (isSeeding) return;
     setIsSeeding(true);
     await doSeedChapterMetadata();
     setIsSeeding(false);
-  }, [isSeeding, doSeedChapterMetadata]);
+  }, [doSeedChapterMetadata]);
 
   return (
     <div className="container mx-auto flex min-h-[calc(100vh-200px)] items-start justify-center py-16 px-4">
@@ -194,7 +212,7 @@ export default function SeedPage() {
             <CardHeader>
                 <CardTitle>Database Seeding Controls</CardTitle>
                 <CardDescription>
-                Manually trigger seeding for public NEET study materials. You can seed all data at once or choose specific datasets to refresh.
+                Manually trigger seeding for public NEET study materials. Seeding data will delete existing flashcards/MCQs for a subject and replace them with the new set.
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -202,7 +220,7 @@ export default function SeedPage() {
                     <Card className="flex flex-col">
                         <CardHeader>
                             <CardTitle>Full Database Seed</CardTitle>
-                            <CardDescription>This is the fastest way to do a complete refresh. Clears and seeds all flashcards, MCQs, and metadata in parallel.</CardDescription>
+                            <CardDescription>This is the fastest way to do a complete refresh. Clears and seeds all flashcards, MCQs, and metadata.</CardDescription>
                         </CardHeader>
                         <CardFooter className="mt-auto">
                             <Button size="lg" className="w-full" onClick={handleSeedAllData} disabled={isSeeding}>
@@ -214,7 +232,7 @@ export default function SeedPage() {
                      <Card>
                         <CardHeader>
                             <CardTitle>Selective Seeding</CardTitle>
-                            <CardDescription>Run individual seeding tasks. Useful for updating specific subjects without touching others.</CardDescription>
+                            <CardDescription>Run individual seeding tasks. Useful for updating specific subjects. Regenerates chapter metadata afterwards.</CardDescription>
                         </CardHeader>
                         <CardContent className="grid grid-cols-2 gap-4">
                            <Button variant="outline" onClick={() => handleIndividualSeed('flashcards', neetBiologyFlashcards, 'Biology', 'Biology Flashcards')} disabled={isSeeding}>Biology Flashcards</Button>
@@ -225,7 +243,7 @@ export default function SeedPage() {
                            <Button variant="outline" onClick={() => handleIndividualSeed('mcqs', neetPhysicsMCQs, 'Physics', 'Physics MCQs')} disabled={isSeeding}>Physics MCQs</Button>
                            <Button variant="secondary" className="col-span-2" onClick={handleMetadataSeed} disabled={isSeeding}>
                                 <Rocket className="mr-2 h-4 w-4" />
-                                Regenerate Chapter Metadata
+                                Regenerate Chapter Metadata Only
                             </Button>
                         </CardContent>
                     </Card>

@@ -56,4 +56,48 @@ export const neetChemistryMCQs: Omit<NEETMCQ, 'id'>[] = [
     difficulty: "Easy",
     isFree: true
   },
+  {
+    exam: "NEET",
+    subject: "Chemistry",
+    chapter: "Chemical Bonding",
+    question: "Which of the following molecules has a linear shape?",
+    options: ["H2O", "CO2", "SO2", "CH4"],
+    correctIndex: 1,
+    explanation: "CO2 has a linear structure because the central carbon atom forms two double bonds with two oxygen atoms, with a bond angle of 180°.",
+    difficulty: "Easy",
+    isFree: true
+  },
+  {
+    exam: "NEET",
+    subject: "Chemistry",
+    chapter: "Chemical Bonding",
+    question: "The bond angle in a water (H2O) molecule is approximately:",
+    options: ["180°", "120°", "109.5°", "104.5°"],
+    correctIndex: 3,
+    explanation: "Due to the two lone pairs on the oxygen atom, the bond angle in water is compressed from the ideal tetrahedral angle of 109.5° to about 104.5°.",
+    difficulty: "Medium",
+    isFree: true
+  },
+  {
+    exam: "NEET",
+    subject: "Chemistry",
+    chapter: "Organic Chemistry",
+    question: "The IUPAC name of CH3-CH(OH)-CH3 is:",
+    options: ["Propan-1-ol", "Propan-2-ol", "2-Propanol", "Both 2 and 3"],
+    correctIndex: 1,
+    explanation: "The principal functional group (OH) is on the second carbon of the three-carbon chain, hence the name is Propan-2-ol.",
+    difficulty: "Easy",
+    isFree: true
+  },
+  {
+    exam: "NEET",
+    subject: "Chemistry",
+    chapter: "Thermodynamics",
+    question: "For a spontaneous process, the change in Gibbs free energy (ΔG) is:",
+    options: ["Positive", "Negative", "Zero", "Can be positive or negative"],
+    correctIndex: 1,
+    explanation: "A process is spontaneous if the change in Gibbs free energy (ΔG) is negative. ΔG = ΔH - TΔS.",
+    difficulty: "Easy",
+    isFree: true
+  }
 ];
