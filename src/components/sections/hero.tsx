@@ -87,8 +87,10 @@ export function Hero() {
                     <div className="absolute top-0 left-0 w-full h-full p-4 border rounded-lg bg-secondary/50 transform rotate-3">
                         <p className="font-accent text-primary">Ohm’s Law</p>
                     </div>
-                    <div className="absolute top-0 left-0 w-full h-full p-4 border rounded-lg bg-secondary/80">
-                        <p className="font-accent text-primary font-bold">pH Scale</p>
+                    <div className="absolute top-0 left-0 w-full h-full p-4 border rounded-lg bg-secondary/80 flex flex-col items-center justify-center text-center">
+                        <FlaskConical className="w-10 h-10 text-accent opacity-80" />
+                        <p className="font-accent text-primary font-bold mt-2">pH Scale</p>
+                        <p className="text-xs text-muted-foreground">Acids & Bases</p>
                     </div>
                  </div>
                  <p className="font-accent font-bold text-lg mt-2 absolute -bottom-8 left-4 text-primary">Flashcards</p>
