@@ -3,7 +3,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import { collection, query, where, orderBy, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp } from 'firebase/firestore';
-import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
+import { useFirebase, useMemoFirebase, useUser } from '@/firebase';
+import { useCollection } from '@/firebase/firestore/use-collection';
 import { NEETFlashcard, AnalyticsData } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';

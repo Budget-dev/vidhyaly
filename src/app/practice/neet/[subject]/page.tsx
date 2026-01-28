@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { collection, query, where, orderBy } from 'firebase/firestore';
-import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
+import { useFirebase, useMemoFirebase, useUser } from '@/firebase';
+import { useCollection } from '@/firebase/firestore/use-collection';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Brain, ChevronRight } from 'lucide-react';
