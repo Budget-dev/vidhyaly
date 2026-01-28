@@ -138,12 +138,17 @@ export default function SeedPage() {
 
     const seedAllData = async () => {
         toast({ title: "Database Seeding", description: "Starting full data refresh. This may take a moment.", icon: <Database className="h-5 w-5" /> });
-        await seedData("flashcards", neetBiologyFlashcards, "Biology", "Biology Flashcards");
-        await seedData("flashcards", neetChemistryFlashcards, "Chemistry", "Chemistry Flashcards");
-        await seedData("flashcards", neetPhysicsFlashcards, "Physics", "Physics Flashcards");
-        await seedData("mcqs", neetBiologyMCQs, "Biology", "Biology MCQs");
-        await seedData("mcqs", neetChemistryMCQs, "Chemistry", "Chemistry MCQs");
-        await seedData("mcqs", neetPhysicsMCQs, "Physics", "Physics MCQs");
+        
+        const seedingPromises = [
+            seedData("flashcards", neetBiologyFlashcards, "Biology", "Biology Flashcards"),
+            seedData("flashcards", neetChemistryFlashcards, "Chemistry", "Chemistry Flashcards"),
+            seedData("flashcards", neetPhysicsFlashcards, "Physics", "Physics Flashcards"),
+            seedData("mcqs", neetBiologyMCQs, "Biology", "Biology MCQs"),
+            seedData("mcqs", neetChemistryMCQs, "Chemistry", "Chemistry MCQs"),
+            seedData("mcqs", neetPhysicsMCQs, "Physics", "Physics MCQs")
+        ];
+
+        await Promise.all(seedingPromises);
         
         await seedChapterMetadata();
         
