@@ -85,35 +85,43 @@ export default function TutorAssistantPage() {
   // Text-to-speech logic
   const speakResponse = useCallback((text: string) => {
     if (!text) return;
-    window.speechSynthesis.cancel(); // Stop any previous speech
+    if (window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+    }
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.onstart = () => setIsSpeaking(true);
     utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
+    utterance.onerror = (e) => {
+      setIsSpeaking(false);
+      console.error("Speech synthesis error", e);
+      toast({ variant: "destructive", title: "Voice Error", description: "Could not play the audio response." });
+    };
 
     window.speechSynthesis.speak(utterance);
-  }, []);
+  }, [toast]);
   
   const handleTutorRequest = useCallback(async (question: string) => {
-      if (isProcessing) return;
-      
       setLastQuestion(question);
       setLastAnswer('');
       setIsProcessing(true);
-      window.speechSynthesis.cancel();
+      
+      if (window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+      }
       setIsSpeaking(false);
 
       try {
-          const result = await askAITutor({ question });
+          const result = await askAITutor({ question, history: [] }); // Pass empty history for context
           setLastAnswer(result.answer);
           speakResponse(result.answer);
       } catch(e) {
           toast({ variant: "destructive", title: "AI Error", description: "Failed to get a response from the tutor." });
+          setLastAnswer("Sorry, I couldn't process that. Please try again.");
       } finally {
           setIsProcessing(false);
       }
-  }, [isProcessing, speakResponse, toast]);
+  }, [speakResponse, toast]);
 
   // Speech-to-text logic
   const startListening = useCallback(() => {
@@ -127,32 +135,44 @@ export default function TutorAssistantPage() {
       });
       return;
     }
-    
-    recognitionRef.current = new SpeechRecognition();
-    recognitionRef.current.continuous = false;
-    recognitionRef.current.interimResults = false;
-    recognitionRef.current.lang = 'en-US';
 
-    recognitionRef.current.onstart = () => setIsListening(true);
-    recognitionRef.current.onend = () => setIsListening(false);
+    if (isListening || isProcessing) return;
     
-    recognitionRef.current.onerror = (event: any) => {
-      if (event.error !== 'no-speech' && event.error !== 'aborted') {
+    try {
+        const recognition = new SpeechRecognition();
+        recognitionRef.current = recognition;
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.lang = 'en-US';
+
+        recognition.onstart = () => setIsListening(true);
+        recognition.onend = () => setIsListening(false);
+        
+        recognition.onerror = (event: any) => {
+          if (event.error !== 'no-speech' && event.error !== 'aborted') {
+            toast({
+              variant: 'destructive',
+              title: 'Voice Error',
+              description: `An error occurred: ${event.error}. Please ensure microphone permissions are allowed.`,
+            });
+          }
+           setIsListening(false);
+        };
+        
+        recognition.onresult = (event: any) => {
+          const transcript = event.results[0][0].transcript;
+          handleTutorRequest(transcript);
+        };
+        
+        recognition.start();
+    } catch (e: any) {
         toast({
-          variant: 'destructive',
-          title: 'Voice Error',
-          description: `An error occurred: ${event.error}`,
+            variant: "destructive",
+            title: "Could not start listening",
+            description: e.message || "Please ensure your browser has microphone permissions."
         });
-      }
-    };
-    
-    recognitionRef.current.onresult = (event: any) => {
-      const transcript = event.results[0][0].transcript;
-      handleTutorRequest(transcript);
-    };
-    
-    recognitionRef.current.start();
-  }, [toast, handleTutorRequest]);
+    }
+  }, [toast, handleTutorRequest, isListening, isProcessing]);
 
   // End call logic
   const handleEndCall = () => {
@@ -185,10 +205,20 @@ export default function TutorAssistantPage() {
 
   return (
     <div className="relative flex flex-col items-center justify-center min-h-screen bg-background text-foreground p-4 overflow-hidden">
-        <div className="absolute top-8 left-4 right-4 max-w-2xl mx-auto text-center">
+        <div className="absolute top-8 left-4 right-4 max-w-2xl mx-auto text-center min-h-[4.5rem]">
             {lastAnswer && <p className="text-lg mt-2">{lastAnswer}</p>}
-            {!isProcessing && !lastAnswer && <p className="text-muted-foreground">Click the mic to start speaking.</p>}
-            {isProcessing && !lastAnswer && <p className="text-muted-foreground animate-pulse">Listening...</p>}
+
+            {!isProcessing && !isListening && !lastAnswer && (
+              <p className="text-muted-foreground">Click the mic to start speaking.</p>
+            )}
+
+            {isListening && (
+              <p className="text-muted-foreground animate-pulse">Listening...</p>
+            )}
+
+            {isProcessing && !isListening && (
+                <p className="text-muted-foreground animate-pulse">Thinking...</p>
+            )}
         </div>
 
       <div className="flex flex-col items-center justify-center flex-grow">
