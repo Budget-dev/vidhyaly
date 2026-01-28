@@ -7,8 +7,18 @@
 // inside client components (`'use client'`) to ensure they are not accidentally
 // executed on the server.
 
-export * from './provider';
-export * from './client-provider';
+// Explicitly re-exporting non-query hooks and providers
+export {
+  FirebaseProvider,
+  useFirebase,
+  useAuth,
+  useFirestore,
+  useFirebaseApp,
+  useMemoFirebase,
+  useUser,
+} from './provider';
+
+export { FirebaseClientProvider } from './client-provider';
 export * from './non-blocking-updates';
 export * from './non-blocking-login';
 export * from './errors';
