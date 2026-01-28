@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { collection, query, where, orderBy, type Firestore } from 'firebase/firestore';
+import { collection, query, where, type Firestore } from 'firebase/firestore';
 import { getFirebaseServices } from '@/firebase/config';
 import { useUser } from '@/firebase/auth/use-user';
 import { useCollection } from '@/firebase/firestore/use-collection';
@@ -42,15 +42,20 @@ export default function SubjectPracticePage() {
 
   const chaptersQuery = useMemo(() => {
     if (isUserLoading || !firestore || !subject) return null;
+    // Removed orderBy to avoid needing a composite index. Sorting is now done on the client.
     return query(
       collection(firestore, 'chapters'),
       where('exam', '==', 'NEET'),
-      where('subject', '==', subject),
-      orderBy('chapterName', 'asc')
+      where('subject', '==', subject)
     );
   }, [firestore, subject, isUserLoading]);
 
   const { data: chapters, isLoading, error } = useCollection<Chapter>(chaptersQuery);
+
+  const sortedChapters = useMemo(() => {
+    if (!chapters) return [];
+    return [...chapters].sort((a, b) => a.chapterName.localeCompare(b.chapterName));
+  }, [chapters]);
 
   const decodedSubject = decodeURIComponent(subject);
   const isPageLoading = isLoading || isUserLoading;
@@ -68,9 +73,9 @@ export default function SubjectPracticePage() {
 
       {isPageLoading && <ChapterListSkeleton />}
 
-      {!isPageLoading && !error && chapters && chapters.length > 0 && (
+      {!isPageLoading && !error && sortedChapters.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
-          {chapters.map((chapter) => (
+          {sortedChapters.map((chapter) => (
             <Link
               href={`/practice/neet/${subject}/${encodeURIComponent(chapter.chapterName)}`}
               key={chapter.id}
@@ -93,7 +98,7 @@ export default function SubjectPracticePage() {
         </div>
       )}
       
-      {!isPageLoading && chapters && (chapters.length === 0 || error) && (
+      {!isPageLoading && (sortedChapters.length === 0 || error) && (
         <div className="text-center py-16">
             <h2 className="text-2xl font-semibold text-primary mb-2">No Chapters Found</h2>
             <p className="text-muted-foreground">
