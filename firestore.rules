@@ -30,23 +30,18 @@ service cloud.firestore {
     }
 
     // Public Collections for Study Materials
-    // These collections are readable by anyone.
-    // Writes are allowed for the initial automatic data seeding process.
-    // For a production app, these write rules should be locked down
-    // to be admin-only after the initial seed is complete.
+    // These collections are readable and writable by any authenticated user.
+    // This allows for client-side seeding and prevents access errors for logged-in users.
     match /chapters/{chapterId} {
-      allow get, list: if true;
-      allow write: if true; // Allows one-time automatic seeding
+      allow read, write: if request.auth != null;
     }
 
     match /flashcards/{flashcardId} {
-      allow get, list: if true;
-      allow write: if true; // Allows one-time automatic seeding
+      allow read, write: if request.auth != null;
     }
 
     match /mcqs/{mcqId} {
-      allow get, list: if true;
-      allow write: if true; // Allows one-time automatic seeding
+      allow read, write: if request.auth != null;
     }
   }
 }
