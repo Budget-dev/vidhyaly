@@ -65,6 +65,30 @@
       "description": "Portrait of a person.",
       "imageUrl": "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxwZXJzb24lMjBwb3J0cmFpdHxlbnwwfHx8fDE3Njk0MTMyMzR8MA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "person portrait"
+    },
+    {
+      "id": "ranker-1",
+      "description": "Portrait of a young male student.",
+      "imageUrl": "https://images.unsplash.com/photo-1629087570834-f8e52a83b15c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxtYWxlJTIwc3R1ZGVudCUyMHBvcnRyYWl0fGVufDB8fHx8MTc2OTc3OTM3MXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "male student portrait"
+    },
+    {
+      "id": "ranker-2",
+      "description": "Portrait of a young man smiling.",
+      "imageUrl": "https://images.unsplash.com/photo-1559893088-c70de16335d2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHx5b3VuZyUyMG1hbiUyMHBvcnRyYWl0fGVufDB8fHx8MTc2OTc3OTM5OHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "young man portrait"
+    },
+    {
+      "id": "ranker-3",
+      "description": "Portrait of a smiling student with glasses.",
+      "imageUrl": "https://images.unsplash.com/photo-1618641986557-1ecd230959aa?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxzbWlsaW5nJTIwc3R1ZGVudCUyMHBvcnRyYWl0fGVufDB8fHx8MTc2OTc3OTQyMXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "smiling student portrait"
+    },
+    {
+      "id": "ranker-4",
+      "description": "Portrait of a teenager looking at the camera.",
+      "imageUrl": "https://images.unsplash.com/photo-1603415526960-f7e0328c63b1?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHx0ZWVuYWdlciUyMHBvcnRyYWl0fGVufDB8fHx8MTc2OTc3OTQ1MXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "teenager portrait"
     }
   ]
 }
