@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Bot, Loader2, Send, User as UserIcon, Volume2, Mic, Square } from 'lucide-react';
+import { Bot, Loader2, Send, Mic, Square, Volume2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/firebase/auth/use-user';
 import Link from 'next/link';
@@ -15,6 +15,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { AnimatedVoiceButton } from '@/components/ui/animated-voice-button';
 import { LoadingAnimation } from '@/components/ui/loading-animation';
+import ChatMessage from '@/components/ai/chat-message';
 
 
 interface Message {
@@ -86,7 +87,30 @@ export default function AiTutorPage() {
     }
   }, []);
 
-  const handleSendMessage = async () => {
+  const speakResponse = useCallback((text: string) => {
+    if (!text || voices.length === 0) return;
+    stopSpeaking();
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voiceType = avatars[selectedAvatar].voice_pattern;
+    
+    let selectedVoice = voices.find(v => v.name.includes('Google') && v.name.toLowerCase().includes(voiceType));
+    if (!selectedVoice) selectedVoice = voices.find(v => v.name.toLowerCase().includes(voiceType));
+    if (!selectedVoice) selectedVoice = voices.find(v => voiceType === 'female' ? v.name.includes('Samantha') : v.name.includes('Daniel'));
+    if (!selectedVoice) selectedVoice = voices[0];
+    
+    utterance.voice = selectedVoice;
+    utterance.rate = 0.95;
+    utterance.pitch = voiceType === 'female' ? 1.1 : 1.0;
+    
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+
+    window.speechSynthesis.speak(utterance);
+  }, [voices, selectedAvatar, stopSpeaking]);
+
+  const handleSendMessage = useCallback(async () => {
     if (!input.trim()) return;
     
     stopSpeaking();
@@ -94,7 +118,6 @@ export default function AiTutorPage() {
         recognitionRef.current?.stop();
         setIsListening(false);
     }
-
 
     const userMessage: Message = { role: 'user', content: input };
     const currentHistory = messages.map(({ mindmap, ...rest}) => rest); // Exclude mindmap from history
@@ -121,30 +144,7 @@ export default function AiTutorPage() {
     } finally {
       setIsLoading(false);
     }
-  };
-  
-  const speakResponse = (text: string) => {
-    if (!text || voices.length === 0) return;
-    stopSpeaking();
-
-    const utterance = new SpeechSynthesisUtterance(text);
-    const voiceType = avatars[selectedAvatar].voice_pattern;
-    
-    let selectedVoice = voices.find(v => v.name.includes('Google') && v.name.toLowerCase().includes(voiceType));
-    if (!selectedVoice) selectedVoice = voices.find(v => v.name.toLowerCase().includes(voiceType));
-    if (!selectedVoice) selectedVoice = voices.find(v => voiceType === 'female' ? v.name.includes('Samantha') : v.name.includes('Daniel'));
-    if (!selectedVoice) selectedVoice = voices[0];
-    
-    utterance.voice = selectedVoice;
-    utterance.rate = 0.95;
-    utterance.pitch = voiceType === 'female' ? 1.1 : 1.0;
-    
-    utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
-
-    window.speechSynthesis.speak(utterance);
-  };
+  }, [input, isListening, messages, stopSpeaking, speakResponse]);
   
   const handleToggleListening = () => {
     if (isListening) {
@@ -241,43 +241,13 @@ export default function AiTutorPage() {
                     </div>
                   )}
                   {messages.map((message, index) => (
-                    <div key={index} className="space-y-4">
-                      <div className={cn("flex items-start gap-3", message.role === 'user' ? 'justify-end' : '')}>
-                        {message.role === 'model' && (
-                          <Avatar className="flex-shrink-0 w-8 h-8">
-                              <div className="w-full h-full flex items-center justify-center bg-primary rounded-full text-2xl">
-                                {avatars[selectedAvatar].icon}
-                              </div>
-                          </Avatar>
-                        )}
-                        <div className={cn("p-3 rounded-lg max-w-[85%] prose prose-sm", message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-secondary')}>
-                          <p className="whitespace-pre-wrap">{message.content}</p>
-                          {message.role === 'model' && (
-                              <Button variant="ghost" size="icon" className="mt-2 h-7 w-7" onClick={() => speakResponse(message.content)}>
-                                  <Volume2 className="h-4 w-4 text-muted-foreground" />
-                              </Button>
-                          )}
-                        </div>
-                        {message.role === 'user' && (
-                          <Avatar className="flex-shrink-0 w-8 h-8">
-                              <AvatarFallback>{getInitials(user?.displayName)}</AvatarFallback>
-                          </Avatar>
-                        )}
-                      </div>
-                      {message.mindmap && (
-                        <div className="flex items-start gap-3">
-                           <Avatar className="flex-shrink-0 w-8 h-8">
-                                <div className="w-full h-full flex items-center justify-center bg-primary rounded-full text-2xl">
-                                  {avatars[selectedAvatar].icon}
-                                </div>
-                            </Avatar>
-                           <div className="w-full max-w-[85%] p-4 bg-yellow-50 dark:bg-yellow-900/20 border-l-4 border-yellow-400 rounded-r-lg">
-                              <h4 className="font-bold text-yellow-700 dark:text-yellow-300 flex items-center gap-2">🗺️ Solution Mindmap</h4>
-                              <pre className="whitespace-pre-wrap font-mono text-sm text-muted-foreground mt-2 overflow-x-auto">{message.mindmap}</pre>
-                          </div>
-                        </div>
-                      )}
-                    </div>
+                    <ChatMessage
+                        key={index}
+                        message={message}
+                        avatarIcon={avatars[selectedAvatar].icon}
+                        userInitials={getInitials(user?.displayName)}
+                        onSpeak={speakResponse}
+                    />
                   ))}
                   {isLoading && (
                     <div className="flex items-start gap-3">
