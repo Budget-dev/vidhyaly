@@ -116,9 +116,6 @@ const prompt = ai.definePrompt({
     output: { schema: WhiteboardLessonOutputSchema },
     prompt: `Teach {{subject}} - {{chapter}} - {{topic}}`,
     system: systemPrompt,
-    config: {
-        model: 'googleai/gemini-2.5-flash',
-    }
 });
 
 
