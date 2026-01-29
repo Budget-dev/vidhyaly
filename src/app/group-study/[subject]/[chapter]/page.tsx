@@ -112,10 +112,11 @@ export default function ChapterChatPage() {
     return name.substring(0, 2).toUpperCase();
   };
 
-  const handleSendMessage = async () => {
+  const handleSendMessage = () => {
     if (!newMessage.trim() || !user || !firestore || isSending) return;
 
     setIsSending(true);
+    setNewMessage('');
     
     const messageData = {
         userId: user.uid,
@@ -125,8 +126,6 @@ export default function ChapterChatPage() {
         text: newMessage,
         timestamp: serverTimestamp(),
     };
-
-    setNewMessage('');
 
     addDoc(collection(firestore, 'group-messages'), messageData)
       .catch(err => {

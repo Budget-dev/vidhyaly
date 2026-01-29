@@ -91,18 +91,18 @@ export default function ProfilePage() {
     }, [userProfile, form]);
 
     const handleProfileUpdate = async (data: EditProfileInput) => {
-        if (!user || !firestore || !auth) return;
+        if (!user || !userProfileRef || !auth) return;
         setIsSubmitting(true);
         try {
-            // Update auth profile first
+            // Update auth profile first (this can be awaited)
             await updateProfile(user, { displayName: data.username });
             
             // Then, update Firestore in a non-blocking way
             const updateData = { username: data.username };
-            updateDoc(userProfileRef!, updateData)
+            updateDoc(userProfileRef, updateData)
                 .catch(error => {
                     errorEmitter.emit('permission-error', new FirestorePermissionError({
-                        path: userProfileRef!.path,
+                        path: userProfileRef.path,
                         operation: 'update',
                         requestResourceData: updateData,
                     }));

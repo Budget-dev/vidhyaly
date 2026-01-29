@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { WhiteboardLessonOutput, WhiteboardElement, UserProgress } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -9,7 +9,7 @@ import { Play, Pause, SkipBack, SkipForward, RefreshCw, Mic, Loader2 } from 'luc
 import { useUser } from '@/firebase/auth/use-user';
 import { useDoc } from '@/firebase/firestore/use-doc';
 import { getFirebaseServices } from '@/firebase/config';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, type Firestore } from 'firebase/firestore';
 import { textToSpeech } from '@/ai/actions/text-to-speech';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -47,7 +47,12 @@ const Whiteboard = ({ elements }: { elements: WhiteboardElement[] }) => (
 export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
     const { user } = useUser();
     const { toast } = useToast();
-    const { firestore } = getFirebaseServices();
+    const [firestore, setFirestore] = useState<Firestore | null>(null);
+
+    useEffect(() => {
+        const { firestore } = getFirebaseServices();
+        setFirestore(firestore);
+    }, []);
 
     const [currentStep, setCurrentStep] = useState(0);
     const [activeElements, setActiveElements] = useState<WhiteboardElement[]>([]);
@@ -57,8 +62,11 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
 
     const audioRef = useRef<HTMLAudioElement | null>(null);
 
-    // Progress loading
-    const progressRef = doc(firestore, 'progress', `${user?.uid}_${lesson.lessonId}`);
+    const progressRef = useMemo(() => {
+        if (!firestore || !user) return null;
+        return doc(firestore, 'progress', `${user.uid}_${lesson.lessonId}`);
+    }, [firestore, user, lesson.lessonId]);
+
     const { data: userProgress, isLoading: isProgressLoading } = useDoc<UserProgress>(progressRef);
 
     useEffect(() => {
@@ -80,13 +88,14 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
 
     // Save progress
     const saveProgress = useCallback(() => {
-        if (!user) return;
+        if (!user || !progressRef) return;
         const progressData = {
             lessonId: lesson.lessonId,
             currentStep: currentStep,
             completed: currentStep === lesson.steps.length - 1,
             lastUpdated: serverTimestamp(),
         };
+        // Non-blocking write
         setDoc(progressRef, progressData, { merge: true }).catch(serverError => {
             const permissionError = new FirestorePermissionError({
                 path: progressRef.path,
