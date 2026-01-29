@@ -12,12 +12,13 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
-import { CheckCircle, XCircle, ChevronRight, Repeat, Trophy } from 'lucide-react';
+import { CheckCircle, XCircle, ChevronRight, Repeat, Trophy, Share2 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { isToday, isYesterday } from 'date-fns';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { useToast } from '@/hooks/use-toast';
 
 const shuffleArray = <T,>(array: T[]): T[] => {
   const newArray = [...array];
@@ -33,6 +34,7 @@ export default function MCQPracticePage() {
   const router = useRouter();
   const subject = params.subject as string;
   const chapter = decodeURIComponent(params.chapter as string);
+  const { toast } = useToast();
 
   const [firestore, setFirestore] = useState<Firestore | null>(null);
   const { user } = useUser();
@@ -198,31 +200,56 @@ export default function MCQPracticePage() {
 
   if (showResults) {
     const accuracy = Math.round((score / shuffledMCQs.length) * 100);
+    const isPerfectScore = accuracy === 100 && shuffledMCQs.length >= 10;
+    
+    const handleShareAchievement = () => {
+        const shareText = `I got a perfect score on the ${chapter} quiz on QuizletPro! 🏆`;
+        if (navigator.share) {
+            navigator.share({
+                title: 'QuizletPro Achievement!',
+                text: shareText,
+                url: window.location.href,
+            }).catch(console.error);
+        } else {
+            navigator.clipboard.writeText(`${shareText} ${window.location.href}`);
+            toast({ title: 'Achievement Copied!', description: 'Share your perfect score with your friends!' });
+        }
+    };
+
     return (
       <div className="container mx-auto flex items-center justify-center min-h-[calc(100vh-150px)] py-8 px-4">
-        <Card className="w-full max-w-md text-center shadow-soft">
-          <CardHeader>
-            <div className="mx-auto bg-yellow-100 rounded-full p-3 w-fit">
-              <Trophy className="w-8 h-8 text-yellow-500" />
-            </div>
-            <CardTitle className="text-3xl font-bold mt-4">Quiz Complete!</CardTitle>
-            <CardDescription>You have finished the practice session for {chapter}.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="text-4xl sm:text-5xl font-bold">{accuracy}%</div>
-            <div className="text-lg text-muted-foreground">Accuracy</div>
-            <div className="text-xl font-semibold">You scored {score} out of {shuffledMCQs.length}</div>
-            <p className="text-sm text-muted-foreground pt-4">More chapter-wise practice coming soon.</p>
-          </CardContent>
-          <CardFooter className="flex-col sm:flex-row gap-4">
-            <Button variant="outline" onClick={handleRestart} className="w-full">
-              <Repeat className="mr-2 h-4 w-4" /> Try Again
-            </Button>
-            <Button onClick={() => router.push(`/practice/neet/${subject}`)} className="w-full">
-              Back to Chapters
-            </Button>
-          </CardFooter>
-        </Card>
+        <div className="w-full max-w-md flex flex-col items-center">
+            <Card className="w-full text-center shadow-soft">
+            <CardHeader>
+                <div className="mx-auto bg-yellow-100 rounded-full p-3 w-fit">
+                <Trophy className="w-8 h-8 text-yellow-500" />
+                </div>
+                <CardTitle className="text-3xl font-bold mt-4">Quiz Complete!</CardTitle>
+                <CardDescription>You have finished the practice session for {chapter}.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div className="text-4xl sm:text-5xl font-bold">{accuracy}%</div>
+                <div className="text-lg text-muted-foreground">Accuracy</div>
+                <div className="text-xl font-semibold">You scored {score} out of {shuffledMCQs.length}</div>
+                <p className="text-sm text-muted-foreground pt-4">More chapter-wise practice coming soon.</p>
+            </CardContent>
+            <CardFooter className="flex-col sm:flex-row gap-4">
+                <Button variant="outline" onClick={handleRestart} className="w-full">
+                <Repeat className="mr-2 h-4 w-4" /> Try Again
+                </Button>
+                <Button onClick={() => router.push(`/practice/neet/${subject}`)} className="w-full">
+                Back to Chapters
+                </Button>
+            </CardFooter>
+            </Card>
+            {isPerfectScore && (
+                <div className="mt-6 w-full">
+                    <Button onClick={handleShareAchievement} className="w-full bg-gradient-to-r from-yellow-400 to-orange-500 text-white font-bold shadow-lg transition-transform hover:scale-105">
+                        <Share2 className="mr-2 h-4 w-4" /> Share Your Achievement
+                    </Button>
+                </div>
+            )}
+        </div>
       </div>
     );
   }

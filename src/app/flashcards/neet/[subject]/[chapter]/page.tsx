@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { isToday, isYesterday } from 'date-fns';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { useToast } from '@/hooks/use-toast';
 
 // Fisher-Yates Shuffle algorithm
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -33,6 +34,7 @@ export default function FlashcardPlayerPage() {
 
   const [firestore, setFirestore] = useState<Firestore | null>(null);
   const { user } = useUser();
+  const { toast } = useToast();
 
   useEffect(() => {
     const services = getFirebaseServices();
@@ -150,6 +152,26 @@ export default function FlashcardPlayerPage() {
       setIsFlipped(!isFlipped);
   }
 
+  const handleShareCard = (card: NEETFlashcard) => {
+    const shareText = `Can you guess the answer to this flashcard from QuizletPro?\n\nSubject: ${subject}\nChapter: ${chapter}\n\nFront: "${card.front}"`;
+    const shareUrl = window.location.href;
+
+    if (navigator.share) {
+        navigator.share({
+            title: 'QuizletPro Flashcard Challenge!',
+            text: shareText,
+            url: shareUrl,
+        }).catch(console.error);
+    } else {
+        navigator.clipboard.writeText(`${shareText}\n\nCheck it out here: ${shareUrl}`);
+        toast({
+            title: 'Card Content Copied!',
+            description: 'Share this flashcard with your friends.'
+        });
+    }
+  };
+
+
   if (isLoading) {
     return (
       <div className="container mx-auto flex flex-col items-center justify-center min-h-screen py-8 px-4">
@@ -191,6 +213,7 @@ export default function FlashcardPlayerPage() {
                     subject={subject}
                     chapter={chapter}
                     isFlipped={api?.selectedScrollSnap() === index ? isFlipped : false}
+                    onShare={() => handleShareCard(card)}
                 />
                </div>
             </CarouselItem>

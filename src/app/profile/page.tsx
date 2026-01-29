@@ -116,12 +116,20 @@ export default function ProfilePage() {
         }
     };
     
+    const achievements = [
+        { level: 1, name: "Novice Learner", condition: (analytics?.mcqsAttempted || 0) >= 10 },
+        { level: 2, name: "Consistent Scholar", condition: (analytics?.currentStreak || 0) >= 7 },
+        { level: 3, name: "Flashcard Fanatic", condition: (analytics?.flashcardsStudied || 0) >= 100 },
+        { level: 4, name: "MCQ Master", condition: (analytics?.mcqsAttempted || 0) >= 50 && (analytics && analytics.mcqsAttempted > 0 ? Math.round((analytics.mcqsCorrect / analytics.mcqsAttempted) * 100) : 0) >= 90 },
+    ].filter(a => a.condition);
+
     const handleShare = () => {
         const url = window.location.href;
+        const text = `Check out my learning progress on QuizletPro! I've earned ${achievements.length} achievements and my current streak is ${analytics?.currentStreak || 0} days.`;
         if (navigator.share) {
             navigator.share({
                 title: `${userProfile?.username}'s QuizletPro Profile`,
-                text: `Check out my learning progress on QuizletPro!`,
+                text: text,
                 url: url,
             }).catch(console.error);
         } else {
@@ -160,13 +168,6 @@ export default function ProfilePage() {
         ? Math.round((analytics.mcqsCorrect / analytics.mcqsAttempted) * 100) 
         : 0;
         
-    const achievements = [
-        { level: 1, name: "Novice Learner", condition: (analytics?.mcqsAttempted || 0) >= 10 },
-        { level: 2, name: "Consistent Scholar", condition: (analytics?.currentStreak || 0) >= 7 },
-        { level: 3, name: "Flashcard Fanatic", condition: (analytics?.flashcardsStudied || 0) >= 100 },
-        { level: 4, name: "MCQ Master", condition: accuracy >= 90 && (analytics?.mcqsAttempted || 0) >= 50 },
-    ].filter(a => a.condition);
-
     return (
         <div className="bg-secondary/40">
             <div className="container mx-auto max-w-4xl py-12 px-4">
@@ -221,7 +222,7 @@ export default function ProfilePage() {
                                         </Form>
                                     </DialogContent>
                                 </Dialog>
-                                <Button onClick={handleShare}><Share2 className="mr-2 h-4 w-4" /> Share</Button>
+                                <Button onClick={handleShare}><Share2 className="mr-2 h-4 w-4" /> Share Profile</Button>
                             </div>
                         </div>
 
