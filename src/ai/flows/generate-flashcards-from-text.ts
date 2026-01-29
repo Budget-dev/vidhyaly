@@ -16,7 +16,7 @@ const prompt = ai.definePrompt({
   name: 'generateFlashcardsPrompt',
   input: {schema: GenerateFlashcardsInputSchema},
   output: {schema: GenerateFlashcardsOutputSchema},
-  model: 'openai/gpt-4o-mini',
+  model: 'gemini-pro',
   prompt: `You are a helpful AI assistant that generates flashcards from a given text.
 
   Given the following text:

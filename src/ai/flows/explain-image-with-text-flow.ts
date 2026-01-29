@@ -17,7 +17,7 @@ const prompt = ai.definePrompt({
   name: 'explainImageWithTextPrompt',
   input: {schema: ExplainImageInputSchema},
   output: {schema: ExplainImageOutputSchema},
-  model: 'openai/gpt-4o-mini',
+  model: 'gemini-pro-vision',
   prompt: `You are an expert educational assistant. Your task is to analyze an image and a user's question, and then generate a clear, concise text explanation for the concept.
 
   Keep the explanation focused and easy to understand.

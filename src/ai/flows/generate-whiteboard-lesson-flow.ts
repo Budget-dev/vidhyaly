@@ -116,7 +116,7 @@ const prompt = ai.definePrompt({
     name: 'generateWhiteboardLessonPrompt',
     input: { schema: WhiteboardLessonInputSchema },
     output: { schema: WhiteboardLessonOutputSchema },
-    model: 'openai/gpt-4o-mini',
+    model: 'gemini-pro',
     prompt: `Teach {{subject}} - {{chapter}} - {{topic}}`,
     system: systemPrompt,
 });

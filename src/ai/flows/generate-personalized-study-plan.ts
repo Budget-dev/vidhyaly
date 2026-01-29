@@ -16,7 +16,7 @@ const prompt = ai.definePrompt({
   name: 'generatePersonalizedStudyPlanPrompt',
   input: {schema: GeneratePersonalizedStudyPlanInputSchema},
   output: {schema: GeneratePersonalizedStudyPlanOutputSchema},
-  model: 'openai/gpt-4o-mini',
+  model: 'gemini-pro',
   prompt: `You are an AI tutor designed to create personalized study plans for students.
 
   Based on the provided flashcards and learning goals, create a detailed study plan that will help the student achieve their desired outcome.

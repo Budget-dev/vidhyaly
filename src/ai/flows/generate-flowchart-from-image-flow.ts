@@ -17,7 +17,7 @@ const prompt = ai.definePrompt({
   name: 'generateFlowchartFromImagePrompt',
   input: {schema: GenerateFlowchartInputSchema},
   output: {schema: GenerateFlowchartOutputSchema},
-  model: 'openai/gpt-4o-mini',
+  model: 'gemini-pro-vision',
   prompt: `You are an expert educational assistant. Your task is to analyze an image and a user's question, and then generate a clear, concise flowchart to explain the concept.
 
   The flowchart must be in Mermaid.js 'graph TD' (Top Down) syntax.
