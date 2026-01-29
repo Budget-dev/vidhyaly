@@ -720,11 +720,12 @@
   transition: transform 0.2s ease-in-out;
   display: flex;
   flex-direction: column;
+  border: 1px solid hsl(var(--border));
+  min-height: 220px;
 }
 
 .dark .custom-card {
   box-shadow: 0px 4px 12px 0px rgb(0 0 0 / 20%);
-  border: 1px solid hsl(var(--border));
 }
 
 .custom-card > * + * {
