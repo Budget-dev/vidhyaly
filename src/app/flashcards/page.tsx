@@ -1,5 +1,3 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
 const subjects = [
@@ -20,29 +18,21 @@ export default function FlashcardsPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
         {subjects.map((subject) => (
-          <Link href={subject.href} key={subject.name} className="group block">
-            <Card className="h-full transform transition-transform duration-300 ease-in-out group-hover:scale-105 group-hover:shadow-soft">
-              <CardHeader>
-                <CardTitle className="text-2xl font-bold text-primary">{subject.name}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground flex-grow">{subject.description}</p>
-                 <div className="mt-4 flex items-center text-sm font-medium text-primary">
-                    Start Studying <ArrowRight className="ml-2 h-4 w-4 transform transition-transform group-hover:translate-x-1" />
-                </div>
-              </CardContent>
-            </Card>
+          <Link href={subject.href} key={subject.name} className="block">
+            <div className="custom-card h-full">
+              <h3 className="card__title">{subject.name}</h3>
+              <p className="card__content">{subject.description}</p>
+              <div className="card__arrow">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" height="15" width="15">
+                  <path fill="#fff" d="M13.4697 17.9697C13.1768 18.2626 13.1768 18.7374 13.4697 19.0303C13.7626 19.3232 14.2374 19.3232 14.5303 19.0303L20.3232 13.2374C21.0066 12.554 21.0066 11.446 20.3232 10.7626L14.5303 4.96967C14.2374 4.67678 13.7626 4.67678 13.4697 4.96967C13.1768 5.26256 13.1768 5.73744 13.4697 6.03033L18.6893 11.25H4C3.58579 11.25 3.25 11.5858 3.25 12C3.25 12.4142 3.58579 12.75 4 12.75H18.6893L13.4697 17.9697Z"></path>
+                </svg>
+              </div>
+            </div>
           </Link>
         ))}
       </div>
       
       <div className="text-center mt-16">
-        <p className="text-sm text-muted-foreground">
-          Note: These flashcards are for NEET revision practice based on NCERT concepts.
-        </p>
-      </div>
-    </div>
-  );
-}
+        <p className="text-sm text-muted

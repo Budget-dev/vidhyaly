@@ -705,3 +705,91 @@
     transform: translateY(0rem);
   }
 }
+
+/* From Uiverse.io by satyamchaudharydev, adapted for QuizletPro */
+.custom-card {
+  --card-border-radius: 0.75rem;
+  --card-primary-color: hsl(var(--primary));
+  --card-secondary-color: hsl(var(--muted-foreground));
+  padding: 1rem;
+  cursor: pointer;
+  border-radius: var(--card-border-radius);
+  background: hsl(var(--card));
+  box-shadow: 0px 8px 16px 0px rgb(0 0 0 / 3%);
+  position: relative;
+  transition: transform 0.2s ease-in-out;
+  display: flex;
+  flex-direction: column;
+}
+
+.dark .custom-card {
+  box-shadow: 0px 4px 12px 0px rgb(0 0 0 / 20%);
+  border: 1px solid hsl(var(--border));
+}
+
+.custom-card > * + * {
+  margin-top: 1.1em;
+}
+
+.custom-card .card__content {
+  color: var(--card-secondary-color);
+  font-size: 0.86rem;
+  flex-grow: 1; /* Allows the card to fill height */
+}
+
+.custom-card .card__title {
+  padding: 0;
+  font-size: 1.3rem;
+  font-weight: bold;
+  color: hsl(var(--foreground));
+  transition: color 0.2s;
+}
+
+.custom-card .card__arrow {
+  position: absolute;
+  background: var(--card-primary-color);
+  padding: 0.4rem;
+  border-top-left-radius: var(--card-border-radius);
+  border-bottom-right-radius: var(--card-border-radius);
+  bottom: 0;
+  right: 0;
+  transition: background 0.2s;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.dark .custom-card .card__arrow {
+    background: hsl(var(--accent));
+}
+
+.custom-card svg {
+  transition: transform 0.2s;
+}
+
+/* hover */
+.custom-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0px 12px 24px 0px rgb(0 0 0 / 6%);
+}
+.dark .custom-card:hover {
+  box-shadow: 0px 8px 20px 0px rgb(0 0 0 / 25%);
+}
+
+
+.custom-card:hover .card__title {
+  color: var(--card-primary-color);
+  text-decoration: underline;
+}
+.dark .custom-card:hover .card__title {
+  color: hsl(var(--accent));
+}
+
+
+.custom-card:hover .card__arrow {
+  background: hsl(var(--accent));
+}
+
+.custom-card:hover .card__arrow svg {
+  transform: translateX(3px);
+}
