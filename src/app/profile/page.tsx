@@ -94,23 +94,25 @@ export default function ProfilePage() {
         if (!user || !firestore || !auth) return;
         setIsSubmitting(true);
         try {
-            // Update auth profile
+            // Update auth profile first
             await updateProfile(user, { displayName: data.username });
-            // Update Firestore profile
-            await updateDoc(userProfileRef!, { username: data.username });
+            
+            // Then, update Firestore in a non-blocking way
+            const updateData = { username: data.username };
+            updateDoc(userProfileRef!, updateData)
+                .catch(error => {
+                    errorEmitter.emit('permission-error', new FirestorePermissionError({
+                        path: userProfileRef!.path,
+                        operation: 'update',
+                        requestResourceData: updateData,
+                    }));
+                });
             
             toast({ title: 'Success', description: 'Your profile has been updated.' });
             setIsDialogOpen(false);
         } catch (error: any) {
-            console.error("Profile update error:", error);
-            if (error.code?.startsWith('permission-denied')) {
-                errorEmitter.emit('permission-error', new FirestorePermissionError({
-                    path: userProfileRef!.path,
-                    operation: 'update',
-                    requestResourceData: { username: data.username },
-                }));
-            }
-            toast({ variant: 'destructive', title: 'Error', description: 'Failed to update profile.' });
+            console.error("Auth profile update error:", error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Failed to update authentication profile.' });
         } finally {
             setIsSubmitting(false);
         }
@@ -140,7 +142,6 @@ export default function ProfilePage() {
             }
         } catch (error: any) {
             if (error.name === 'NotAllowedError') {
-                // User cancelled the share action, this is not an error.
                 return;
             }
             console.error('Sharing failed, falling back to clipboard:', error);

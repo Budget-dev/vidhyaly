@@ -94,52 +94,55 @@ export default function FlashcardPlayerPage() {
     setStudiedInSession(prev => new Set(prev).add(cardIndex));
     const analyticsRef = doc(firestore, 'analytics', userId);
     
-    getDoc(analyticsRef).then(analyticsSnap => {
-      const today = new Date();
-      const todayStr = today.toISOString().split('T')[0];
+    // Non-blocking get and update
+    getDoc(analyticsRef)
+      .then(analyticsSnap => {
+        const today = new Date();
+        const todayStr = today.toISOString().split('T')[0];
 
-      if (!analyticsSnap.exists()) {
-        const initialData: AnalyticsData = {
-          userId,
-          mcqsAttempted: 0,
-          mcqsCorrect: 0,
-          flashcardsStudied: 1,
-          currentStreak: 1,
-          longestStreak: 1,
-          lastActivityDate: todayStr,
-          updatedAt: serverTimestamp(),
+        if (!analyticsSnap.exists()) {
+          const initialData: AnalyticsData = {
+            userId,
+            mcqsAttempted: 0,
+            mcqsCorrect: 0,
+            flashcardsStudied: 1,
+            currentStreak: 1,
+            longestStreak: 1,
+            lastActivityDate: todayStr,
+            updatedAt: serverTimestamp(),
+          };
+          setDoc(analyticsRef, initialData).catch(error => {
+              errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'create', requestResourceData: initialData }));
+          });
+          return;
+        }
+
+        const data = analyticsSnap.data() as AnalyticsData;
+        const lastActivity = new Date(data.lastActivityDate);
+        const updates: Partial<AnalyticsData> & { [key: string]: any } = { 
+            flashcardsStudied: increment(1), 
+            updatedAt: serverTimestamp() 
         };
-        setDoc(analyticsRef, initialData).catch(error => {
-            errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'create', requestResourceData: initialData }));
+
+        if (!isToday(lastActivity)) {
+            let newStreak = data.currentStreak || 0;
+            if (isYesterday(lastActivity)) {
+                newStreak++;
+            } else {
+                newStreak = 1; // Streak broken
+            }
+            updates.currentStreak = newStreak;
+            updates.longestStreak = Math.max(data.longestStreak || 0, newStreak);
+            updates.lastActivityDate = todayStr;
+        }
+        
+        updateDoc(analyticsRef, updates).catch(error => {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'update', requestResourceData: updates }));
         });
-        return;
-      }
-
-      const data = analyticsSnap.data() as AnalyticsData;
-      const lastActivity = new Date(data.lastActivityDate);
-      const updates: Partial<AnalyticsData> & { [key: string]: any } = { 
-          flashcardsStudied: increment(1), 
-          updatedAt: serverTimestamp() 
-      };
-
-      if (!isToday(lastActivity)) {
-          let newStreak = data.currentStreak || 0;
-          if (isYesterday(lastActivity)) {
-              newStreak++;
-          } else {
-              newStreak = 1; // Streak broken
-          }
-          updates.currentStreak = newStreak;
-          updates.longestStreak = Math.max(data.longestStreak || 0, newStreak);
-          updates.lastActivityDate = todayStr;
-      }
-      
-      updateDoc(analyticsRef, updates).catch(error => {
-          errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'update', requestResourceData: updates }));
+      })
+      .catch(e => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'get' }));
       });
-    }).catch(e => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'get' }));
-    });
   }, [firestore, studiedInSession]);
 
   useEffect(() => {
@@ -148,11 +151,11 @@ export default function FlashcardPlayerPage() {
     }
   }, [current, user, api, cards, updateStreak]);
 
-  const handleFlip = () => {
-      setIsFlipped(!isFlipped);
-  }
+  const handleFlip = useCallback(() => {
+      setIsFlipped(prev => !prev);
+  }, []);
 
-  const handleShareCard = async (card: NEETFlashcard) => {
+  const handleShareCard = useCallback(async (card: NEETFlashcard) => {
     const shareText = `Can you guess the answer to this flashcard from QuizletPro?\n\nSubject: ${subject}\nChapter: ${chapter}\n\nFront: "${card.front}"`;
     const shareUrl = window.location.href;
     const shareData = {
@@ -169,7 +172,6 @@ export default function FlashcardPlayerPage() {
         }
     } catch (error: any) {
         if (error.name === 'NotAllowedError') {
-            // User cancelled the share action, this is not an error.
             return;
         }
         console.error('Sharing failed, falling back to clipboard:', error);
@@ -179,7 +181,7 @@ export default function FlashcardPlayerPage() {
             description: 'Could not open share dialog. Copied to clipboard instead.',
         });
     }
-  };
+  }, [subject, chapter, toast]);
 
 
   if (isLoading) {

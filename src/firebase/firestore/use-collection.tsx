@@ -9,6 +9,9 @@ import {
   QuerySnapshot,
   CollectionReference,
 } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
+
 
 /** Utility type to add an 'id' field to a given type T. */
 export type WithId<T> = T & { id: string };
@@ -60,15 +63,15 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       (err: FirestoreError) => {
-        // ✅ DO NOT THROW
-        // ✅ DO NOT WRAP
-        // ✅ DO NOT EMIT GLOBALLY
-
-        console.error('Firestore onSnapshot error:', err);
-
-        setError(err);
+        const contextualError = new FirestorePermissionError({
+          operation: 'list',
+          path: 'path' in memoizedTargetRefOrQuery ? memoizedTargetRefOrQuery.path : '',
+        })
+        setError(contextualError);
         setData(null);
         setIsLoading(false);
+
+        errorEmitter.emit('permission-error', contextualError);
       }
     );
 

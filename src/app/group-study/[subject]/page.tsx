@@ -41,13 +41,13 @@ export default function SubjectGroupStudyPage() {
   }, []);
 
   const chaptersQuery = useMemo(() => {
-    if (isUserLoading || !firestore || !subject) return null;
+    if (!firestore || !subject) return null;
     return query(
       collection(firestore, 'chapters'),
       where('exam', '==', 'NEET'),
       where('subject', '==', subject)
     );
-  }, [firestore, subject, isUserLoading]);
+  }, [firestore, subject]);
 
   const { data: chapters, isLoading, error } = useCollection<Chapter>(chaptersQuery);
   

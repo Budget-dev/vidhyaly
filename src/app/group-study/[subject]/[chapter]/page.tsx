@@ -20,6 +20,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
 import { LoadingAnimation } from '@/components/ui/loading-animation';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const MessageSkeleton = () => (
     <div className="space-y-6 p-4">
@@ -114,36 +116,29 @@ export default function ChapterChatPage() {
     if (!newMessage.trim() || !user || !firestore || isSending) return;
 
     setIsSending(true);
-    const tempId = Date.now().toString();
-    const optimisticMessage: GroupMessage = {
-        id: tempId,
-        userId: user.uid,
-        username: user.displayName || 'Anonymous',
-        subject: subject,
-        chapter: chapter,
-        text: newMessage,
-        timestamp: new Date(),
-    };
     
-    // Optimistic update
-    setNewMessage('');
-    //setMessages(prev => [...prev, optimisticMessage]);
-
-    try {
-      await addDoc(collection(firestore, 'group-messages'), {
+    const messageData = {
         userId: user.uid,
         username: user.displayName || 'Anonymous',
         subject: subject,
         chapter: chapter,
         text: newMessage,
         timestamp: serverTimestamp(),
+    };
+
+    setNewMessage('');
+
+    addDoc(collection(firestore, 'group-messages'), messageData)
+      .catch(err => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: 'group-messages',
+            operation: 'create',
+            requestResourceData: messageData
+        }));
+      })
+      .finally(() => {
+        setIsSending(false);
       });
-    } catch (e) {
-      console.error("Error sending message:", e);
-      // Revert optimistic update if needed
-    } finally {
-      setIsSending(false);
-    }
   };
 
   const handleExplainMessage = async (message: GroupMessage) => {

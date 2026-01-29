@@ -76,51 +76,53 @@ export default function MCQPracticePage() {
     const today = new Date();
     const todayStr = today.toISOString().split('T')[0];
 
-    getDoc(analyticsRef).then(analyticsSnap => {
-        if (!analyticsSnap.exists()) {
-            const initialData: AnalyticsData = {
-                userId: user.uid,
-                mcqsAttempted: 1,
-                mcqsCorrect: isCorrect ? 1 : 0,
-                flashcardsStudied: 0,
-                currentStreak: 1,
-                longestStreak: 1,
-                lastActivityDate: todayStr,
-                updatedAt: serverTimestamp(),
-            };
-            setDoc(analyticsRef, initialData).catch(err => {
-                errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'create', requestResourceData: initialData }));
-            });
-            return;
-        }
+    getDoc(analyticsRef)
+      .then(analyticsSnap => {
+          if (!analyticsSnap.exists()) {
+              const initialData: AnalyticsData = {
+                  userId: user.uid,
+                  mcqsAttempted: 1,
+                  mcqsCorrect: isCorrect ? 1 : 0,
+                  flashcardsStudied: 0,
+                  currentStreak: 1,
+                  longestStreak: 1,
+                  lastActivityDate: todayStr,
+                  updatedAt: serverTimestamp(),
+              };
+              setDoc(analyticsRef, initialData).catch(err => {
+                  errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'create', requestResourceData: initialData }));
+              });
+              return;
+          }
 
-        const data = analyticsSnap.data() as AnalyticsData;
-        const lastActivity = new Date(data.lastActivityDate);
-        const updates: Partial<AnalyticsData> & { [key: string]: any } = {
-            mcqsAttempted: increment(1),
-            mcqsCorrect: isCorrect ? increment(1) : increment(0),
-            updatedAt: serverTimestamp(),
-        };
+          const data = analyticsSnap.data() as AnalyticsData;
+          const lastActivity = new Date(data.lastActivityDate);
+          const updates: Partial<AnalyticsData> & { [key: string]: any } = {
+              mcqsAttempted: increment(1),
+              mcqsCorrect: isCorrect ? increment(1) : increment(0),
+              updatedAt: serverTimestamp(),
+          };
 
-        if (!isToday(lastActivity)) {
-            let newStreak = data.currentStreak || 0;
-            if (isYesterday(lastActivity)) {
-                newStreak++;
-            } else {
-                newStreak = 1; // Streak broken
-            }
-            updates.currentStreak = newStreak;
-            updates.longestStreak = Math.max(data.longestStreak || 0, newStreak);
-            updates.lastActivityDate = todayStr;
-        }
+          if (!isToday(lastActivity)) {
+              let newStreak = data.currentStreak || 0;
+              if (isYesterday(lastActivity)) {
+                  newStreak++;
+              } else {
+                  newStreak = 1; // Streak broken
+              }
+              updates.currentStreak = newStreak;
+              updates.longestStreak = Math.max(data.longestStreak || 0, newStreak);
+              updates.lastActivityDate = todayStr;
+          }
 
-        updateDoc(analyticsRef, updates).catch(err => {
-             errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'update', requestResourceData: updates }));
-        });
+          updateDoc(analyticsRef, updates).catch(err => {
+               errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'update', requestResourceData: updates }));
+          });
 
-    }).catch(err => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'get' }));
-    });
+      })
+      .catch(err => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'get' }));
+      });
   }, [user, firestore]);
   
   const handleOptionSelect = (optionIndex: number) => {
@@ -219,7 +221,6 @@ export default function MCQPracticePage() {
             }
         } catch (error: any) {
             if (error.name === 'NotAllowedError') {
-                // User cancelled the share action, this is not an error.
                 return;
             }
             console.error('Sharing failed, falling back to clipboard:', error);

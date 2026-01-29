@@ -63,7 +63,7 @@ export default function SignUpPage() {
       // 2. Update Firebase Auth profile
       await updateProfile(user, { displayName: data.username });
 
-      // 3. Create user document in Firestore
+      // 3. Create user document in Firestore (non-blocking)
       const userRef = doc(firestore, 'users', user.uid);
       const userProfileData = {
         id: user.uid,
@@ -85,12 +85,6 @@ export default function SignUpPage() {
               requestResourceData: userProfileData,
             })
           );
-          // We still show a success toast for auth, but warn about profile
-          toast({
-              variant: "destructive",
-              title: "Profile Creation Failed",
-              description: "Your account was created, but we couldn't save your profile info."
-          });
         });
 
       toast({

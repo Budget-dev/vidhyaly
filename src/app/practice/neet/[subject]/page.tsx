@@ -41,14 +41,13 @@ export default function SubjectPracticePage() {
   }, []);
 
   const chaptersQuery = useMemo(() => {
-    if (isUserLoading || !firestore || !subject) return null;
-    // Removed orderBy to avoid needing a composite index. Sorting is now done on the client.
+    if (!firestore || !subject) return null;
     return query(
       collection(firestore, 'chapters'),
       where('exam', '==', 'NEET'),
       where('subject', '==', subject)
     );
-  }, [firestore, subject, isUserLoading]);
+  }, [firestore, subject]);
 
   const { data: chapters, isLoading, error } = useCollection<Chapter>(chaptersQuery);
 
