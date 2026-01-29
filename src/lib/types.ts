@@ -167,7 +167,7 @@ export const WhiteboardLessonInputSchema = z.object({
 });
 export type WhiteboardLessonInput = z.infer<typeof WhiteboardLessonInputSchema>;
 
-const WhiteboardElementSchema = z.object({
+export const WhiteboardElementSchema = z.object({
     type: z.enum(['text', 'formula']),
     content: z.string().optional(),
     latex: z.string().optional(),
@@ -176,6 +176,8 @@ const WhiteboardElementSchema = z.object({
         y: z.number(),
     }),
 });
+export type WhiteboardElement = z.infer<typeof WhiteboardElementSchema>;
+
 
 const WhiteboardStepSchema = z.object({
     step: z.number(),
@@ -188,3 +190,11 @@ export const WhiteboardLessonOutputSchema = z.object({
   steps: z.array(WhiteboardStepSchema),
 });
 export type WhiteboardLessonOutput = z.infer<typeof WhiteboardLessonOutputSchema>;
+
+export interface UserProgress {
+  id?: string;
+  lessonId: string;
+  currentStep: number;
+  completed: boolean;
+  lastUpdated: any; // Can be serverTimestamp
+}

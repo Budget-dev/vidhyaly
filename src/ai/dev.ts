@@ -9,3 +9,4 @@ import '@/ai/flows/generate-flowchart-from-image-flow.ts';
 import '@/ai/flows/explain-image-with-text-flow.ts';
 import '@/ai/flows/explain-chat-message-flow.ts';
 import '@/ai/flows/generate-whiteboard-lesson-flow.ts';
+import '@/ai/flows/text-to-speech-flow.ts';
