@@ -13,13 +13,6 @@ import { useUser } from '@/firebase/auth/use-user';
 import Link from 'next/link';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { AnimatedVoiceButton } from '@/components/ui/animated-voice-button';
 import { LoadingAnimation } from '@/components/ui/loading-animation';
 
@@ -330,21 +323,23 @@ export default function AiTutorPage() {
                 <CardContent className="flex flex-col flex-1 justify-between">
                     <div>
                         <div className="mb-6">
-                            <Select value={selectedAvatar} onValueChange={(value) => setSelectedAvatar(value as AvatarKey)}>
-                                <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Select a teacher" />
-                                </SelectTrigger>
-                                <SelectContent>
+                           <div className="radio-teacher-inputs">
                                 {(Object.keys(avatars) as AvatarKey[]).map(key => (
-                                    <SelectItem key={key} value={key}>
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-2xl">{avatars[key].icon}</span>
-                                        <span>{avatars[key].name}</span>
-                                    </div>
-                                    </SelectItem>
+                                    <label className="radio-teacher" key={key}>
+                                        <input
+                                        type="radio"
+                                        name="teacher"
+                                        value={key}
+                                        checked={selectedAvatar === key}
+                                        onChange={() => setSelectedAvatar(key)}
+                                        />
+                                        <span className="name">
+                                            <span className="text-xl mr-2">{avatars[key].icon}</span>
+                                            {avatars[key].name}
+                                        </span>
+                                    </label>
                                 ))}
-                                </SelectContent>
-                            </Select>
+                            </div>
                         </div>
 
                         <div className="relative w-full h-48 rounded-lg flex flex-col items-center justify-center text-center p-4">

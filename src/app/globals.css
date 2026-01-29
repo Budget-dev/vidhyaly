@@ -640,3 +640,24 @@
 .custom-card:hover .card__arrow svg {
   transform: translateX(3px);
 }
+
+@layer components {
+  .radio-teacher-inputs {
+    @apply relative flex flex-col sm:flex-row flex-wrap rounded-lg bg-secondary p-2 gap-2;
+  }
+  .radio-teacher {
+    @apply flex-auto;
+  }
+  .radio-teacher input {
+    @apply hidden;
+  }
+  .radio-teacher .name {
+    @apply flex cursor-pointer items-center justify-center rounded-md border border-transparent p-3 text-sm font-medium text-foreground transition-all duration-200 ease-in-out;
+  }
+  .radio-teacher:hover .name {
+    @apply bg-primary/5;
+  }
+  .radio-teacher input:checked + .name {
+    @apply bg-primary text-primary-foreground shadow-md;
+  }
+}
