@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { useUser } from "@/firebase/auth/use-user";
 import { UserMenu } from "@/components/auth/user-menu";
-import { ThemeToggle } from "../theme-toggle";
+import { ThemeSwitch } from "@/components/theme-switch";
 
 export function Header() {
   const router = useRouter();
@@ -105,7 +105,7 @@ export function Header() {
         </nav>
         <div className="flex items-center gap-2">
           {renderAuthSection()}
-          <ThemeToggle />
+          <ThemeSwitch />
         </div>
       </div>
     </header>
