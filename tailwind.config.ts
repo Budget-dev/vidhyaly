@@ -93,6 +93,13 @@ export default {
           'from': { opacity: '0', transform: 'translateY(10px) scale(0.98)' },
           'to': { opacity: '1', transform: 'translateY(0) scale(1)' },
         },
+        'talking-head': {
+          '0%, 100%': { transform: 'translateY(0) rotate(0deg)' },
+          '20%': { transform: 'translateY(-8px) rotate(3deg) scale(1.05)' },
+          '40%': { transform: 'translateY(0) rotate(-3deg)' },
+          '60%': { transform: 'translateY(-4px) rotate(1deg)' },
+          '80%': { transform: 'translateY(0) rotate(-1deg)' },
+        },
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
@@ -100,8 +107,11 @@ export default {
         'glow': 'glow 2s ease-in-out infinite',
         'fade-in-up': 'fade-in-up 0.5s ease-out forwards',
         'message-in': 'message-in 0.3s ease-out forwards',
+        'talking-head': 'talking-head 1.5s ease-in-out infinite',
       },
     },
   },
   plugins: [require('tailwindcss-animate')],
 } satisfies Config;
+
+    

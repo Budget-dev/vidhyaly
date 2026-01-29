@@ -13,6 +13,14 @@ import { useUser } from '@/firebase/auth/use-user';
 import Link from 'next/link';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
 
 interface Message {
   role: 'user' | 'model';
@@ -242,7 +250,7 @@ export default function AiTutorPage() {
                 <div className="space-y-6">
                   {messages.length === 0 && (
                     <div className="text-center text-muted-foreground p-8">
-                      <p>Start the conversation by asking a question or clicking the mic to speak.</p>
+                      <p>Start the conversation by asking a question about your NEET studies.</p>
                     </div>
                   )}
                   {messages.map((message, index) => (
@@ -327,21 +335,30 @@ export default function AiTutorPage() {
                 </CardHeader>
                 <CardContent className="flex flex-col flex-1 justify-between">
                     <div>
-                        <div className="grid grid-cols-3 gap-4 mb-6">
-                            {(Object.keys(avatars) as AvatarKey[]).map(key => (
-                                <div key={key} onClick={() => setSelectedAvatar(key)} className={cn("cursor-pointer p-3 border-2 rounded-lg text-center transition-all", selectedAvatar === key ? 'border-primary bg-primary/10' : 'border-transparent hover:bg-secondary')}>
-                                    <div className="text-4xl">{avatars[key].icon}</div>
-                                    <div className="text-xs font-semibold mt-1">{avatars[key].name}</div>
-                                </div>
-                            ))}
+                        <div className="mb-6">
+                            <Select value={selectedAvatar} onValueChange={(value) => setSelectedAvatar(value as AvatarKey)}>
+                                <SelectTrigger className="w-full">
+                                <SelectValue placeholder="Select a teacher" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                {(Object.keys(avatars) as AvatarKey[]).map(key => (
+                                    <SelectItem key={key} value={key}>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-2xl">{avatars[key].icon}</span>
+                                        <span>{avatars[key].name}</span>
+                                    </div>
+                                    </SelectItem>
+                                ))}
+                                </SelectContent>
+                            </Select>
                         </div>
 
                         <div className="relative w-full h-64 bg-secondary rounded-lg flex flex-col items-center justify-center text-center p-4">
-                            <div className={cn("text-8xl transition-transform duration-500", isSpeaking ? 'animate-pulse' : '')}>
+                            <div className={cn("text-8xl transition-transform duration-500", isSpeaking ? 'animate-talking-head' : '')}>
                                 {avatars[selectedAvatar].icon}
                             </div>
                             <p className="mt-4 font-semibold text-muted-foreground">
-                                {isSpeaking ? '🔊 Speaking...' : 'Ask a question to see me explain!'}
+                                {isSpeaking ? '🔊 Speaking...' : 'Ask a question to start the lesson!'}
                             </p>
                         </div>
                     </div>
@@ -365,3 +382,5 @@ export default function AiTutorPage() {
     </div>
   );
 }
+
+    
