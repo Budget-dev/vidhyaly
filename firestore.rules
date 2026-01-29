@@ -28,33 +28,33 @@ service cloud.firestore {
 
     // User Progress Rules:
     // - A user can only read or write their own progress document.
-    match /progress/{userId} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
+    // - The document ID is a composite key: {userId}_{lessonId}
+    match /progress/{progressId} {
+      allow read, write: if request.auth != null && progressId.startsWith(request.auth.uid);
     }
 
     // --- PUBLIC CONTENT RULES ---
     
-    // Public collections are read-only for all clients.
-    // Writing is disabled from the client-side as it should be handled
-    // by a secure admin process (e.g., Admin SDK in a script or Cloud Function).
+    // Public collections are read-only for all clients by default.
     match /chapters/{chapterId} {
       allow read: if true;
-      allow write: if false;
+      allow write: if false; // Managed by admin process
     }
 
     match /flashcards/{flashcardId} {
       allow read: if true;
-      allow write: if false;
+      allow write: if false; // Managed by admin process
     }
 
     match /mcqs/{mcqId} {
       allow read: if true;
-      allow write: if false;
+      allow write: if false; // Managed by admin process
     }
 
     match /lessons/{lessonId} {
       allow read: if true;
-      allow write: if false;
+      // Allow authenticated users to create new lessons.
+      allow write: if request.auth != null;
     }
   }
 }
