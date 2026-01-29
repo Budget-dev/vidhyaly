@@ -346,18 +346,10 @@ export default function AiTutorPage() {
                             </Select>
                         </div>
 
-                        <div className="relative w-full h-64 bg-secondary rounded-lg flex flex-col items-center justify-center text-center p-4">
-                            <div className={cn("text-8xl transition-transform duration-500", isSpeaking ? 'animate-talking-head' : '')}>
-                                {avatars[selectedAvatar].icon}
-                            </div>
-                            <p className="mt-4 font-semibold text-muted-foreground">
-                                {isSpeaking ? '🔊 Speaking...' : 'Ask a question to start the lesson!'}
-                            </p>
+                        <div className="relative w-full h-64 rounded-lg flex flex-col items-center justify-center text-center p-4">
+                            <AnimatedVoiceButton />
                         </div>
 
-                        <div className="flex justify-center my-6">
-                           <AnimatedVoiceButton />
-                        </div>
                     </div>
 
                     <div className="flex items-center gap-4 mt-auto">
