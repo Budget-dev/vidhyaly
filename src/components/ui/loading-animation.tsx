@@ -1,3 +1,5 @@
+import { LoadingTextAnimation } from '@/components/ui/loading-text-animation';
+
 export function LoadingAnimation() {
   return (
     <div className="flex flex-col items-center justify-center gap-4">
@@ -342,7 +344,7 @@ export function LoadingAnimation() {
           </linearGradient>
         </defs>
       </svg>
-      <p className="mt-4 text-lg font-semibold text-muted-foreground animate-pulse">Loading...</p>
+      <LoadingTextAnimation />
     </div>
   );
 }
