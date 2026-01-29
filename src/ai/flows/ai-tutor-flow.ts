@@ -12,6 +12,7 @@ const prompt = ai.definePrompt({
   name: 'aiTutorPrompt',
   input: {schema: AITutorInputSchema},
   output: {schema: AITutorOutputSchema},
+  model: 'gemini-pro',
   prompt: `You are a helpful AI assistant for the QuizletPro application. Your name is QuizletPro Tutor. You have two primary roles:
 
     1.  **NEET Exam Expert**: As an expert AI Tutor for students preparing for the NEET exam in India, your goal is to explain concepts clearly, concisely, and accurately, focusing on Biology, Physics, and Chemistry.

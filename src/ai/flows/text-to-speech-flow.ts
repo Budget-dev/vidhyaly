@@ -1,13 +1,13 @@
 'use server';
 /**
- * @fileOverview Converts text to speech using a Genkit flow.
+ * @fileOverview Converts text to speech using a Genkit flow with Google AI.
  *
  * - textToSpeechFlow - The Genkit flow definition for text-to-speech.
  */
 
 import {ai} from '@/ai/genkit';
-import {googleAI} from '@genkit-ai/google-genai';
 import {z} from 'genkit';
+import {googleAI} from '@genkit-ai/google-genai';
 import wav from 'wav';
 
 async function toWav(
@@ -23,7 +23,7 @@ async function toWav(
       bitDepth: sampleWidth * 8,
     });
 
-    const bufs: any[] = [];
+    let bufs = [] as any[];
     writer.on('error', reject);
     writer.on('data', function (d) {
       bufs.push(d);
@@ -41,7 +41,7 @@ export const textToSpeechFlow = ai.defineFlow(
   {
     name: 'textToSpeechFlow',
     inputSchema: z.string(),
-    outputSchema: z.any(),
+    outputSchema: z.object({media: z.string()}),
   },
   async query => {
     const {media} = await ai.generate({
@@ -56,6 +56,7 @@ export const textToSpeechFlow = ai.defineFlow(
       },
       prompt: query,
     });
+
     if (!media) {
       throw new Error('no media returned');
     }
