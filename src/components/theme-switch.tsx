@@ -15,7 +15,7 @@ export function ThemeSwitch() {
   if (!mounted) {
     // Return a placeholder or null to avoid hydration mismatch
     // The dimensions match the CSS variables for the container
-    return <div style={{ width: 'calc(5.625 * 20px)', height: 'calc(2.5 * 20px)' }} />;
+    return <div style={{ width: 'calc(5.625 * 16px)', height: 'calc(2.5 * 16px)' }} />;
   }
 
   const isDarkMode = resolvedTheme === 'dark';
