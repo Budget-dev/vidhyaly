@@ -17,22 +17,12 @@ import Link from 'next/link';
 import { LoadingAnimation } from '@/components/ui/loading-animation';
 
 const TutorAnimation = () => (
-    <div className="loader" style={{ '--size': 0.7 } as React.CSSProperties}>
-        <svg width="100" height="100" viewBox="0 0 100 100">
-            <defs>
-                <mask id="clipping">
-                    <polygon points="0,0 100,0 100,100 0,100" fill="black"></polygon>
-                    <polygon points="25,25 75,25 50,75" fill="white"></polygon>
-                    <polygon points="50,25 75,75 25,75" fill="white"></polygon>
-                    <polygon points="35,35 65,35 50,65" fill="white"></polygon>
-                    <polygon points="35,35 65,35 50,65" fill="white"></polygon>
-                    <polygon points="35,35 65,35 50,65" fill="white"></polygon>
-                    <polygon points="35,35 65,35 50,65" fill="white"></polygon>
-                </mask>
-            </defs>
-        </svg>
-        <div className="box"></div>
-    </div>
+    <svg className="pl" width="240" height="240" viewBox="0 0 240 240">
+        <circle className="pl__ring pl__ring--a" cx="120" cy="120" r="105" fill="none" stroke="#000" strokeWidth="20" strokeDasharray="0 660" strokeDashoffset="-330" strokeLinecap="round"></circle>
+        <circle className="pl__ring pl__ring--b" cx="120" cy="120" r="35" fill="none" stroke="#000" strokeWidth="20" strokeDasharray="0 220" strokeDashoffset="-110" strokeLinecap="round"></circle>
+        <circle className="pl__ring pl__ring--c" cx="85" cy="120" r="70" fill="none" stroke="#000" strokeWidth="20" strokeDasharray="0 440" strokeLinecap="round"></circle>
+        <circle className="pl__ring pl__ring--d" cx="155" cy="120" r="70" fill="none" stroke="#000" strokeWidth="20" strokeDasharray="0 440" strokeLinecap="round"></circle>
+    </svg>
 );
 
 
@@ -198,7 +188,7 @@ export default function TutorAssistantPage() {
   }
 
   return (
-    <div className="relative flex flex-col items-center justify-center min-h-screen bg-background text-foreground p-4 overflow-hidden">
+    <div className="relative flex h-screen flex-col items-center justify-between overflow-hidden bg-background p-4 text-foreground">
         <div className="absolute top-8 left-4 right-4 max-w-2xl mx-auto text-center min-h-[4.5rem]">
             {lastAnswer && <p className="text-lg mt-2">{lastAnswer}</p>}
 
@@ -215,7 +205,7 @@ export default function TutorAssistantPage() {
             )}
         </div>
 
-      <div className="flex flex-col items-center justify-center">
+      <div className="flex flex-col items-center justify-center pt-24">
         <TutorAnimation />
         <div className="text-center mt-8">
           <p className="text-muted-foreground">On call with Tutor Assistant</p>
@@ -225,7 +215,7 @@ export default function TutorAssistantPage() {
         </div>
       </div>
 
-      <div className="absolute bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur-sm border-t border-border">
+      <div className="w-full flex-shrink-0 p-4">
         <div className="flex items-center justify-center gap-4">
             
             <Button variant={isListening ? "secondary" : "default"} className="px-4 h-12 rounded-xl w-32" onClick={startListening} disabled={isListening || isProcessing}>
