@@ -13,6 +13,8 @@ import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { textToSpeech } from '@/ai/actions/text-to-speech';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 interface WhiteboardPlayerProps {
     lesson: WhiteboardLessonOutput;
@@ -77,14 +79,22 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
     }, [currentStep, lesson]);
 
     // Save progress
-    const saveProgress = useCallback(async () => {
+    const saveProgress = useCallback(() => {
         if (!user) return;
-        await setDoc(progressRef, {
+        const progressData = {
             lessonId: lesson.lessonId,
             currentStep: currentStep,
             completed: currentStep === lesson.steps.length - 1,
             lastUpdated: serverTimestamp(),
-        }, { merge: true });
+        };
+        setDoc(progressRef, progressData, { merge: true }).catch(serverError => {
+            const permissionError = new FirestorePermissionError({
+                path: progressRef.path,
+                operation: 'update',
+                requestResourceData: progressData,
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        });
     }, [user, progressRef, currentStep, lesson.lessonId, lesson.steps.length]);
 
     useEffect(() => {

@@ -16,6 +16,8 @@ import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { getFirebaseServices } from '@/firebase/config';
 import { useUser } from '@/firebase/auth/use-user';
 import Link from 'next/link';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const lessonFormSchema = z.object({
   subject: z.string().min(1, 'Subject is required.'),
@@ -46,14 +48,23 @@ export default function LiveTeacherPage() {
       // 1. Generate lesson from AI
       const result = await generateWhiteboardLesson(data);
       
-      // 2. Save lesson to Firestore
+      // 2. Save lesson to Firestore (non-blocking)
       const { firestore } = getFirebaseServices();
       const lessonId = result.lessonId;
       const lessonRef = doc(firestore, 'lessons', lessonId);
       
-      await setDoc(lessonRef, {
+      const lessonData = {
         ...result,
         createdAt: serverTimestamp(),
+      };
+
+      setDoc(lessonRef, lessonData).catch(serverError => {
+        const permissionError = new FirestorePermissionError({
+          path: lessonRef.path,
+          operation: 'create',
+          requestResourceData: lessonData,
+        });
+        errorEmitter.emit('permission-error', permissionError);
       });
 
       toast({
@@ -61,7 +72,7 @@ export default function LiveTeacherPage() {
         description: `Redirecting you to the whiteboard for ${data.topic}...`,
       });
 
-      // 3. Redirect to the whiteboard player page
+      // 3. Redirect to the whiteboard player page optimistically
       router.push(`/live/whiteboard/${lessonId}`);
 
     } catch (error) {
