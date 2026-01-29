@@ -1,4 +1,3 @@
-
 export function LoadingTextAnimation() {
   return (
     <div className="loader-text text-muted-foreground">
@@ -110,5 +109,3 @@ export function LoadingTextAnimation() {
     </div>
   );
 }
-
-    
