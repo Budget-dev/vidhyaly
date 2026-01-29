@@ -14,6 +14,7 @@ import { generateWhiteboardLesson } from '@/ai/actions/generate-whiteboard-lesso
 import { useUser } from '@/firebase/auth/use-user';
 import Link from 'next/link';
 import type { WhiteboardLessonOutput } from '@/lib/types';
+import { LoadingAnimation } from '@/components/ui/loading-animation';
 
 const lessonFormSchema = z.object({
   subject: z.string().min(1, 'Subject is required.'),
@@ -65,7 +66,7 @@ export default function LiveTeacherPage() {
   };
   
   if (isUserLoading) {
-     return <div className="container mx-auto flex justify-center items-center h-screen"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+     return <div className="container mx-auto flex justify-center items-center h-screen"><LoadingAnimation /></div>;
   }
   
   if (!user) {

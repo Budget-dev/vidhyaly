@@ -9,9 +9,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Flame, Target, BookOpen, BarChart, Trophy, CalendarCheck2, Loader2 } from 'lucide-react';
+import { Flame, Target, BookOpen, BarChart, Trophy, CalendarCheck2 } from 'lucide-react';
 import { isToday } from 'date-fns';
 import { AnalyticsData } from '@/lib/types';
+import { LoadingAnimation } from '@/components/ui/loading-animation';
 
 const StatCard = ({ title, value, icon: Icon, unit = '' }: { title: string; value: string | number; icon: React.ElementType, unit?: string }) => (
     <Card className="shadow-soft">
@@ -54,8 +55,8 @@ export default function DashboardPage() {
 
     if (isUserLoading) {
         return (
-            <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-200px)] py-16 px-4">
-                <Loader2 className="h-12 w-12 animate-spin text-primary" />
+            <div className="container mx-auto flex flex-col items-center justify-center min-h-screen">
+                <LoadingAnimation />
             </div>
         );
     }

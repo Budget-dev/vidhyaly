@@ -14,9 +14,10 @@ import { useToast } from '@/hooks/use-toast';
 import { Mic, Volume2, X, ChevronDown, Loader2 } from 'lucide-react';
 import { useUser } from '@/firebase/auth/use-user';
 import Link from 'next/link';
+import { LoadingAnimation } from '@/components/ui/loading-animation';
 
 const TutorAnimation = () => (
-    <div className="loader" style={{ '--size': 1.5 } as React.CSSProperties}>
+    <div className="loader" style={{ '--size': 0.7 } as React.CSSProperties}>
         <svg width="100" height="100" viewBox="0 0 100 100">
             <defs>
                 <mask id="clipping">
@@ -177,7 +178,7 @@ export default function TutorAssistantPage() {
   if (isUserLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        <LoadingAnimation />
       </div>
     );
   }

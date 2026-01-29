@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { AnimatedVoiceButton } from '@/components/ui/animated-voice-button';
+import { LoadingAnimation } from '@/components/ui/loading-animation';
 
 
 interface Message {
@@ -203,8 +204,8 @@ export default function AiTutorPage() {
 
   if (isUserLoading) {
     return (
-        <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-200px)] py-16 px-4">
-            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        <div className="container mx-auto flex flex-col items-center justify-center min-h-screen">
+            <LoadingAnimation />
         </div>
     );
   }

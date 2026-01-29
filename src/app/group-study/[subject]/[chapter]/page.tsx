@@ -19,6 +19,7 @@ import { explainChatMessage } from '@/ai/actions/explain-chat-message';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
+import { LoadingAnimation } from '@/components/ui/loading-animation';
 
 const MessageSkeleton = () => (
     <div className="space-y-6 p-4">
@@ -166,7 +167,7 @@ export default function ChapterChatPage() {
   };
   
   if (isUserLoading) {
-    return <div className="container mx-auto flex justify-center items-center h-screen"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+    return <div className="container mx-auto flex justify-center items-center h-screen"><LoadingAnimation /></div>;
   }
   
   if (!user) {

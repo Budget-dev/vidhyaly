@@ -49,7 +49,7 @@ export function Header() {
 
   const renderAuthSection = () => {
     if (isUserLoading) {
-      return <Loader2 className="h-6 w-6 animate-spin" />;
+      return <div className="w-[78px] flex justify-center"><Loader2 className="h-6 w-6 animate-spin" /></div>;
     }
     if (user) {
       return <UserMenu user={user} />;
