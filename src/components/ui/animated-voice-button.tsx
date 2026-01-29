@@ -6,7 +6,7 @@ import { Phone } from 'lucide-react';
 export function AnimatedVoiceButton() {
   return (
     <Link href="/tutor-assistant" className="group flex flex-col items-center gap-2 text-primary hover:text-accent transition-colors">
-        <div className="loader" style={{ '--size': '0.6' } as React.CSSProperties}>
+        <div className="loader" style={{ '--size': '0.5' } as React.CSSProperties}>
           <svg width="100" height="100" viewBox="0 0 100 100">
             <defs>
               <mask id="clipping">

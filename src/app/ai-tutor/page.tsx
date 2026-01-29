@@ -346,7 +346,7 @@ export default function AiTutorPage() {
                             </Select>
                         </div>
 
-                        <div className="relative w-full h-64 rounded-lg flex flex-col items-center justify-center text-center p-4">
+                        <div className="relative w-full h-48 rounded-lg flex flex-col items-center justify-center text-center p-4">
                             <AnimatedVoiceButton />
                         </div>
 
