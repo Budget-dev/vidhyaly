@@ -35,4 +35,8 @@ export default function FlashcardsPage() {
       </div>
       
       <div className="text-center mt-16">
-        <p className="text-sm text-muted
+        <p className="text-sm text-muted-foreground">Note: Study materials are for NEET revision practice based on NCERT concepts.</p>
+      </div>
+    </div>
+  );
+}
