@@ -156,6 +156,21 @@ export default function SmartLearnPage() {
     );
   }
 
+  if (!user) {
+    return (
+      <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-200px)] py-16 px-4">
+        <div className="text-center">
+          <Wand2 className="mx-auto h-12 w-12 text-primary" />
+          <h2 className="mt-4 text-2xl font-bold">Authentication Required</h2>
+          <p className="mt-2 text-muted-foreground">Please log in to use the Smart Learn feature.</p>
+          <Button asChild className="mt-6">
+            <Link href="/login">Log In</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="container mx-auto max-w-4xl py-12 px-4">
       <div className="text-center mb-10">

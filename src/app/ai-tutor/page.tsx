@@ -200,6 +200,21 @@ export default function AiTutorPage() {
     );
   }
 
+  if (!user) {
+    return (
+      <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-200px)] py-16 px-4">
+        <div className="text-center">
+          <Bot className="mx-auto h-12 w-12 text-primary" />
+          <h2 className="mt-4 text-2xl font-bold">Authentication Required</h2>
+          <p className="mt-2 text-muted-foreground">Please log in to use the AI Tutor.</p>
+          <Button asChild className="mt-6">
+            <Link href="/login">Log In</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="container mx-auto max-w-7xl h-[calc(100vh-80px)] py-4 px-4">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-full">
@@ -228,7 +243,6 @@ export default function AiTutorPage() {
                   {messages.length === 0 && (
                     <div className="text-center text-muted-foreground p-8">
                       <p>Start the conversation by asking a question or clicking the mic to speak.</p>
-                       {!user && <p className="text-sm mt-2">Note: <Link href="/login" className="underline font-semibold text-primary">Log in</Link> to get a more personalized experience.</p>}
                     </div>
                   )}
                   {messages.map((message, index) => (
@@ -351,5 +365,3 @@ export default function AiTutorPage() {
     </div>
   );
 }
-
-    
