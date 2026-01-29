@@ -120,7 +120,7 @@ export default function ProfilePage() {
         { level: 1, name: "Novice Learner", condition: (analytics?.mcqsAttempted || 0) >= 10 },
         { level: 2, name: "Consistent Scholar", condition: (analytics?.currentStreak || 0) >= 7 },
         { level: 3, name: "Flashcard Fanatic", condition: (analytics?.flashcardsStudied || 0) >= 100 },
-        { level: 4, name: "MCQ Master", condition: (analytics?.mcqsAttempted || 0) >= 50 && (analytics && analytics.mcqsAttempted > 0 ? Math.round((analytics.mcqsCorrect / analytics.mcqsAttempted) * 100) : 0) >= 90 },
+        { level: 4, name: "MCQ Master", condition: (analytics && analytics.mcqsAttempted > 0 ? Math.round((analytics.mcqsCorrect / analytics.mcqsAttempted) * 100) : 0) >= 90 },
     ].filter(a => a.condition);
 
     const handleShare = async () => {
@@ -138,7 +138,11 @@ export default function ProfilePage() {
             } else {
                 throw new Error('Web Share API not supported');
             }
-        } catch (error) {
+        } catch (error: any) {
+            if (error.name === 'NotAllowedError') {
+                // User cancelled the share action, this is not an error.
+                return;
+            }
             console.error('Sharing failed, falling back to clipboard:', error);
             navigator.clipboard.writeText(url);
             toast({

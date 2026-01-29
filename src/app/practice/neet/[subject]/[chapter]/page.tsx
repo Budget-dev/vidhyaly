@@ -217,7 +217,11 @@ export default function MCQPracticePage() {
             } else {
                 throw new Error('Web Share API not supported');
             }
-        } catch (error) {
+        } catch (error: any) {
+            if (error.name === 'NotAllowedError') {
+                // User cancelled the share action, this is not an error.
+                return;
+            }
             console.error('Sharing failed, falling back to clipboard:', error);
             navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
             toast({
