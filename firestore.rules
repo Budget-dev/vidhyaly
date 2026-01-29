@@ -26,6 +26,12 @@ service cloud.firestore {
         allow update, delete: if false;
     }
 
+    // User Progress Rules:
+    // - A user can only read or write their own progress document.
+    match /progress/{userId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
     // --- PUBLIC CONTENT RULES ---
     
     // Public collections are read-only for all clients.
@@ -42,6 +48,11 @@ service cloud.firestore {
     }
 
     match /mcqs/{mcqId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /lessons/{lessonId} {
       allow read: if true;
       allow write: if false;
     }

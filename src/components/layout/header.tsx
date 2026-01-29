@@ -44,7 +44,7 @@ export function Header() {
   ];
 
   const teacherTools = [
-    { href: '/live', label: 'Live', icon: Signal },
+    { href: '/live', label: 'Live Teacher', icon: Signal },
   ];
 
   const renderAuthSection = () => {

@@ -158,3 +158,33 @@ export const ExplainChatMessageOutputSchema = z.object({
   explanation: z.string().describe("The AI-generated explanation of the message concept."),
 });
 export type ExplainChatMessageOutput = z.infer<typeof ExplainChatMessageOutputSchema>;
+
+// Whiteboard Lesson Generation
+export const WhiteboardLessonInputSchema = z.object({
+  subject: z.string(),
+  chapter: z.string(),
+  topic: z.string(),
+});
+export type WhiteboardLessonInput = z.infer<typeof WhiteboardLessonInputSchema>;
+
+const WhiteboardElementSchema = z.object({
+    type: z.enum(['text', 'formula']),
+    content: z.string().optional(),
+    latex: z.string().optional(),
+    position: z.object({
+        x: z.number(),
+        y: z.number(),
+    }),
+});
+
+const WhiteboardStepSchema = z.object({
+    step: z.number(),
+    voice: z.string(),
+    elements: z.array(WhiteboardElementSchema),
+});
+
+export const WhiteboardLessonOutputSchema = z.object({
+  lessonId: z.string(),
+  steps: z.array(WhiteboardStepSchema),
+});
+export type WhiteboardLessonOutput = z.infer<typeof WhiteboardLessonOutputSchema>;
