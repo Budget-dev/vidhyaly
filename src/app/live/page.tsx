@@ -11,13 +11,9 @@ import { Input } from '@/components/ui/input';
 import { Loader2, Wand2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { generateWhiteboardLesson } from '@/ai/actions/generate-whiteboard-lesson';
-import { useRouter } from 'next/navigation';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { getFirebaseServices } from '@/firebase/config';
 import { useUser } from '@/firebase/auth/use-user';
 import Link from 'next/link';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
+import type { WhiteboardLessonOutput } from '@/lib/types';
 
 const lessonFormSchema = z.object({
   subject: z.string().min(1, 'Subject is required.'),
@@ -29,8 +25,8 @@ type LessonFormInput = z.infer<typeof lessonFormSchema>;
 
 export default function LiveTeacherPage() {
   const [isLoading, setIsLoading] = useState(false);
+  const [generatedLesson, setGeneratedLesson] = useState<WhiteboardLessonOutput | null>(null);
   const { toast } = useToast();
-  const router = useRouter();
   const { user, isUserLoading } = useUser();
 
   const form = useForm<LessonFormInput>({
@@ -44,36 +40,18 @@ export default function LiveTeacherPage() {
 
   const onSubmit = async (data: LessonFormInput) => {
     setIsLoading(true);
+    setGeneratedLesson(null);
     try {
       // 1. Generate lesson from AI
       const result = await generateWhiteboardLesson(data);
       
-      // 2. Save lesson to Firestore (non-blocking)
-      const { firestore } = getFirebaseServices();
-      const lessonId = result.lessonId;
-      const lessonRef = doc(firestore, 'lessons', lessonId);
-      
-      const lessonData = {
-        ...result,
-        createdAt: serverTimestamp(),
-      };
-
-      setDoc(lessonRef, lessonData).catch(serverError => {
-        const permissionError = new FirestorePermissionError({
-          path: lessonRef.path,
-          operation: 'create',
-          requestResourceData: lessonData,
-        });
-        errorEmitter.emit('permission-error', permissionError);
-      });
+      // 2. Display the generated lesson for manual seeding
+      setGeneratedLesson(result);
 
       toast({
         title: 'Lesson Generated!',
-        description: `Redirecting you to the whiteboard for ${data.topic}...`,
+        description: `Scroll down to see the lesson JSON. You can copy this to seed your database.`,
       });
-
-      // 3. Redirect to the whiteboard player page optimistically
-      router.push(`/live/whiteboard/${lessonId}`);
 
     } catch (error) {
       console.error('Lesson generation error:', error);
@@ -82,7 +60,8 @@ export default function LiveTeacherPage() {
         title: 'Generation Failed',
         description: 'An AI error occurred while generating the lesson. Please try again.',
       });
-      setIsLoading(false);
+    } finally {
+        setIsLoading(false);
     }
   };
   
@@ -168,12 +147,28 @@ export default function LiveTeacherPage() {
                 ) : (
                   <Wand2 className="mr-2 h-5 w-5" />
                 )}
-                Generate Lesson & Start Whiteboard
+                Generate Lesson
               </Button>
             </form>
           </Form>
         </CardContent>
       </Card>
+
+      {generatedLesson && (
+        <Card className="mt-8">
+          <CardHeader>
+            <CardTitle>Generated Lesson JSON</CardTitle>
+            <CardDescription>
+              Copy the content below and manually add it as a new document in your Firestore 'lessons' collection. Use the `lessonId` as the document ID.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <pre className="p-4 bg-secondary rounded-md overflow-x-auto text-sm">
+              {JSON.stringify(generatedLesson, null, 2)}
+            </pre>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
