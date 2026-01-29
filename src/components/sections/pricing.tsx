@@ -13,8 +13,8 @@ const tiers = [
   },
   {
     name: "Pro",
-    price: "₹199",
-    pricePeriod: "/ month",
+    price: "₹0",
+    pricePeriod: "",
     description: "For serious learners who want to excel.",
     features: [
       "Everything in Free, plus:",
@@ -24,16 +24,16 @@ const tiers = [
       "Advanced analytics",
       "Practice tests"
     ],
-    buttonText: "Unlock Pro",
+    buttonText: "Get Pro for Free",
     variant: 'primary',
     isPopular: true,
   },
   {
     name: "Team",
-    price: "Contact Us",
+    price: "₹0",
     description: "For schools and organizations.",
     features: ["All Pro features", "Centralized billing", "User management", "Priority support"],
-    buttonText: "Contact Sales",
+    buttonText: "Contact Us",
     variant: 'secondary'
   },
 ];
