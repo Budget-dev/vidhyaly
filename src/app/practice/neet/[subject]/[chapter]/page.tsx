@@ -202,17 +202,28 @@ export default function MCQPracticePage() {
     const accuracy = Math.round((score / shuffledMCQs.length) * 100);
     const isPerfectScore = accuracy === 100 && shuffledMCQs.length >= 10;
     
-    const handleShareAchievement = () => {
+    const handleShareAchievement = async () => {
         const shareText = `I got a perfect score on the ${chapter} quiz on QuizletPro! 🏆`;
-        if (navigator.share) {
-            navigator.share({
-                title: 'QuizletPro Achievement!',
-                text: shareText,
-                url: window.location.href,
-            }).catch(console.error);
-        } else {
-            navigator.clipboard.writeText(`${shareText} ${window.location.href}`);
-            toast({ title: 'Achievement Copied!', description: 'Share your perfect score with your friends!' });
+        const shareUrl = window.location.href;
+        const shareData = {
+            title: 'QuizletPro Achievement!',
+            text: shareText,
+            url: shareUrl,
+        };
+    
+        try {
+            if (navigator.share) {
+                await navigator.share(shareData);
+            } else {
+                throw new Error('Web Share API not supported');
+            }
+        } catch (error) {
+            console.error('Sharing failed, falling back to clipboard:', error);
+            navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
+            toast({
+                title: 'Achievement Copied',
+                description: 'Could not open share dialog. Copied to clipboard instead!',
+            });
         }
     };
 

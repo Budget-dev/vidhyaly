@@ -152,21 +152,27 @@ export default function FlashcardPlayerPage() {
       setIsFlipped(!isFlipped);
   }
 
-  const handleShareCard = (card: NEETFlashcard) => {
+  const handleShareCard = async (card: NEETFlashcard) => {
     const shareText = `Can you guess the answer to this flashcard from QuizletPro?\n\nSubject: ${subject}\nChapter: ${chapter}\n\nFront: "${card.front}"`;
     const shareUrl = window.location.href;
+    const shareData = {
+        title: 'QuizletPro Flashcard Challenge!',
+        text: shareText,
+        url: shareUrl,
+    };
 
-    if (navigator.share) {
-        navigator.share({
-            title: 'QuizletPro Flashcard Challenge!',
-            text: shareText,
-            url: shareUrl,
-        }).catch(console.error);
-    } else {
+    try {
+        if (navigator.share) {
+            await navigator.share(shareData);
+        } else {
+            throw new Error('Web Share API not supported');
+        }
+    } catch (error) {
+        console.error('Sharing failed, falling back to clipboard:', error);
         navigator.clipboard.writeText(`${shareText}\n\nCheck it out here: ${shareUrl}`);
         toast({
-            title: 'Card Content Copied!',
-            description: 'Share this flashcard with your friends.'
+            title: 'Card Content Copied',
+            description: 'Could not open share dialog. Copied to clipboard instead.',
         });
     }
   };

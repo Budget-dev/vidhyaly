@@ -123,18 +123,28 @@ export default function ProfilePage() {
         { level: 4, name: "MCQ Master", condition: (analytics?.mcqsAttempted || 0) >= 50 && (analytics && analytics.mcqsAttempted > 0 ? Math.round((analytics.mcqsCorrect / analytics.mcqsAttempted) * 100) : 0) >= 90 },
     ].filter(a => a.condition);
 
-    const handleShare = () => {
+    const handleShare = async () => {
         const url = window.location.href;
         const text = `Check out my learning progress on QuizletPro! I've earned ${achievements.length} achievements and my current streak is ${analytics?.currentStreak || 0} days.`;
-        if (navigator.share) {
-            navigator.share({
-                title: `${userProfile?.username}'s QuizletPro Profile`,
-                text: text,
-                url: url,
-            }).catch(console.error);
-        } else {
+        const shareData = {
+            title: `${userProfile?.username}'s QuizletPro Profile`,
+            text: text,
+            url: url,
+        };
+
+        try {
+            if (navigator.share) {
+                await navigator.share(shareData);
+            } else {
+                throw new Error('Web Share API not supported');
+            }
+        } catch (error) {
+            console.error('Sharing failed, falling back to clipboard:', error);
             navigator.clipboard.writeText(url);
-            toast({ title: 'Link Copied!', description: 'Profile link copied to your clipboard.' });
+            toast({
+                title: 'Link Copied',
+                description: 'Could not open share dialog. Profile link copied to clipboard instead.',
+            });
         }
     };
 
