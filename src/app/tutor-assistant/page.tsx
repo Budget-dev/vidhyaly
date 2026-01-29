@@ -15,32 +15,25 @@ import { Mic, Volume2, X, ChevronDown, Loader2 } from 'lucide-react';
 import { useUser } from '@/firebase/auth/use-user';
 import Link from 'next/link';
 
-// A component to render the animated sphere visualization from the image
-const TutorAnimation = ({ isProcessing }: { isProcessing: boolean }) => (
-  <div
-    className={`relative h-64 w-64 md:h-80 md:w-80 flex items-center justify-center transition-transform duration-500 ${isProcessing ? 'scale-105' : ''}`}
-  >
-    <div
-      className="absolute inset-0 rounded-full bg-gradient-to-br from-green-400/20 to-cyan-400/20"
-      style={{
-        animation: `pulse-glow ${isProcessing ? '2s' : '4s'} infinite ease-in-out`,
-      }}
-    />
-    <style jsx>{`
-      @keyframes pulse-glow {
-        0%,
-        100% {
-          transform: scale(1);
-          opacity: 0.7;
-        }
-        50% {
-          transform: scale(1.05);
-          opacity: 1;
-        }
-      }
-    `}</style>
-  </div>
+const TutorAnimation = () => (
+    <div className="loader" style={{ '--size': 2.5 } as React.CSSProperties}>
+        <svg width="100" height="100" viewBox="0 0 100 100">
+            <defs>
+                <mask id="clipping">
+                    <polygon points="0,0 100,0 100,100 0,100" fill="black"></polygon>
+                    <polygon points="25,25 75,25 50,75" fill="white"></polygon>
+                    <polygon points="50,25 75,75 25,75" fill="white"></polygon>
+                    <polygon points="35,35 65,35 50,65" fill="white"></polygon>
+                    <polygon points="35,35 65,35 50,65" fill="white"></polygon>
+                    <polygon points="35,35 65,35 50,65" fill="white"></polygon>
+                    <polygon points="35,35 65,35 50,65" fill="white"></polygon>
+                </mask>
+            </defs>
+        </svg>
+        <div className="box"></div>
+    </div>
 );
+
 
 // Function to format time from seconds into MM:SS
 const formatTime = (seconds: number) => {
@@ -222,7 +215,7 @@ export default function TutorAssistantPage() {
         </div>
 
       <div className="flex flex-col items-center justify-center flex-grow">
-        <TutorAnimation isProcessing={isProcessing || isSpeaking} />
+        <TutorAnimation />
         <div className="text-center mt-8">
           <p className="text-muted-foreground">On call with Tutor Assistant</p>
           <p className="text-5xl font-mono font-bold mt-2 tracking-wider">
