@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { placeHolderImages } from '@/lib/placeholder-images';
 import { Dna, FlaskConical, Atom, BrainCircuit, Bot, CheckCircle, Percent, BookOpen } from "lucide-react";
+import { AnimatedButton } from "../ui/animated-button";
 
 const HeroBackgroundIcons = () => (
   <div className="absolute inset-0 z-0 overflow-hidden">
@@ -53,10 +54,10 @@ export function Hero() {
           <p className="max-w-md text-lg text-muted-foreground">
             The intelligent study platform built for ambitious learners who demand more than memorization.
           </p>
-          <div className="flex w-full flex-col gap-4 sm:w-auto sm:flex-row">
-            <Button size="lg" className="bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4] text-white font-bold shadow-soft transition-transform hover:scale-105">
+          <div className="flex w-full flex-col gap-4 sm:w-auto sm:flex-row sm:items-center">
+            <AnimatedButton href="/signup">
               Start Learning Free
-            </Button>
+            </AnimatedButton>
             <Button size="lg" variant="outline">
               See How It Works
             </Button>

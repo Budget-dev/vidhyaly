@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { AnimatedButton } from "../ui/animated-button";
 
 export function Cta() {
   return (
@@ -13,9 +13,9 @@ export function Cta() {
             Join millions of students and professionals who are already studying smarter with QuizPro.
           </p>
           <div className="mt-8 flex justify-center">
-            <Button size="lg" className="bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4] text-white font-bold shadow-lg transition-transform hover:scale-105">
+            <AnimatedButton href="/signup">
               Start Learning Free Today
-            </Button>
+            </AnimatedButton>
           </div>
         </div>
       </div>
