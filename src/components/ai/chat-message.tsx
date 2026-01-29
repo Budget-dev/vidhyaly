@@ -1,3 +1,4 @@
+
 'use client';
 import { memo } from 'react';
 import { cn } from '@/lib/utils';
@@ -61,3 +62,5 @@ const ChatMessage = memo(function ChatMessage({ message, avatarIcon, userInitial
 });
 
 export default ChatMessage;
+
+    

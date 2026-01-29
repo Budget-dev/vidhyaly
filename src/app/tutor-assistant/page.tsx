@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -189,21 +190,21 @@ export default function TutorAssistantPage() {
 
   return (
     <div className="relative flex h-screen flex-col items-center justify-between overflow-hidden bg-background p-4 text-foreground">
-        <div className="absolute top-8 left-4 right-4 max-w-2xl mx-auto text-center min-h-[4.5rem]">
-            {lastAnswer && <p className="text-lg mt-2">{lastAnswer}</p>}
+      <div className="absolute top-8 left-4 right-4 max-w-2xl mx-auto text-center min-h-[4.5rem]">
+          {lastAnswer && <p className="text-lg mt-2">{lastAnswer}</p>}
 
-            {!isProcessing && !isListening && !lastAnswer && (
-              <p className="text-muted-foreground">Click the mic to start speaking.</p>
-            )}
+          {!isProcessing && !isListening && !lastAnswer && (
+            <p className="text-muted-foreground">Click the mic to start speaking.</p>
+          )}
 
-            {isListening && (
-              <p className="text-muted-foreground animate-pulse">Listening...</p>
-            )}
+          {isListening && (
+            <p className="text-muted-foreground animate-pulse">Listening...</p>
+          )}
 
-            {isProcessing && !isListening && (
-                <p className="text-muted-foreground animate-pulse">Thinking...</p>
-            )}
-        </div>
+          {isProcessing && !isListening && (
+              <p className="text-muted-foreground animate-pulse">Thinking...</p>
+          )}
+      </div>
 
       <div className="flex flex-col items-center justify-center pt-24">
         <TutorAnimation />
@@ -251,3 +252,5 @@ export default function TutorAssistantPage() {
     </div>
   );
 }
+
+    

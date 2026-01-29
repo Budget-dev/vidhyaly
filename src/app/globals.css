@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -368,12 +369,12 @@
   left: calc(100% - var(--circle-container-offset) - var(--circle-container-diameter));
 }
 
-.theme-switch__checkbox:checked + .theme-switch__container .theme-switch__circle-container:hover {
-  left: calc(100% - var(--circle-container-offset) - var(--circle-container-diameter) - 0.187em)
-}
-
 .theme-switch__circle-container:hover {
   left: calc(var(--circle-container-offset) + 0.187em);
+}
+
+.theme-switch__checkbox:checked + .theme-switch__container .theme-switch__circle-container:hover {
+  left: calc(100% - var(--circle-container-offset) - var(--circle-container-diameter) - 0.187em)
 }
 
 .theme-switch__checkbox:checked + .theme-switch__container .theme-switch__moon {
@@ -683,7 +684,6 @@
   }
 
   .pl__ring--c {
-    animation-name: ringC;
     stroke: #06b6d4; /* Corresponds to to-[#06B6D4] in the gradient */
   }
 
@@ -855,3 +855,5 @@
     stroke-dashoffset: -440;
   }
 }
+
+    
