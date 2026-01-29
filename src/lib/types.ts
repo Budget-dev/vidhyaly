@@ -188,6 +188,7 @@ const WhiteboardStepSchema = z.object({
 export const WhiteboardLessonOutputSchema = z.object({
   lessonId: z.string(),
   steps: z.array(WhiteboardStepSchema),
+  createdAt: z.any().optional(),
 });
 export type WhiteboardLessonOutput = z.infer<typeof WhiteboardLessonOutputSchema>;
 

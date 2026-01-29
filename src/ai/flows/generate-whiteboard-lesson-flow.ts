@@ -1,14 +1,16 @@
 'use server';
 /**
  * @fileOverview An AI agent that generates a step-by-step whiteboard lesson.
- *
- * - generateWhiteboardLessonFlow - The Genkit flow definition.
+ * This flow includes a caching mechanism to avoid re-generating existing lessons.
  */
 import { ai } from '@/ai/genkit';
 import {
   WhiteboardLessonInputSchema,
   WhiteboardLessonOutputSchema,
+  type WhiteboardLessonOutput,
 } from '@/lib/types';
+import { getFirebaseServices } from '@/firebase/config';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 
 const systemPrompt = `You are a real classroom teacher teaching students using a BIG whiteboard.
 
@@ -125,12 +127,40 @@ export const generateWhiteboardLessonFlow = ai.defineFlow(
     inputSchema: WhiteboardLessonInputSchema,
     outputSchema: WhiteboardLessonOutputSchema,
   },
-  async input => {
-    const {output} = await prompt(input);
+  async (input): Promise<WhiteboardLessonOutput> => {
+    const { firestore } = getFirebaseServices();
     const lessonId = `${input.subject}_${input.chapter}_${input.topic}`.toLowerCase().replace(/\s+/g, '_');
-    return {
-      ...output!,
+    const lessonRef = doc(firestore, 'lessons', lessonId);
+
+    // 1. Check Firestore for a cached lesson
+    const lessonSnap = await getDoc(lessonRef);
+    if (lessonSnap.exists()) {
+      // If found, return the cached data
+      return lessonSnap.data() as WhiteboardLessonOutput;
+    }
+
+    // 2. If not found, generate the lesson using the AI prompt
+    const {output} = await prompt(input);
+    
+    if (!output) {
+      throw new Error("AI failed to generate lesson content.");
+    }
+    
+    const newLessonData: WhiteboardLessonOutput = {
+      ...output,
       lessonId: lessonId,
+      createdAt: serverTimestamp(),
     };
+
+    // 3. Save the newly generated lesson to Firestore to cache it.
+    // This is non-blocking and will not delay the response to the user.
+    setDoc(lessonRef, newLessonData).catch(error => {
+      // Log the error for debugging, but don't block the user.
+      // The lesson will simply not be cached if this fails.
+      console.error("Failed to cache lesson to Firestore:", error);
+    });
+
+    // 4. Return the new lesson data to the user immediately.
+    return newLessonData;
   }
 );

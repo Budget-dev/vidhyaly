@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Loader2, Wand2 } from 'lucide-react';
+import { Loader2, Wand2, Play, CheckCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { generateWhiteboardLesson } from '@/ai/actions/generate-whiteboard-lesson';
 import { useUser } from '@/firebase/auth/use-user';
@@ -42,15 +42,14 @@ export default function LiveTeacherPage() {
     setIsLoading(true);
     setGeneratedLesson(null);
     try {
-      // 1. Generate lesson from AI
+      // This action now generates AND caches the lesson in Firestore
       const result = await generateWhiteboardLesson(data);
       
-      // 2. Display the generated lesson for manual seeding
       setGeneratedLesson(result);
 
       toast({
-        title: 'Lesson Generated!',
-        description: `Scroll down to see the lesson JSON. You can copy this to seed your database.`,
+        title: 'Lesson Ready!',
+        description: `Your lesson on "${data.topic}" is ready to view.`,
       });
 
     } catch (error) {
@@ -58,7 +57,7 @@ export default function LiveTeacherPage() {
       toast({
         variant: 'destructive',
         title: 'Generation Failed',
-        description: 'An AI error occurred while generating the lesson. Please try again.',
+        description: 'An error occurred while generating the lesson. Please try again.',
       });
     } finally {
         setIsLoading(false);
@@ -96,7 +95,7 @@ export default function LiveTeacherPage() {
         <CardHeader>
           <CardTitle>Create a New Lesson</CardTitle>
           <CardDescription>
-            Tell the AI what you want to learn.
+            Tell the AI what you want to learn. If a lesson already exists, it will be loaded instantly.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -155,18 +154,24 @@ export default function LiveTeacherPage() {
       </Card>
 
       {generatedLesson && (
-        <Card className="mt-8">
-          <CardHeader>
-            <CardTitle>Generated Lesson JSON</CardTitle>
-            <CardDescription>
-              Copy the content below and manually add it as a new document in your Firestore 'lessons' collection. Use the `lessonId` as the document ID.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <pre className="p-4 bg-secondary rounded-md overflow-x-auto text-sm">
-              {JSON.stringify(generatedLesson, null, 2)}
-            </pre>
-          </CardContent>
+        <Card className="mt-8 bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800">
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-green-700 dark:text-green-300">
+                    <CheckCircle className="h-6 w-6" />
+                    Lesson Ready!
+                </CardTitle>
+                <CardDescription className="text-green-600 dark:text-green-400">
+                    Your lesson has been generated and saved. You can start learning now or come back to it later.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <Button asChild className="w-full font-bold">
+                    <Link href={`/live/whiteboard/${generatedLesson.lessonId}`}>
+                        <Play className="mr-2 h-5 w-5" />
+                        Start Lesson
+                    </Link>
+                </Button>
+            </CardContent>
         </Card>
       )}
     </div>
