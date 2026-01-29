@@ -178,7 +178,7 @@ export default function TutorAssistantPage() {
   const handleEndCall = () => {
     window.speechSynthesis.cancel();
     recognitionRef.current?.stop();
-    router.push('/');
+    router.back();
   };
   
   if (isUserLoading) {

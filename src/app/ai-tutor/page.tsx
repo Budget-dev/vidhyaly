@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Bot, Loader2, Send, User as UserIcon, Volume2, Mic, Square, Phone } from 'lucide-react';
+import { Bot, Loader2, Send, User as UserIcon, Volume2, Mic, Square } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/firebase/auth/use-user';
 import Link from 'next/link';
@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { AnimatedVoiceButton } from '@/components/ui/animated-voice-button';
 
 
 interface Message {
@@ -231,14 +232,6 @@ export default function AiTutorPage() {
         <div className="md:col-span-2 h-full flex flex-col">
            <Card className="w-full h-full flex flex-col shadow-soft">
             <CardHeader className="text-center border-b relative">
-              <div className="absolute top-4 right-4">
-                <Button asChild variant="outline">
-                    <Link href="/tutor-assistant">
-                        <Phone className="mr-2 h-4 w-4" />
-                        Start Live Call
-                    </Link>
-                </Button>
-              </div>
               <CardTitle className="text-2xl font-bold flex items-center justify-center gap-2">
                 <Bot className="text-accent" />
                 QuizletPro AI Tutor
@@ -361,9 +354,13 @@ export default function AiTutorPage() {
                                 {isSpeaking ? '🔊 Speaking...' : 'Ask a question to start the lesson!'}
                             </p>
                         </div>
+
+                        <div className="flex justify-center my-6">
+                           <AnimatedVoiceButton />
+                        </div>
                     </div>
 
-                    <div className="flex items-center gap-4 mt-6">
+                    <div className="flex items-center gap-4 mt-auto">
                         <Button onClick={() => {
                             const lastMessage = messages.filter(m => m.role === 'model').pop();
                             if (lastMessage) speakResponse(lastMessage.content);
@@ -382,5 +379,3 @@ export default function AiTutorPage() {
     </div>
   );
 }
-
-    
