@@ -75,7 +75,7 @@ export function UserMenu({ user }: UserMenuProps) {
           <LayoutDashboard className="mr-2 h-4 w-4" />
           <span>Dashboard</span>
         </DropdownMenuItem>
-        <DropdownMenuItem className="cursor-pointer">
+        <DropdownMenuItem onSelect={() => router.push('/profile')} className="cursor-pointer">
           <UserIcon className="mr-2 h-4 w-4" />
           <span>Profile</span>
         </DropdownMenuItem>
