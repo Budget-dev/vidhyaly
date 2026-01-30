@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { ShieldAlert, Key, Save, RefreshCw, Loader2, Bot, CheckCircle2, XCircle } from 'lucide-react';
+import { ShieldAlert, Key, Save, RefreshCw, Loader2, Bot, CheckCircle2, XCircle, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 
 export default function AIConfigPage() {
@@ -21,7 +21,7 @@ export default function AIConfigPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isLoadingConfig, setIsLoadingConfig] = useState(true);
   const [isTesting, setIsTesting] = useState(false);
-  const [testResult, setTestResult] = useState<'success' | 'error' | null>(null);
+  const [testResult, setTestResult] = useState<{ success: boolean; message?: string } | null>(null);
   const { toast } = useToast();
 
   const fetchConfig = async () => {
@@ -74,15 +74,23 @@ export default function AIConfigPage() {
     setIsTesting(true);
     setTestResult(null);
     try {
-      const isOk = await checkAIServiceStatus();
-      setTestResult(isOk ? 'success' : 'error');
-      toast({
-        title: isOk ? "Connection Verified" : "Connection Failed",
-        description: isOk ? "The AI service is responding correctly." : "The current API key is invalid or quota-limited.",
-        variant: isOk ? "default" : "destructive"
-      });
-    } catch (e) {
-      setTestResult('error');
+      const result = await checkAIServiceStatus();
+      setTestResult(result);
+      
+      if (result.success) {
+        toast({
+          title: "Connection Verified",
+          description: "The AI service is responding correctly.",
+        });
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Connection Failed",
+          description: result.message || "The service returned an error.",
+        });
+      }
+    } catch (e: any) {
+      setTestResult({ success: false, message: e.message });
     } finally {
       setIsTesting(false);
     }
@@ -130,8 +138,8 @@ export default function AIConfigPage() {
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium flex items-center justify-between">
               Active Credentials
-              {testResult === 'success' && <span className="flex items-center text-green-600 text-xs gap-1"><CheckCircle2 className="h-3 w-3" /> Verified</span>}
-              {testResult === 'error' && <span className="flex items-center text-destructive text-xs gap-1"><XCircle className="h-3 w-3" /> Failed</span>}
+              {testResult?.success && <span className="flex items-center text-green-600 text-xs gap-1"><CheckCircle2 className="h-3 w-3" /> Verified</span>}
+              {testResult && !testResult.success && <span className="flex items-center text-destructive text-xs gap-1"><AlertTriangle className="h-3 w-3" /> Issue Detected</span>}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -145,6 +153,16 @@ export default function AIConfigPage() {
               <p className="text-xs text-destructive mt-2 font-semibold">
                 WARNING: No Firestore override found. System is using environment variables.
               </p>
+            )}
+            {testResult && !testResult.success && (
+              <div className="mt-4 p-3 rounded-md bg-destructive/10 border border-destructive/20">
+                <p className="text-xs font-bold text-destructive flex items-center gap-2">
+                  <XCircle className="h-3 w-3" /> Detailed Error:
+                </p>
+                <p className="text-xs text-destructive mt-1 font-mono break-words">
+                  {testResult.message}
+                </p>
+              </div>
             )}
           </CardContent>
         </Card>
@@ -183,9 +201,9 @@ export default function AIConfigPage() {
             <CardTitle className="text-sm">Troubleshooting</CardTitle>
           </CardHeader>
           <CardContent className="text-xs space-y-2 text-muted-foreground">
-            <p>• Ensure your key has access to <strong>Gemini 1.5 Flash</strong>.</p>
+            <p>• Ensure your key has access to <strong>Gemini 1.5 Flash</strong> in Google AI Studio.</p>
             <p>• Use the <strong>Test Connection</strong> button after saving to verify connectivity.</p>
-            <p>• If you see "Authentication Failed" errors, check the key permissions in Google AI Studio.</p>
+            <p>• <strong>Rate Limits:</strong> Free tier keys have strict per-minute limits.</p>
           </CardContent>
         </Card>
       </div>
