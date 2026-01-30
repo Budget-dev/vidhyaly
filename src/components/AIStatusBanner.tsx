@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { checkAIServiceStatus } from '@/ai/actions/check-status';
 import { getUserAIConfig } from '@/ai/actions/admin-actions';
 import { useUser } from '@/firebase/auth/use-user';
@@ -13,29 +13,40 @@ export function AIStatusBanner() {
   const [isVisible, setIsVisible] = useState(false);
   const [configSource, setConfigSource] = useState<'user' | 'system'>('system');
 
-  useEffect(() => {
-    const hasSeenStatus = sessionStorage.getItem('ai_status_checked');
+  const performCheck = useCallback(async () => {
+    // Only show if not checked in this session OR if user identity changed
+    const hasSeenStatus = sessionStorage.getItem(`ai_status_checked_${user?.uid || 'guest'}`);
     if (hasSeenStatus) {
-      setStatus(null);
-      return;
-    }
-
-    const performCheck = async () => {
-      const isOperational = await checkAIServiceStatus();
-      setStatus(isOperational.success ? 'success' : 'error');
-      
+      // Still need to update source badge quietly
       if (user) {
         const config = await getUserAIConfig(user.uid);
         if (config.exists) setConfigSource('user');
+        else setConfigSource('system');
+      } else {
+        setConfigSource('system');
       }
-      
-      setIsVisible(true);
-      sessionStorage.setItem('ai_status_checked', 'true');
-    };
+      return;
+    }
 
-    const timer = setTimeout(performCheck, 1000);
-    return () => clearTimeout(timer);
+    const isOperational = await checkAIServiceStatus();
+    setStatus(isOperational.success ? 'success' : 'error');
+    
+    if (user) {
+      const config = await getUserAIConfig(user.uid);
+      if (config.exists) setConfigSource('user');
+      else setConfigSource('system');
+    } else {
+      setConfigSource('system');
+    }
+    
+    setIsVisible(true);
+    sessionStorage.setItem(`ai_status_checked_${user?.uid || 'guest'}`, 'true');
   }, [user]);
+
+  useEffect(() => {
+    const timer = setTimeout(performCheck, 1500);
+    return () => clearTimeout(timer);
+  }, [performCheck]);
 
   const handleClose = () => {
     setIsVisible(false);
