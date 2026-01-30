@@ -1,4 +1,3 @@
-
 /**
  * @fileOverview A flow that generates flashcards from text input.
  *
@@ -6,7 +5,6 @@
  */
 
 import {ai} from '@/ai/genkit';
-import { gemini15Flash } from '@genkit-ai/google-genai';
 import {
   GenerateFlashcardsInputSchema,
   type GenerateFlashcardsInput,
@@ -18,7 +16,7 @@ const prompt = ai.definePrompt({
   name: 'generateFlashcardsPrompt',
   input: {schema: GenerateFlashcardsInputSchema},
   output: {schema: GenerateFlashcardsOutputSchema},
-  model: gemini15Flash,
+  model: 'googleai/gemini-1.5-flash',
   prompt: `You are a helpful AI assistant that generates flashcards from a given text.
 
   Given the following text:

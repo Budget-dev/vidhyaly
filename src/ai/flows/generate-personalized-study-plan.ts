@@ -1,4 +1,3 @@
-
 /**
  * @fileOverview Generates a personalized study plan based on user flashcards and learning goals.
  *
@@ -6,7 +5,6 @@
  */
 
 import {ai} from '@/ai/genkit';
-import { gemini15Flash } from '@genkit-ai/google-genai';
 import {
   GeneratePersonalizedStudyPlanInputSchema,
   type GeneratePersonalizedStudyPlanInput,
@@ -18,7 +16,7 @@ const prompt = ai.definePrompt({
   name: 'generatePersonalizedStudyPlanPrompt',
   input: {schema: GeneratePersonalizedStudyPlanInputSchema},
   output: {schema: GeneratePersonalizedStudyPlanOutputSchema},
-  model: gemini15Flash,
+  model: 'googleai/gemini-1.5-flash',
   prompt: `You are an AI tutor designed to create personalized study plans for students.
 
   Based on the provided flashcards and learning goals, create a detailed study plan that will help the student achieve their desired outcome.
