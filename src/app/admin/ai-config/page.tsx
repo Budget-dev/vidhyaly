@@ -11,13 +11,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { ShieldAlert, Key, Save, RefreshCw, Loader2, Bot, CheckCircle2, AlertTriangle, Cpu } from 'lucide-react';
+import { ShieldAlert, Key, Save, RefreshCw, Loader2, Bot, CheckCircle2, AlertTriangle, Cpu, Globe } from 'lucide-react';
 import Link from 'next/link';
 
 export default function AIConfigPage() {
   const { user, isUserLoading } = useUser();
   const [newKey, setNewKey] = useState('');
-  const [preferredModel, setPreferredModel] = useState('gemini-1.5-flash');
+  const [preferredModel, setPreferredModel] = useState('openai/gpt-4o-mini');
   const [currentConfig, setCurrentConfig] = useState<{ maskedKey: string; exists: boolean; preferredModel: string } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoadingConfig, setIsLoadingConfig] = useState(true);
@@ -49,7 +49,7 @@ export default function AIConfigPage() {
       await saveUserAIConfig(user.uid, newKey.trim(), preferredModel);
       toast({
         title: "Configuration Saved",
-        description: "Your personalized AI settings are now active.",
+        description: "Your personalized OpenRouter settings are now active.",
       });
       setNewKey('');
       await fetchConfig();
@@ -57,7 +57,7 @@ export default function AIConfigPage() {
       toast({
         variant: "destructive",
         title: "Validation Failed",
-        description: error.message || "Ensure your API key is valid and has Gemini access.",
+        description: error.message || "Ensure your OpenRouter API key is valid.",
       });
     } finally {
       setIsSaving(false);
@@ -71,7 +71,7 @@ export default function AIConfigPage() {
       const result = await checkAIServiceStatus();
       setTestResult(result);
       if (result.success) {
-        toast({ title: "Connected", description: "Your AI key is talking to Google correctly." });
+        toast({ title: "Connected", description: "Your AI key is talking to OpenRouter correctly." });
       }
     } catch (e: any) {
       setTestResult({ success: false, message: e.message });
@@ -98,10 +98,10 @@ export default function AIConfigPage() {
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold flex items-center gap-3">
-            <Cpu className="text-primary" />
+            <Globe className="text-primary" />
             AI Workspace Settings
           </h1>
-          <p className="text-muted-foreground mt-1">Configure your personal Gemini API key and model preferences.</p>
+          <p className="text-muted-foreground mt-1">Configure your personal OpenRouter API key and model preferences.</p>
         </div>
         <Button variant="outline" size="sm" onClick={handleTestConnection} disabled={isTesting || isLoadingConfig}>
           {isTesting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RefreshCw className="h-4 w-4 mr-2" />}
@@ -110,10 +110,10 @@ export default function AIConfigPage() {
       </div>
 
       <div className="grid gap-6">
-        <Card className="border-primary/20 bg-primary/5">
+        <Card className="border-primary/20 bg-primary/5 shadow-soft">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium flex items-center justify-between">
-              Active Profile
+              Active Provider: OpenRouter
               {currentConfig?.exists ? (
                 <span className="flex items-center text-green-600 text-xs gap-1"><CheckCircle2 className="h-3 w-3" /> User Key Active</span>
               ) : (
@@ -140,15 +140,15 @@ export default function AIConfigPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="shadow-soft">
           <CardHeader>
-            <CardTitle>Update AI Provider</CardTitle>
-            <CardDescription>Enter your Gemini API key from Google AI Studio. This key is stored securely and used only for your requests.</CardDescription>
+            <CardTitle>Update Provider Credentials</CardTitle>
+            <CardDescription>Enter your API key from <a href="https://openrouter.ai" target="_blank" className="text-primary underline">openrouter.ai</a>. This key is used only for your requests.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="apiKey">Gemini API Key</Label>
-              <Input id="apiKey" type="password" placeholder="AIzaSy..." value={newKey} onChange={(e) => setNewKey(e.target.value)} />
+              <Label htmlFor="apiKey">OpenRouter API Key</Label>
+              <Input id="apiKey" type="password" placeholder="sk-or-v1-..." value={newKey} onChange={(e) => setNewKey(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="model">Preferred Model</Label>
@@ -157,19 +157,20 @@ export default function AIConfigPage() {
                   <SelectValue placeholder="Select a model" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="gemini-1.5-flash">Gemini 1.5 Flash (Fastest)</SelectItem>
-                  <SelectItem value="gemini-1.5-pro">Gemini 1.5 Pro (Most Capable)</SelectItem>
-                  <SelectItem value="gemini-pro">Gemini 1.0 Pro (Most Compatible)</SelectItem>
+                  <SelectItem value="openai/gpt-4o-mini">GPT-4o Mini (Fast + Cheap)</SelectItem>
+                  <SelectItem value="anthropic/claude-3.5-sonnet">Claude 3.5 Sonnet (Premium Reasoning)</SelectItem>
+                  <SelectItem value="google/gemini-flash-1.5">Gemini 1.5 Flash (via OpenRouter)</SelectItem>
+                  <SelectItem value="meta-llama/llama-3.1-8b-instruct">Llama 3.1 8B (Efficient)</SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-[10px] text-muted-foreground mt-1">If your key doesn't have 1.5 access, the system will automatically try 1.0 Pro.</p>
+              <p className="text-[10px] text-muted-foreground mt-1">Switch models instantly. Changes apply globally across the app.</p>
             </div>
           </CardContent>
           <CardFooter className="bg-secondary/30 border-t flex justify-between items-center p-4">
-            <p className="text-xs text-muted-foreground">Changes take effect immediately.</p>
+            <p className="text-xs text-muted-foreground">Encryption active for key storage.</p>
             <Button onClick={handleSave} disabled={isSaving || !newKey.trim()}>
               {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-              Update My Settings
+              Update AI Workspace
             </Button>
           </CardFooter>
         </Card>

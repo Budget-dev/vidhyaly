@@ -1,6 +1,7 @@
+
 'use server';
 /**
- * @fileOverview An AI agent that explains a chat message using the stable v1 API.
+ * @fileOverview Explains a chat message using OpenRouter.
  */
 
 import { ai } from '@/ai/genkit';
@@ -10,7 +11,7 @@ import {
   ExplainChatMessageOutputSchema,
   type ExplainChatMessageOutput,
 } from '@/lib/types';
-import { callGeminiV1 } from '../lib/gemini-v1';
+import { callOpenRouter } from '../lib/ai-provider';
 
 export const explainChatMessageFlow = ai.defineFlow(
   {
@@ -19,15 +20,18 @@ export const explainChatMessageFlow = ai.defineFlow(
     outputSchema: ExplainChatMessageOutputSchema,
   },
   async (input: ExplainChatMessageInput): Promise<ExplainChatMessageOutput> => {
-    const prompt = `You are an expert AI Tutor for NEET prep. 
-    Explain this message from a study group chat simply and concisely (under 50 words).
-    Subject: ${input.subject}
-    Chapter: ${input.chapter}
-    Message: "${input.messageText}"
-    
-    Return your response as a JSON object: {"explanation": "your explanation here"}`;
+    const messages = [
+      {
+        role: "system",
+        content: "You are an expert AI Tutor. Explain the user's message concisely (under 50 words) in JSON format: {\"explanation\": \"...\"}"
+      },
+      {
+        role: "user",
+        content: `Subject: ${input.subject}\nChapter: ${input.chapter}\nMessage: "${input.messageText}"`
+      }
+    ];
 
-    const result = await callGeminiV1(prompt);
+    const result = await callOpenRouter(messages);
     return { explanation: result.explanation || result.answer };
   }
 );

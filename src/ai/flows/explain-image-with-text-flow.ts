@@ -1,6 +1,7 @@
+
 'use server';
 /**
- * @fileOverview An AI agent that generates a text explanation from an image and a question using the stable v1 API.
+ * @fileOverview Image analysis using OpenRouter vision models.
  */
 
 import { ai } from '@/ai/genkit';
@@ -10,7 +11,7 @@ import {
   ExplainImageOutputSchema,
   type ExplainImageOutput,
 } from '@/lib/types';
-import { explainImageV1 } from '../lib/gemini-v1';
+import { explainImageOpenRouter } from '../lib/ai-provider';
 
 export const explainImageWithTextFlow = ai.defineFlow(
   {
@@ -19,7 +20,7 @@ export const explainImageWithTextFlow = ai.defineFlow(
     outputSchema: ExplainImageOutputSchema,
   },
   async (input: ExplainImageInput): Promise<ExplainImageOutput> => {
-    const result = await explainImageV1(input.imageDataUri, input.question);
+    const result = await explainImageOpenRouter(input.imageDataUri, input.question);
     return { explanation: result.explanation };
   }
 );

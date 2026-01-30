@@ -2,23 +2,28 @@
 'use server';
 
 import { getFirebaseServices } from '@/firebase/config';
-import { doc, setDoc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
-import { listAvailableModels } from '../lib/gemini-v1';
+import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 
 /**
- * Validates a Gemini API Key and saves it to the user's profile.
+ * Validates an OpenRouter API Key and saves it to the user's profile.
  */
 export async function saveUserAIConfig(userId: string, apiKey: string, preferredModel: string) {
   const { firestore } = getFirebaseServices();
   const userRef = doc(firestore, 'users', userId);
 
   try {
-    // 1. Pre-validation: Probe the key
-    await listAvailableModels(apiKey);
+    // Validation: Simple balance check to see if key is valid
+    const response = await fetch("https://openrouter.ai/api/v1/auth/key", {
+      headers: { "Authorization": `Bearer ${apiKey}` }
+    });
 
-    // 2. Persist
+    if (!response.ok) {
+      throw new Error("Invalid API Key provided.");
+    }
+
+    // Persist
     await updateDoc(userRef, {
-      geminiApiKey: apiKey.trim(),
+      geminiApiKey: apiKey.trim(), // Kept field name for db continuity
       preferredModel: preferredModel,
       updatedAt: serverTimestamp(),
     });
@@ -26,7 +31,7 @@ export async function saveUserAIConfig(userId: string, apiKey: string, preferred
     return { success: true };
   } catch (error: any) {
     console.error("AI Config Validation Failed:", error);
-    throw new Error("Validation Failed: The API key provided is invalid or has no model access.");
+    throw new Error("Validation Failed: The OpenRouter key provided is invalid.");
   }
 }
 
@@ -45,28 +50,11 @@ export async function getUserAIConfig(userId: string) {
           ? `${key.substring(0, 6)}...${key.substring(key.length - 4)}` 
           : key ? '********' : 'Not configured',
         exists: !!key,
-        preferredModel: data.preferredModel || 'gemini-1.5-flash'
+        preferredModel: data.preferredModel || 'openai/gpt-4o-mini'
       };
     }
     return { exists: false };
   } catch (error) {
     return { exists: false };
-  }
-}
-
-/**
- * SYSTEM ADMIN: Saves a global default key to Firestore.
- */
-export async function saveGlobalAIConfig(apiKey: string) {
-  const { firestore } = getFirebaseServices();
-  const configRef = doc(firestore, 'settings', 'ai');
-  try {
-    await setDoc(configRef, {
-      apiKey: apiKey.trim(),
-      updatedAt: serverTimestamp(),
-    }, { merge: true });
-    return { success: true };
-  } catch (error: any) {
-    throw new Error("Unauthorized: System configuration requires admin permissions.");
   }
 }

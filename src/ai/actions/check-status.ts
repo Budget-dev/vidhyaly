@@ -1,32 +1,30 @@
+
 'use server';
 
-import { callGeminiV1 } from '../lib/gemini-v1';
+import { callOpenRouter } from '../lib/ai-provider';
 
 /**
  * Performs a lightweight check to verify if the AI service is operational.
- * Returns an object with status and potential error message.
  */
 export async function checkAIServiceStatus(): Promise<{ success: boolean; message?: string }> {
   try {
-    // Simple handshake probe
-    const result = await callGeminiV1("Respond with only the word 'OK' if you are operational.", []);
+    const result = await callOpenRouter([
+      { role: "user", content: "Respond with only the word 'OK' in a JSON object: {\"status\": \"OK\"}" }
+    ]);
     
-    // Check various possible locations for the 'OK' confirmation
-    const responseText = (result.answer || result.explanation || result.status || "").toUpperCase();
-    
-    if (responseText.includes('OK')) {
+    if (result.status === 'OK' || result.answer?.includes('OK')) {
       return { success: true };
     }
     
     return { 
       success: false, 
-      message: "AI responded but did not return the expected handshake. Response: " + responseText.substring(0, 50) 
+      message: "AI responded but format was unexpected." 
     };
   } catch (error: any) {
     console.error("AI Status Check Failed:", error.message);
     return { 
       success: false, 
-      message: error.message || "An unknown network error occurred." 
+      message: error.message || "Connection to OpenRouter failed." 
     };
   }
 }
