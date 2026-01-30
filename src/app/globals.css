@@ -104,6 +104,120 @@
   }
 }
 
+/* From Uiverse.io by akshat-patel28, adapted for React */ 
+.status-card {
+  width: 330px;
+  height: 80px;
+  border-radius: 8px;
+  box-sizing: border-box;
+  padding: 10px 15px;
+  background-color: #ffffff;
+  box-shadow: rgba(149, 157, 165, 0.2) 0px 8px 24px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 15px;
+  border: 1px solid #eee;
+}
+
+.status-card.error {
+  border-color: #ffcccc;
+}
+
+.status-card .wave {
+  position: absolute;
+  transform: rotate(90deg);
+  left: -31px;
+  top: 32px;
+  width: 80px;
+  transition: fill 0.3s ease;
+}
+
+.status-card.success .wave {
+  fill: #04e4003a;
+}
+
+.status-card.error .wave {
+  fill: #e404003a;
+}
+
+.status-card .icon-container {
+  width: 35px;
+  height: 35px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 50%;
+  margin-left: 8px;
+}
+
+.status-card.success .icon-container {
+  background-color: #04e40048;
+}
+
+.status-card.error .icon-container {
+  background-color: #e4040048;
+}
+
+.status-card .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.status-card.success .icon {
+  color: #269b24;
+}
+
+.status-card.error .icon {
+  color: #9b2624;
+}
+
+.status-card .message-text-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  flex-grow: 1;
+}
+
+.status-card .message-text,
+.status-card .sub-text {
+  margin: 0;
+  cursor: default;
+}
+
+.status-card .message-text {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.status-card.success .message-text {
+  color: #269b24;
+}
+
+.status-card.error .message-text {
+  color: #9b2624;
+}
+
+.status-card .sub-text {
+  font-size: 12px;
+  color: #555;
+}
+
+.status-card .cross-icon {
+  width: 18px;
+  height: 18px;
+  color: #555;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.status-card .cross-icon:hover {
+  opacity: 0.7;
+}
+
 /* From Uiverse.io by cssbuttons-io, adapted for QuizletPro */
 .learn-more-btn {
   position: relative;

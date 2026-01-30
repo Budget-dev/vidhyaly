@@ -7,6 +7,7 @@ import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { ThemeProvider } from '@/components/theme-provider';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 import { ServiceNoticeModal } from '@/components/ServiceNoticeModal';
+import { AIStatusBanner } from '@/components/AIStatusBanner';
 
 export const metadata: Metadata = {
   title: 'QuizletPro - LEARN WITH FUN',
@@ -42,6 +43,7 @@ export default function RootLayout({
             <Footer />
             <Toaster />
             <ServiceNoticeModal />
+            <AIStatusBanner />
           </FirebaseClientProvider>
         </ThemeProvider>
       </body>
