@@ -303,6 +303,7 @@ export default function SmartLearnPage() {
                     <FileQuestion className="h-12 w-12 text-muted-foreground" />
                     <p className="mt-4 font-semibold text-muted-foreground">Your explanation will appear here.</p>
                 </CardContent>
+            </Card>
         )}
       </div>
 
