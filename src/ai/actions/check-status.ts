@@ -8,10 +8,12 @@ import { callGeminiV1 } from '../lib/gemini-v1';
  */
 export async function checkAIServiceStatus(): Promise<boolean> {
   try {
-    // A simple, low-token request to verify connectivity and API key validity.
+    // We expect callGeminiV1 to return a JSON-parsed object if possible,
+    // or a structured object { answer: "..." } if the model returns plain text.
     const result = await callGeminiV1("Respond with only the word 'OK' if you are operational.", []);
-    // We check if we got any valid response back.
-    return !!(result && (result.answer || result.explanation || result.status === 'OK'));
+    
+    // Check for any sign of life in the response object
+    return !!(result && (result.answer === 'OK' || result.explanation === 'OK' || result.status === 'OK' || result.answer?.includes('OK')));
   } catch (error) {
     console.error("AI Status Check Failed:", error);
     return false;

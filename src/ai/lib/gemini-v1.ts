@@ -10,8 +10,8 @@ export async function callGeminiV1(prompt: string, history: any[] = []) {
     throw new Error("GEMINI_API_KEY is not configured in environment variables.");
   }
 
-  // Use gemini-pro on v1 for maximum compatibility and text stability
-  const model = "gemini-pro";
+  // Use gemini-1.5-flash on v1 for maximum compatibility and text stability
+  const model = "gemini-1.5-flash";
   const url = `https://generativelanguage.googleapis.com/v1/models/${model}:generateContent?key=${apiKey}`;
 
   const contents = [
@@ -59,7 +59,8 @@ export async function callGeminiV1(prompt: string, history: any[] = []) {
     const cleanText = text.replace(/```json|```/gi, '').trim();
     return JSON.parse(cleanText);
   } catch (e) {
-    return { answer: text, mindmap: "" };
+    // Return a structured object if parsing fails (e.g. status check or model chat)
+    return { answer: text, mindmap: "", explanation: text };
   }
 }
 
@@ -67,8 +68,8 @@ export async function explainImageV1(imageDataUri: string, question: string) {
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_APIKEY;
   if (!apiKey) throw new Error("Missing API Key");
 
-  // Multimodal support on stable v1 endpoint uses gemini-pro-vision
-  const model = "gemini-pro-vision";
+  // Multimodal support on stable v1 endpoint uses gemini-1.5-flash
+  const model = "gemini-1.5-flash";
   const url = `https://generativelanguage.googleapis.com/v1/models/${model}:generateContent?key=${apiKey}`;
 
   const base64Data = imageDataUri.split(',')[1];
