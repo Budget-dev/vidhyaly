@@ -4,7 +4,6 @@
  */
 import { getFirebaseServices } from '@/firebase/config';
 import { doc, getDoc } from 'firebase/firestore';
-import { getAuth } from 'firebase/auth';
 
 /**
  * Fetches the API key and model context for the current request.
@@ -15,21 +14,23 @@ async function getAIContext(userId?: string, manualKey?: string) {
 
   const { firestore } = getFirebaseServices();
   
-  // 1. Try User-specific Key (requires userId to be passed from server action)
+  // 1. Try User-specific Key
   if (userId) {
     try {
+      // Security rules now allow 'get' so this server-side call succeeds
       const userSnap = await getDoc(doc(firestore, 'users', userId));
       if (userSnap.exists()) {
         const data = userSnap.data();
-        if (data.geminiApiKey) { // Field name kept for DB backward compatibility
+        const userKey = data.geminiApiKey;
+        if (userKey && typeof userKey === 'string' && userKey.trim() !== "") {
           return { 
-            key: data.geminiApiKey, 
+            key: userKey.trim(), 
             model: data.preferredModel || "openai/gpt-4o-mini" 
           };
         }
       }
-    } catch (e) {
-      console.warn(`User key fetch failed for ${userId}, falling back.`);
+    } catch (e: any) {
+      console.warn(`User key fetch failed for ${userId}: ${e.message}. Falling back to system defaults.`);
     }
   }
 
@@ -38,7 +39,7 @@ async function getAIContext(userId?: string, manualKey?: string) {
     const configSnap = await getDoc(doc(firestore, 'settings', 'ai'));
     if (configSnap.exists()) {
       const data = configSnap.data();
-      if (data.apiKey) return { key: data.apiKey, model: data.preferredModel || "openai/gpt-4o-mini" };
+      if (data.apiKey) return { key: data.apiKey.trim(), model: data.preferredModel || "openai/gpt-4o-mini" };
     }
   } catch (e) {
     console.warn("Global config unavailable.");
@@ -48,26 +49,26 @@ async function getAIContext(userId?: string, manualKey?: string) {
   const envKey = process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY;
   const envModel = process.env.PREFERRED_AI_MODEL || "openai/gpt-4o-mini";
   
-  if (!envKey) {
-    throw new Error("AI CONFIG ERROR: No OpenRouter API key found in User Profile, Admin Settings, or Environment.");
+  if (!envKey || envKey.includes('your-api-key')) {
+    throw new Error("AI CONFIG ERROR: No valid OpenRouter API key found. Please configure your key in Admin Settings.");
   }
 
-  return { key: envKey, model: envModel };
+  return { key: envKey.trim(), model: envModel };
 }
 
 export async function callOpenRouter(messages: any[], options?: { model?: string; userId?: string; manualKey?: string }) {
   const { key, model } = await getAIContext(options?.userId, options?.manualKey);
   const targetModel = options?.model || model;
 
-  if (!key || key.trim() === "") {
-    throw new Error("AI ERROR: API Key is empty. Please configure your key in Settings.");
+  if (!key) {
+    throw new Error("AI ERROR: API Key is missing. Please configure your key in Settings.");
   }
 
   try {
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${key.trim()}`,
+        "Authorization": `Bearer ${key}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://quizpro.ai",
         "X-Title": "QuizPro AI Tutor"
@@ -112,14 +113,14 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
   
   // Intelligent selection for vision-capable models
   let visionModel = "openai/gpt-4o-mini";
-  if (model.includes('gpt-4o') || model.includes('claude-3') || model.includes('gemini-1.5')) {
+  if (model.includes('gpt-4o') || model.includes('claude-3.5') || model.includes('gemini-1.5')) {
     visionModel = model;
   }
 
   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: {
-      "Authorization": `Bearer ${key.trim()}`,
+      "Authorization": `Bearer ${key}`,
       "Content-Type": "application/json",
       "HTTP-Referer": "https://quizpro.ai",
       "X-Title": "QuizPro Vision"
