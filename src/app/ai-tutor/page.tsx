@@ -2,12 +2,13 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { askAITutor } from '@/ai/actions/ai-tutor';
+import { getUserAIConfig } from '@/ai/actions/admin-actions';
 import { type AITutorInput } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Bot, Loader2, Send, Mic, Square, Volume2 } from 'lucide-react';
+import { Bot, Loader2, Send, Mic, Square, Volume2, ShieldCheck, Globe } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/firebase/auth/use-user';
 import Link from 'next/link';
@@ -16,6 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { AnimatedVoiceButton } from '@/components/ui/animated-voice-button';
 import { LoadingAnimation } from '@/components/ui/loading-animation';
 import ChatMessage from '@/components/ai/chat-message';
+import { Badge } from '@/components/ui/badge';
 
 
 interface Message {
@@ -37,6 +39,7 @@ export default function AiTutorPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [aiConfig, setAiConfig] = useState<{ exists: boolean; preferredModel: string } | null>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   
@@ -45,6 +48,13 @@ export default function AiTutorPage() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null);
+
+  // Load user AI config for transparency
+  useEffect(() => {
+    if (user) {
+      getUserAIConfig(user.uid).then(config => setAiConfig(config as any));
+    }
+  }, [user]);
 
   // Load voices from browser
   useEffect(() => {
@@ -231,7 +241,15 @@ export default function AiTutorPage() {
                 <Bot className="text-accent" />
                 QuizletPro AI Tutor
               </CardTitle>
-              <CardDescription>Your personal NEET study assistant. Ask me anything!</CardDescription>
+              <CardDescription className="flex flex-col items-center gap-1">
+                <span>Your personal NEET study assistant. Ask me anything!</span>
+                {aiConfig && (
+                  <Badge variant="outline" className="text-[10px] py-0 h-5 border-primary/20 bg-primary/5">
+                    {aiConfig.exists ? <ShieldCheck className="h-3 w-3 mr-1 text-green-600" /> : <Globe className="h-3 w-3 mr-1" />}
+                    Active: {aiConfig.preferredModel}
+                  </Badge>
+                )}
+              </CardDescription>
             </CardHeader>
             <CardContent className="flex-1 flex flex-col gap-4 overflow-hidden p-4">
               <ScrollArea className="flex-1 pr-4 -mr-4" ref={scrollAreaRef}>
