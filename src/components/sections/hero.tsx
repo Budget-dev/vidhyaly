@@ -1,11 +1,15 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { placeHolderImages } from '@/lib/placeholder-images';
 import { Dna, FlaskConical, Atom, BrainCircuit, Bot, CheckCircle, Percent, BookOpen } from "lucide-react";
 import { AnimatedButton } from "../ui/animated-button";
+import { useUser } from "@/firebase/auth/use-user";
+import Link from "next/link";
 
 const HeroBackgroundIcons = () => (
-  <div className="absolute inset-0 z-0 overflow-hidden">
+  <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
     <Dna className="absolute -top-8 -left-12 h-48 w-48 text-primary/5 opacity-50 -rotate-12" strokeWidth={1} />
     <FlaskConical className="absolute -bottom-12 -right-12 h-56 w-56 text-primary/5 opacity-50 rotate-12" strokeWidth={1} />
     <Atom className="absolute top-1/4 -right-16 h-64 w-64 text-primary/5 opacity-50 -rotate-12" strokeWidth={1} />
@@ -15,10 +19,12 @@ const HeroBackgroundIcons = () => (
 );
 
 export function Hero() {
+  const { user } = useUser();
   const heroImage1 = placeHolderImages.find(img => img.id === "hero-1");
+  const conversionLink = user ? "/practice-tests" : "/signup";
 
   return (
-    <section className="relative -mt-16 flex min-h-screen w-full items-center justify-center">
+    <section className="relative -mt-16 flex min-h-screen w-full items-center justify-center overflow-hidden">
       <div className="absolute inset-0 h-full w-full animated-gradient" />
       <div className="absolute inset-0 bg-background/80" />
 
@@ -36,7 +42,7 @@ export function Hero() {
       <HeroBackgroundIcons />
 
       <div className="relative z-10 mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 md:grid-cols-2">
-        <div className="flex flex-col items-start gap-6">
+        <div className="flex flex-col items-start gap-6 animate-fade-in-up">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2 rounded-full border border-border bg-secondary/50 px-4 py-1">
                 <span className="relative flex h-2 w-2">
@@ -55,15 +61,15 @@ export function Hero() {
             The intelligent study platform built for ambitious learners who demand more than memorization.
           </p>
           <div className="flex w-full flex-col gap-4 sm:w-auto sm:flex-row sm:items-center">
-            <AnimatedButton href="/signup">
-              Start Learning Free
+            <AnimatedButton href={conversionLink}>
+              {user ? "Continue Studying" : "Start Learning Free"}
             </AnimatedButton>
-            <Button size="lg" variant="outline">
-              See How It Works
+            <Button size="lg" variant="outline" asChild>
+              <Link href="/features">See How It Works</Link>
             </Button>
           </div>
         </div>
-        <div className="relative hidden h-[500px] w-full md:block">
+        <div className="relative hidden h-[500px] w-full md:block animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
             {/* AI Tutor Card */}
             <div className="absolute top-0 right-0 h-48 w-60 rounded-2xl bg-white/10 p-4 shadow-soft backdrop-blur-lg transform -rotate-12 transition-transform hover:scale-110 hover:rotate-0">
                 <div className="flex flex-col h-full items-center justify-center text-center text-foreground">

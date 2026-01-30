@@ -4,6 +4,7 @@
  * This flow includes a caching mechanism to avoid re-generating existing lessons.
  */
 import { ai } from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/google-genai';
 import {
   WhiteboardLessonInputSchema,
   WhiteboardLessonOutputSchema,
@@ -116,7 +117,7 @@ const prompt = ai.definePrompt({
     name: 'generateWhiteboardLessonPrompt',
     input: { schema: WhiteboardLessonInputSchema },
     output: { schema: WhiteboardLessonOutputSchema },
-    model: 'gemini-pro',
+    model: googleAI.model('gemini-1.5-flash'),
     prompt: `Teach {{subject}} - {{chapter}} - {{topic}}`,
     system: systemPrompt,
 });
@@ -136,7 +137,6 @@ export const generateWhiteboardLessonFlow = ai.defineFlow(
     // 1. Check Firestore for a cached lesson
     const lessonSnap = await getDoc(lessonRef);
     if (lessonSnap.exists()) {
-      // If found, return the cached data
       return lessonSnap.data() as WhiteboardLessonOutput;
     }
 
@@ -144,7 +144,7 @@ export const generateWhiteboardLessonFlow = ai.defineFlow(
     const {output} = await prompt(input);
     
     if (!output) {
-      throw new Error("AI failed to generate lesson content.");
+      throw new Error("AI failed to generate lesson content. Possible API quota limit.");
     }
     
     const newLessonData: WhiteboardLessonOutput = {
@@ -154,14 +154,10 @@ export const generateWhiteboardLessonFlow = ai.defineFlow(
     };
 
     // 3. Save the newly generated lesson to Firestore to cache it.
-    // This is non-blocking and will not delay the response to the user.
     setDoc(lessonRef, newLessonData).catch(error => {
-      // Log the error for debugging, but don't block the user.
-      // The lesson will simply not be cached if this fails.
       console.error("Failed to cache lesson to Firestore:", error);
     });
 
-    // 4. Return the new lesson data to the user immediately.
     return newLessonData;
   }
 );

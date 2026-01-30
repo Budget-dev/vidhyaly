@@ -6,6 +6,7 @@ import { Footer } from '@/components/layout/footer';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import { ThemeProvider } from '@/components/theme-provider';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
+import { ServiceNoticeModal } from '@/components/ServiceNoticeModal';
 
 export const metadata: Metadata = {
   title: 'QuizletPro - LEARN WITH FUN',
@@ -25,7 +26,7 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet" />
         <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
       </head>
-      <body className="font-body antialiased">
+      <body className="font-body antialiased selection:bg-accent/30">
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
@@ -35,9 +36,12 @@ export default function RootLayout({
           <FirebaseClientProvider>
             <FirebaseErrorListener />
             <Header />
-            <main className="pt-16">{children}</main>
+            <main className="pt-16 min-h-screen">
+              {children}
+            </main>
             <Footer />
             <Toaster />
+            <ServiceNoticeModal />
           </FirebaseClientProvider>
         </ThemeProvider>
       </body>
