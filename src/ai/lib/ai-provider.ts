@@ -8,17 +8,17 @@ import { getAuth } from 'firebase/auth';
 
 /**
  * Fetches the API key and model context for the current request.
- * Priority: 1. Current User Key (Firestore) > 2. Admin Global Key (Firestore) > 3. Env Var.
+ * Priority: 1. Explicit Key > 2. User Key (if UID provided) > 3. Admin Global Key > 4. Env Var.
  */
-async function getAIContext() {
-  const { firestore } = getFirebaseServices();
-  const auth = getAuth();
-  const currentUser = auth.currentUser;
+async function getAIContext(userId?: string, manualKey?: string) {
+  if (manualKey) return { key: manualKey, model: "openai/gpt-4o-mini" };
 
-  // 1. Try Current User Key
-  if (currentUser) {
+  const { firestore } = getFirebaseServices();
+  
+  // 1. Try User-specific Key (requires userId to be passed from server action)
+  if (userId) {
     try {
-      const userSnap = await getDoc(doc(firestore, 'users', currentUser.uid));
+      const userSnap = await getDoc(doc(firestore, 'users', userId));
       if (userSnap.exists()) {
         const data = userSnap.data();
         if (data.geminiApiKey) { // Field name kept for DB backward compatibility
@@ -29,7 +29,7 @@ async function getAIContext() {
         }
       }
     } catch (e) {
-      console.warn("User-specific key fetch failed, falling back to system defaults.");
+      console.warn(`User key fetch failed for ${userId}, falling back.`);
     }
   }
 
@@ -41,60 +41,76 @@ async function getAIContext() {
       if (data.apiKey) return { key: data.apiKey, model: data.preferredModel || "openai/gpt-4o-mini" };
     }
   } catch (e) {
-    console.warn("Global config unavailable, checking environment.");
+    console.warn("Global config unavailable.");
   }
 
   // 3. Fallback to Environment
   const envKey = process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY;
   const envModel = process.env.PREFERRED_AI_MODEL || "openai/gpt-4o-mini";
-  if (!envKey) throw new Error("AI CONFIG ERROR: No OpenRouter API key found. Configure in Settings.");
+  
+  if (!envKey) {
+    throw new Error("AI CONFIG ERROR: No OpenRouter API key found in User Profile, Admin Settings, or Environment.");
+  }
 
   return { key: envKey, model: envModel };
 }
 
-export async function callOpenRouter(messages: any[], modelOverride?: string) {
-  const { key, model } = await getAIContext();
-  const targetModel = modelOverride || model;
+export async function callOpenRouter(messages: any[], options?: { model?: string; userId?: string; manualKey?: string }) {
+  const { key, model } = await getAIContext(options?.userId, options?.manualKey);
+  const targetModel = options?.model || model;
 
-  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${key}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "https://quizpro.ai",
-      "X-Title": "QuizPro AI Tutor"
-    },
-    body: JSON.stringify({
-      model: targetModel,
-      messages,
-      response_format: { type: "json_object" }
-    })
-  });
-
-  if (!response.ok) {
-    const errorData = await response.json();
-    const message = errorData.error?.message || "Unknown Provider Error";
-    throw new Error(`AI ERROR (${response.status}): ${message}`);
+  if (!key || key.trim() === "") {
+    throw new Error("AI ERROR: API Key is empty. Please configure your key in Settings.");
   }
 
-  const data = await response.json();
-  const content = data.choices?.[0]?.message?.content;
-  if (!content) throw new Error("AI ERROR: Empty response returned.");
-
   try {
-    return JSON.parse(content);
-  } catch (e) {
-    // Fallback for non-JSON or malformed JSON
-    return { answer: content, explanation: content, mindmap: "" };
+    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${key.trim()}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://quizpro.ai",
+        "X-Title": "QuizPro AI Tutor"
+      },
+      body: JSON.stringify({
+        model: targetModel,
+        messages,
+        response_format: { type: "json_object" }
+      })
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      let errorData;
+      try {
+        errorData = JSON.parse(errorText);
+      } catch (e) {
+        throw new Error(`AI ERROR (${response.status}): ${errorText || "Unknown Provider Error"}`);
+      }
+      const message = errorData.error?.message || "Unknown Provider Error";
+      throw new Error(`AI ERROR (${response.status}): ${message}`);
+    }
+
+    const data = await response.json();
+    const content = data.choices?.[0]?.message?.content;
+    if (!content) throw new Error("AI ERROR: Empty response returned from provider.");
+
+    try {
+      return JSON.parse(content);
+    } catch (e) {
+      // Fallback for non-JSON or malformed JSON
+      return { answer: content, explanation: content, mindmap: "" };
+    }
+  } catch (error: any) {
+    console.error("OpenRouter Fetch Failed:", error.message);
+    throw error;
   }
 }
 
-export async function explainImageOpenRouter(imageDataUri: string, question: string) {
-  const { key, model } = await getAIContext();
+export async function explainImageOpenRouter(imageDataUri: string, question: string, userId?: string) {
+  const { key, model } = await getAIContext(userId);
   
   // Intelligent selection for vision-capable models
-  // If the user's preferred model is Claude or GPT-4o, use it. 
-  // Otherwise, default to gpt-4o-mini for speed and cost.
   let visionModel = "openai/gpt-4o-mini";
   if (model.includes('gpt-4o') || model.includes('claude-3') || model.includes('gemini-1.5')) {
     visionModel = model;
@@ -103,8 +119,10 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: {
-      "Authorization": `Bearer ${key}`,
-      "Content-Type": "application/json"
+      "Authorization": `Bearer ${key.trim()}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": "https://quizpro.ai",
+      "X-Title": "QuizPro Vision"
     },
     body: JSON.stringify({
       model: visionModel,

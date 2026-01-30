@@ -11,7 +11,7 @@ async function validateKeyWithProbe(apiKey: string): Promise<boolean> {
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${apiKey}`,
+        "Authorization": `Bearer ${apiKey.trim()}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://quizpro.ai",
         "X-Title": "QuizPro Validation"
@@ -56,7 +56,8 @@ export async function getUserAIConfig(userId: string) {
           ? `${key.substring(0, 6)}...${key.substring(key.length - 4)}` 
           : key ? '********' : 'Not configured',
         exists: !!key,
-        preferredModel: data.preferredModel || 'openai/gpt-4o-mini'
+        preferredModel: data.preferredModel || 'openai/gpt-4o-mini',
+        rawKey: key // Included for client-side testing purposes in the admin panel
       };
     }
     return { exists: false };

@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
 import { getUserAIConfig, validateOpenRouterKey } from '@/ai/actions/admin-actions';
-import { checkAIServiceStatus } from '@/ai/actions/check-status';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,7 +31,7 @@ export default function AIConfigPage() {
   const { user, isUserLoading } = useUser();
   const [newKey, setNewKey] = useState('');
   const [preferredModel, setPreferredModel] = useState('openai/gpt-4o-mini');
-  const [currentConfig, setCurrentConfig] = useState<{ maskedKey: string; exists: boolean; preferredModel: string } | null>(null);
+  const [currentConfig, setCurrentConfig] = useState<{ maskedKey: string; exists: boolean; preferredModel: string; rawKey?: string } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoadingConfig, setIsLoadingConfig] = useState(true);
   const [isTesting, setIsTesting] = useState(false);
@@ -46,6 +45,8 @@ export default function AIConfigPage() {
       const config = await getUserAIConfig(user.uid);
       setCurrentConfig(config as any);
       if (config.preferredModel) setPreferredModel(config.preferredModel);
+    } catch (e) {
+      console.error("Failed to load config");
     } finally {
       setIsLoadingConfig(false);
     }
@@ -63,7 +64,7 @@ export default function AIConfigPage() {
       // 1. Validate the key on the server via OpenRouter completion probe
       await validateOpenRouterKey(newKey.trim());
 
-      // 2. Perform the write on the client side where the browser auth session is active
+      // 2. Perform the write on the client side
       const { firestore } = getFirebaseServices();
       const userRef = doc(firestore, 'users', user.uid);
       
@@ -104,17 +105,53 @@ export default function AIConfigPage() {
     }
   };
 
+  /**
+   * Performs the test connection logic directly on the client.
+   * This mimics the successful HTML demo and avoids server-side auth issues.
+   */
   const handleTestConnection = async () => {
     setIsTesting(true);
     setTestResult(null);
+    
+    // Use the newly entered key if present, otherwise use the saved one
+    const keyToTest = newKey.trim() || currentConfig?.rawKey;
+
+    if (!keyToTest) {
+      setIsTesting(false);
+      toast({ variant: "destructive", title: "Missing Key", description: "Please enter or save a key before testing." });
+      return;
+    }
+
     try {
-      const result = await checkAIServiceStatus();
-      setTestResult(result);
-      if (result.success) {
-        toast({ title: "Connected", description: "Your AI key is talking to OpenRouter correctly." });
+      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${keyToTest}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer": "https://quizpro.ai",
+          "X-Title": "QuizPro Client Test"
+        },
+        body: JSON.stringify({
+          model: preferredModel,
+          messages: [{ role: "user", content: "Respond with exactly 'OK'." }],
+          max_tokens: 5
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        const msg = data.error?.message || `Error ${response.status}`;
+        setTestResult({ success: false, message: msg });
+        toast({ variant: "destructive", title: "Connection Failed", description: msg });
+      } else {
+        setTestResult({ success: true });
+        toast({ title: "Success", description: "Your API key is working perfectly." });
       }
     } catch (e: any) {
-      setTestResult({ success: false, message: e.message });
+      const msg = e.message || "Network error. Check console.";
+      setTestResult({ success: false, message: msg });
+      toast({ variant: "destructive", title: "Test Failed", description: msg });
     } finally {
       setIsTesting(false);
     }
@@ -207,10 +244,15 @@ export default function AIConfigPage() {
           </CardContent>
           <CardFooter className="bg-secondary/30 border-t flex justify-between items-center p-4">
             <p className="text-xs text-muted-foreground">Secure encryption active for key storage.</p>
-            <Button onClick={handleSave} disabled={isSaving || !newKey.trim()}>
-              {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-              Update AI Workspace
-            </Button>
+            <div className="flex gap-2">
+                <Button variant="ghost" onClick={handleTestConnection} disabled={isTesting || (!newKey && !currentConfig?.exists)}>
+                    Test
+                </Button>
+                <Button onClick={handleSave} disabled={isSaving || !newKey.trim()}>
+                {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                Update AI Workspace
+                </Button>
+            </div>
           </CardFooter>
         </Card>
       </div>
