@@ -3,12 +3,13 @@
 import { useState, useEffect } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
 import { saveAIConfig, getAIConfig } from '@/ai/actions/admin-actions';
+import { checkAIServiceStatus } from '@/ai/actions/check-status';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { ShieldAlert, Key, Save, RefreshCw, Loader2, Bot } from 'lucide-react';
+import { ShieldAlert, Key, Save, RefreshCw, Loader2, Bot, CheckCircle2, XCircle } from 'lucide-react';
 import Link from 'next/link';
 
 export default function AIConfigPage() {
@@ -17,6 +18,8 @@ export default function AIConfigPage() {
   const [currentConfig, setCurrentConfig] = useState<{ maskedKey: string; exists: boolean } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoadingConfig, setIsLoadingConfig] = useState(true);
+  const [isTesting, setIsTesting] = useState(false);
+  const [testResult, setTestResult] = useState<'success' | 'error' | null>(null);
   const { toast } = useToast();
 
   const fetchConfig = async () => {
@@ -36,6 +39,7 @@ export default function AIConfigPage() {
   const handleSave = async () => {
     if (!newKey.trim()) return;
     setIsSaving(true);
+    setTestResult(null);
     try {
       await saveAIConfig(newKey);
       toast({
@@ -52,6 +56,24 @@ export default function AIConfigPage() {
       });
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleTestConnection = async () => {
+    setIsTesting(true);
+    setTestResult(null);
+    try {
+      const isOk = await checkAIServiceStatus();
+      setTestResult(isOk ? 'success' : 'error');
+      toast({
+        title: isOk ? "Connection Verified" : "Connection Failed",
+        description: isOk ? "The AI service is responding correctly." : "The current API key is invalid or quota-limited.",
+        variant: isOk ? "default" : "destructive"
+      });
+    } catch (e) {
+      setTestResult('error');
+    } finally {
+      setIsTesting(false);
     }
   };
 
@@ -80,16 +102,26 @@ export default function AIConfigPage() {
           </h1>
           <p className="text-muted-foreground mt-1">Manage Gemini API keys and inference settings.</p>
         </div>
-        <Button variant="outline" size="sm" onClick={fetchConfig} disabled={isLoadingConfig}>
-          {isLoadingConfig ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={handleTestConnection} disabled={isTesting || isLoadingConfig}>
+            {isTesting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RefreshCw className="h-4 w-4 mr-2" />}
+            Test Connection
+          </Button>
+          <Button variant="ghost" size="sm" onClick={fetchConfig} disabled={isLoadingConfig}>
+            <RefreshCw className={isLoadingConfig ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-6">
         {/* Status Card */}
         <Card className="border-primary/20 bg-primary/5">
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Active Credentials</CardTitle>
+            <CardTitle className="text-sm font-medium flex items-center justify-between">
+              Active Credentials
+              {testResult === 'success' && <span className="flex items-center text-green-600 text-xs gap-1"><CheckCircle2 className="h-3 w-3" /> Verified</span>}
+              {testResult === 'error' && <span className="flex items-center text-destructive text-xs gap-1"><XCircle className="h-3 w-3" /> Failed</span>}
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-3">
@@ -111,7 +143,7 @@ export default function AIConfigPage() {
           <CardHeader>
             <CardTitle>Update API Key</CardTitle>
             <CardDescription>
-              Enter a new Google Gemini API Key. This will override existing environment variables immediately without a redeploy.
+              Enter a new Google Gemini API Key. This will override existing environment variables immediately across all flows.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -141,8 +173,8 @@ export default function AIConfigPage() {
           </CardHeader>
           <CardContent className="text-xs space-y-2 text-muted-foreground">
             <p>• Ensure your key has access to <strong>Gemini 1.5 Flash</strong>.</p>
+            <p>• Use the <strong>Test Connection</strong> button after saving to verify connectivity.</p>
             <p>• If you see "Authentication Failed" errors, check the key permissions in Google AI Studio.</p>
-            <p>• Key overrides in Firestore take priority over <code>.env</code> settings.</p>
           </CardContent>
         </Card>
       </div>
