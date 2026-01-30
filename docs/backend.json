@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "User": {
@@ -10,6 +11,8 @@
         "email": { "type": "string", "format": "email" },
         "age": { "type": "number" },
         "phoneNumber": { "type": "string" },
+        "geminiApiKey": { "type": "string", "description": "User-provided API key for personalized AI usage." },
+        "preferredModel": { "type": "string", "enum": ["gemini-1.5-flash", "gemini-1.5-pro", "gemini-pro"], "default": "gemini-1.5-flash" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },

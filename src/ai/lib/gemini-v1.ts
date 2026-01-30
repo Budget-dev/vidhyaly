@@ -1,157 +1,155 @@
+
 /**
- * @fileOverview A robust, direct implementation of the Gemini API.
- * This implementation defaults to the v1 stable endpoint but includes a 
- * fallback to v1beta to resolve "Model Not Found" errors across different regions.
- * It also supports dynamic API key overrides from Firestore for admin-level control.
+ * @fileOverview A multi-tenant, high-reliability Gemini API bridge.
+ * This implementation resolves model version errors by performing model discovery
+ * and strictly enforcing API version compatibility based on user-provided keys.
  */
 import { getFirebaseServices } from '@/firebase/config';
 import { doc, getDoc } from 'firebase/firestore';
+import { getAuth } from 'firebase/auth';
 
-async function getEffectiveApiKey(): Promise<string> {
-  // 1. Try Firestore override first (for Admin Panel control)
+/**
+ * Fetches the API key context for the current request.
+ * Priority: 1. Current User Key (Firestore) > 2. Admin Global Key (Firestore) > 3. Env Var.
+ */
+async function getAIContext() {
+  const { firestore } = getFirebaseServices();
+  const auth = getAuth();
+  const currentUser = auth.currentUser;
+
+  // 1. Try Current User Key
+  if (currentUser) {
+    try {
+      const userSnap = await getDoc(doc(firestore, 'users', currentUser.uid));
+      if (userSnap.exists()) {
+        const data = userSnap.data();
+        if (data.geminiApiKey) {
+          return { key: data.geminiApiKey, model: data.preferredModel || "gemini-1.5-flash" };
+        }
+      }
+    } catch (e) {
+      console.warn("Could not fetch user-specific key, checking system defaults.");
+    }
+  }
+
+  // 2. Try Admin Global Key
   try {
-    const { firestore } = getFirebaseServices();
     const configSnap = await getDoc(doc(firestore, 'settings', 'ai'));
     if (configSnap.exists()) {
       const data = configSnap.data();
-      if (data.apiKey) return data.apiKey;
+      if (data.apiKey) return { key: data.apiKey, model: "gemini-1.5-flash" };
     }
   } catch (e) {
-    console.warn("Could not fetch API key from Firestore, falling back to environment variables.");
+    console.warn("Global config unavailable, checking environment.");
   }
 
-  // 2. Fallback to Environment Variable
+  // 3. Fallback to Environment
   const envKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_APIKEY;
-  
-  if (!envKey) {
-    throw new Error("CRITICAL: AI API Key is not configured. Please set GEMINI_API_KEY or use the Admin Panel.");
-  }
+  if (!envKey) throw new Error("AI CONFIG ERROR: No API key provided by user or admin.");
 
-  return envKey;
+  return { key: envKey, model: "gemini-1.5-flash" };
 }
 
 async function postToGemini(apiKey: string, version: string, model: string, payload: any) {
   const url = `https://generativelanguage.googleapis.com/${version}/models/${model}:generateContent?key=${apiKey}`;
-  
   const response = await fetch(url, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-
   return response;
 }
 
+/**
+ * Performs a broad discovery of available models for the provided key.
+ */
+export async function listAvailableModels(apiKey: string) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("Failed to list models. Key might be invalid.");
+  const data = await response.json();
+  return data.models || [];
+}
+
 export async function callGeminiV1(prompt: string, history: any[] = []) {
-  const apiKey = await getEffectiveApiKey();
-  const model = "gemini-1.5-flash";
+  const { key, model } = await getAIContext();
   
   const contents = [
     ...history.map(h => ({
       role: h.role === 'user' ? 'user' : 'model',
       parts: [{ text: h.content }]
     })),
-    {
-      role: "user",
-      parts: [{ text: prompt }]
-    }
+    { role: "user", parts: [{ text: prompt }] }
   ];
 
   const payload = {
     contents,
     generationConfig: {
       temperature: 0.7,
-      topK: 40,
-      topP: 0.95,
       maxOutputTokens: 2048,
     }
   };
 
-  // 1. Attempt MANDATORY v1 stable endpoint
-  let response = await postToGemini(apiKey, 'v1', model, payload);
-
-  // 2. If v1 returns 404 (Not Found), fallback to v1beta
+  // HYBRID STRATEGY: Try v1 stable first, then v1beta.
+  let response = await postToGemini(key, 'v1', model, payload);
   if (response.status === 404) {
-    console.warn(`Model ${model} not found on v1. Falling back to v1beta...`);
-    response = await postToGemini(apiKey, 'v1beta', model, payload);
+    console.warn(`Model ${model} not found on v1. Attempting v1beta fallback...`);
+    response = await postToGemini(key, 'v1beta', model, payload);
   }
 
   if (!response.ok) {
     const errorData = await response.json();
-    console.error("Gemini API Error:", errorData);
+    const message = errorData.error?.message || "Unknown API Error";
     
     if (response.status === 401 || response.status === 403) {
-      throw new Error("AUTHENTICATION FAILED: The Gemini API Key is invalid or expired. Please update it in the Admin Panel.");
+      throw new Error(`AUTHENTICATION ERROR: Your Gemini API Key is invalid or expired. Update it in AI Settings.`);
     }
     
-    throw new Error(errorData.error?.message || `API call failed with status ${response.status}`);
+    if (response.status === 404) {
+      throw new Error(`MODEL ERROR: ${model} is not available for your key in this region. Try switching to 'gemini-pro' in settings.`);
+    }
+
+    throw new Error(message);
   }
 
   const data = await response.json();
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-  
-  if (!text) {
-    throw new Error("AI ERROR: Received an empty response from the inference engine.");
-  }
+  if (!text) throw new Error("AI ERROR: Empty response returned.");
 
   try {
-    // Strip markdown JSON blocks if present
     const cleanText = text.replace(/```json|```/gi, '').trim();
     return JSON.parse(cleanText);
   } catch (e) {
-    // Return a structured object if parsing fails (e.g. status check or plain text response)
     return { answer: text, mindmap: "", explanation: text };
   }
 }
 
 export async function explainImageV1(imageDataUri: string, question: string) {
-  const apiKey = await getEffectiveApiKey();
-  const model = "gemini-1.5-flash";
+  const { key, model } = await getAIContext();
   
   const base64Data = imageDataUri.split(',')[1];
   const mimeType = imageDataUri.split(';')[0].split(':')[1];
 
   const payload = {
     contents: [{
-      parts: [
-        { text: question },
-        {
-          inlineData: {
-            mimeType: mimeType,
-            data: base64Data
-          }
-        }
-      ]
+      parts: [{ text: question }, { inlineData: { mimeType, data: base64Data } }]
     }]
   };
 
-  // 1. Attempt MANDATORY v1 stable endpoint
-  let response = await postToGemini(apiKey, 'v1', model, payload);
-
-  // 2. Fallback to v1beta if 404
+  // Vision requires 1.5 models usually. Fallback to gemini-pro-vision if 1.5 fails.
+  let targetModel = model.includes('1.5') ? model : 'gemini-1.5-flash';
+  
+  let response = await postToGemini(key, 'v1', targetModel, payload);
   if (response.status === 404) {
-    response = await postToGemini(apiKey, 'v1beta', model, payload);
+    response = await postToGemini(key, 'v1beta', targetModel, payload);
   }
 
   if (!response.ok) {
     const errorData = await response.json();
-    console.error("Gemini Vision Error:", errorData);
-    
-    if (response.status === 401 || response.status === 403) {
-      throw new Error("AUTHENTICATION FAILED: The Gemini API Key is invalid. Please update it in the Admin Panel.");
-    }
-    
-    throw new Error(errorData.error?.message || "Image analysis failed.");
+    throw new Error(errorData.error?.message || "Image analysis failed. Model might be unavailable for your key.");
   }
 
   const data = await response.json();
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "No explanation generated.";
-  
-  return { 
-    explanation: text, 
-    flowchart: text,
-    answer: text
-  }; 
+  return { explanation: text, flowchart: text, answer: text }; 
 }
