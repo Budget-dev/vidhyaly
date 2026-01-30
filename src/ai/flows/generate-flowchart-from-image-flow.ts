@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview An AI agent that generates a flowchart from an image and a question.
@@ -6,6 +7,7 @@
  */
 
 import {ai} from '@/ai/genkit';
+import { gemini15Flash } from '@genkit-ai/google-genai';
 import {
   GenerateFlowchartInputSchema,
   type GenerateFlowchartInput,
@@ -17,7 +19,7 @@ const prompt = ai.definePrompt({
   name: 'generateFlowchartFromImagePrompt',
   input: {schema: GenerateFlowchartInputSchema},
   output: {schema: GenerateFlowchartOutputSchema},
-  model: 'googleai/gemini-1.5-flash',
+  model: gemini15Flash,
   prompt: `You are an expert educational assistant. Your task is to analyze an image and a user's question, and then generate a clear, concise flowchart to explain the concept.
 
   The flowchart must be in Mermaid.js 'graph TD' (Top Down) syntax.

@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview An AI agent that generates a text explanation from an image and a question.
@@ -6,6 +7,7 @@
  */
 
 import {ai} from '@/ai/genkit';
+import { gemini15Flash } from '@genkit-ai/google-genai';
 import {
   ExplainImageInputSchema,
   type ExplainImageInput,
@@ -17,7 +19,7 @@ const prompt = ai.definePrompt({
   name: 'explainImageWithTextPrompt',
   input: {schema: ExplainImageInputSchema},
   output: {schema: ExplainImageOutputSchema},
-  model: 'googleai/gemini-1.5-flash',
+  model: gemini15Flash,
   prompt: `You are an expert educational assistant. Your task is to analyze an image and a user's question, and then generate a clear, concise text explanation for the concept.
 
   Keep the explanation focused and easy to understand.
