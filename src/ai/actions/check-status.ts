@@ -8,12 +8,14 @@ import { callGeminiV1 } from '../lib/gemini-v1';
  */
 export async function checkAIServiceStatus(): Promise<boolean> {
   try {
-    // We expect callGeminiV1 to return a JSON-parsed object if possible,
-    // or a structured object { answer: "..." } if the model returns plain text.
+    // Simple handshake probe
     const result = await callGeminiV1("Respond with only the word 'OK' if you are operational.", []);
     
-    // Check for any sign of life in the response object
-    return !!(result && (result.answer === 'OK' || result.explanation === 'OK' || result.status === 'OK' || result.answer?.includes('OK')));
+    // Check various possible locations for the 'OK' confirmation
+    // This handles both JSON-wrapped and plain-text responses
+    const responseText = (result.answer || result.explanation || result.status || "").toUpperCase();
+    
+    return responseText.includes('OK');
   } catch (error) {
     console.error("AI Status Check Failed:", error);
     return false;
