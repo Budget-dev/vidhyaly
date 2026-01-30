@@ -1,12 +1,35 @@
+'use client';
+
 import Image from 'next/image';
 import Link from 'next/link';
 import { placeHolderImages } from '@/lib/placeholder-images';
+import { Badge } from '@/components/ui/badge';
 
-const subjects = [
-  { id: "subject-1", title: "Science", hint: "galaxy nebula" },
-  { id: "subject-2", title: "Mathematics", hint: "abstract geometry" },
-  { id: "subject-3", title: "History", hint: "ancient ruins" },
-  { id: "subject-4", title: "Literature", hint: "old books" },
+const exams = [
+  { 
+    id: "neet", 
+    title: "NEET Preparation", 
+    subjects: ["Biology", "Physics", "Chemistry"], 
+    hint: "biology lab",
+    isComingSoon: false,
+    href: "/flashcards"
+  },
+  { 
+    id: "jee-mains", 
+    title: "JEE Mains", 
+    subjects: ["Physics", "Chemistry", "Mathematics"], 
+    hint: "physics formulas",
+    isComingSoon: true,
+    href: "#"
+  },
+  { 
+    id: "jee-advanced", 
+    title: "JEE Advanced", 
+    subjects: ["Physics", "Chemistry", "Mathematics"], 
+    hint: "abstract geometry",
+    isComingSoon: true,
+    href: "#"
+  },
 ];
 
 export function SubjectAreas() {
@@ -14,42 +37,57 @@ export function SubjectAreas() {
     <section className="container mx-auto max-w-7xl py-24 px-4 sm:py-32">
       <div className="mb-12">
         <h2 className="font-headline text-4xl font-extrabold tracking-tighter text-primary sm:text-5xl">
-          Explore <span className="text-gradient">Any Subject</span>
+          Explore <span className="text-gradient">Our Exams</span>
         </h2>
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
-          From rocket science to renaissance art, find your passion and master it.
+          Specialized study paths for India&apos;s toughest competitive exams.
         </p>
       </div>
-      <div className="grid h-[600px] grid-cols-3 grid-rows-2 gap-4">
-        {subjects.map((subject, index) => {
-          const subjectImage = placeHolderImages.find(img => img.id === subject.id);
+      <div className="grid h-auto md:h-[600px] grid-cols-1 md:grid-cols-3 gap-6">
+        {exams.map((exam, index) => {
+          const examImage = placeHolderImages.find(img => img.imageHint === exam.hint);
           let gridClass = '';
           switch (index) {
-            case 0: gridClass = 'col-span-2 row-span-2'; break;
-            case 1: gridClass = 'col-span-1 row-span-1'; break;
-            case 2: gridClass = 'col-span-1 row-span-1'; break;
-            default: gridClass = 'hidden';
+            case 0: gridClass = 'md:col-span-2 md:row-span-2'; break;
+            case 1: gridClass = 'md:col-span-1 md:row-span-1'; break;
+            case 2: gridClass = 'md:col-span-1 md:row-span-1'; break;
+            default: gridClass = '';
           }
-           if (index < 3) {
-            return (
-              <Link href="#" key={subject.id} className={`group relative overflow-hidden rounded-lg shadow-soft ${gridClass}`}>
-                {subjectImage && (
-                  <Image
-                    src={subjectImage.imageUrl}
-                    alt={subject.title}
-                    fill
-                    className="object-cover transition-transform duration-500 ease-in-out group-hover:scale-110"
-                    data-ai-hint={subject.hint}
-                  />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-                <div className="absolute bottom-0 left-0 p-6">
-                  <h3 className="font-headline text-3xl font-bold text-white">{subject.title}</h3>
+          
+          return (
+            <Link 
+              href={exam.href} 
+              key={exam.id} 
+              className={`group relative overflow-hidden rounded-lg shadow-soft min-h-[300px] md:min-h-0 ${gridClass} ${exam.isComingSoon ? 'cursor-default grayscale opacity-80' : 'hover:shadow-lg'}`}
+              onClick={(e) => exam.isComingSoon && e.preventDefault()}
+            >
+              {examImage && (
+                <Image
+                  src={examImage.imageUrl}
+                  alt={exam.title}
+                  fill
+                  className="object-cover transition-transform duration-500 ease-in-out group-hover:scale-110"
+                  data-ai-hint={exam.hint}
+                />
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+              <div className="absolute bottom-0 left-0 p-6 w-full">
+                <div className="flex justify-between items-end">
+                  <div>
+                    <h3 className="font-headline text-3xl font-bold text-white mb-2">{exam.title}</h3>
+                    <p className="text-white/80 text-sm">
+                      {exam.subjects.join(", ")}
+                    </p>
+                  </div>
+                  {exam.isComingSoon && (
+                    <Badge variant="secondary" className="mb-1 bg-white text-primary hover:bg-white/90">
+                      Coming Soon
+                    </Badge>
+                  )}
                 </div>
-              </Link>
-            )
-          }
-          return null;
+              </div>
+            </Link>
+          )
         })}
       </div>
     </section>
