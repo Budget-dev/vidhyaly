@@ -1,21 +1,26 @@
 'use server';
 /**
  * @fileOverview Converts text to speech using a Genkit flow with Google AI.
- *
- * - textToSpeechFlow - The Genkit flow definition for text-to-speech.
+ * This flow includes robust Node.js audio conversion handling.
  */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import {googleAI} from '@genkit-ai/google-genai';
-import wav from 'wav';
 
+/**
+ * Converts raw PCM data to a WAV format Base64 string.
+ * This function uses the 'wav' library dynamically to ensure compatibility with Next.js builds.
+ */
 async function toWav(
   pcmData: Buffer,
   channels = 1,
   rate = 24000,
   sampleWidth = 2
 ): Promise<string> {
+  // Use dynamic require to prevent build-time bundling issues in non-Node environments
+  const wav = require('wav');
+  
   return new Promise((resolve, reject) => {
     const writer = new wav.Writer({
       channels,
@@ -60,10 +65,12 @@ export const textToSpeechFlow = ai.defineFlow(
     if (!media) {
       throw new Error('no media returned');
     }
+    
     const audioBuffer = Buffer.from(
       media.url.substring(media.url.indexOf(',') + 1),
       'base64'
     );
+    
     return {
       media: 'data:audio/wav;base64,' + (await toWav(audioBuffer)),
     };
