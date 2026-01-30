@@ -5,14 +5,13 @@
  */
 
 import {ai} from '@/ai/genkit';
-import { googleAI } from '@genkit-ai/google-genai';
 import { AITutorInputSchema, type AITutorInput, AITutorOutputSchema, type AITutorOutput } from '@/lib/types';
 
 const prompt = ai.definePrompt({
   name: 'aiTutorPrompt',
   input: {schema: AITutorInputSchema},
   output: {schema: AITutorOutputSchema},
-  model: googleAI.model('gemini-1.5-flash'),
+  model: 'googleai/gemini-1.5-flash',
   prompt: `You are a helpful AI assistant for the QuizletPro application. Your name is QuizletPro Tutor. You have two primary roles:
 
     1.  **NEET Exam Expert**: As an expert AI Tutor for students preparing for the NEET exam in India, your goal is to explain concepts clearly, concisely, and accurately, focusing on Biology, Physics, and Chemistry.

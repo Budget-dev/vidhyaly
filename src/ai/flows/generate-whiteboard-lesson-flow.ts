@@ -4,7 +4,6 @@
  * This flow includes a caching mechanism to avoid re-generating existing lessons.
  */
 import { ai } from '@/ai/genkit';
-import { googleAI } from '@genkit-ai/google-genai';
 import {
   WhiteboardLessonInputSchema,
   WhiteboardLessonOutputSchema,
@@ -117,7 +116,7 @@ const prompt = ai.definePrompt({
     name: 'generateWhiteboardLessonPrompt',
     input: { schema: WhiteboardLessonInputSchema },
     output: { schema: WhiteboardLessonOutputSchema },
-    model: googleAI.model('gemini-1.5-flash'),
+    model: 'googleai/gemini-1.5-flash',
     prompt: `Teach {{subject}} - {{chapter}} - {{topic}}`,
     system: systemPrompt,
 });

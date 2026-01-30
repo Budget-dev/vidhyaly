@@ -17,7 +17,7 @@ const prompt = ai.definePrompt({
   name: 'explainChatMessagePrompt',
   input: {schema: ExplainChatMessageInputSchema},
   output: {schema: ExplainChatMessageOutputSchema},
-  model: 'gemini-pro',
+  model: 'googleai/gemini-1.5-flash',
   prompt: `You are an expert AI Tutor for students preparing for the NEET exam in India. Your role is to act as a helpful friend and teacher in a study group chat.
 
 A student has requested an explanation for a message. Your task is to explain the concept in the message clearly and simply.
