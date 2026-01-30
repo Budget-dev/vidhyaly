@@ -10,7 +10,8 @@ export async function checkAIServiceStatus(): Promise<boolean> {
   try {
     // A simple, low-token request to verify connectivity and API key validity.
     const result = await callGeminiV1("Respond with only the word 'OK' if you are operational.", []);
-    return result && (result.answer?.includes('OK') || result.answer?.length > 0);
+    // We check if we got any valid response back.
+    return !!(result && (result.answer || result.explanation || result.status === 'OK'));
   } catch (error) {
     console.error("AI Status Check Failed:", error);
     return false;
