@@ -1,4 +1,3 @@
-
 import { LoadingTextAnimation } from '@/components/ui/loading-text-animation';
 
 export function LoadingAnimation() {

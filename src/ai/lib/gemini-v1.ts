@@ -1,4 +1,3 @@
-
 /**
  * @fileOverview A robust, direct implementation of the Gemini v1 stable API.
  * This bypasses Genkit's default v1beta endpoint to ensure reliability.
@@ -36,7 +35,7 @@ export async function callGeminiV1(prompt: string, history: any[] = []) {
         topK: 40,
         topP: 0.95,
         maxOutputTokens: 2048,
-        responseMimeType: "application/json",
+        // responseMimeType is removed as it is not supported by all v1 stable endpoints
       }
     }),
   });
