@@ -2,8 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
-import { saveAIConfig, getAIConfig } from '@/ai/actions/admin-actions';
+import { getAIConfig } from '@/ai/actions/admin-actions';
 import { checkAIServiceStatus } from '@/ai/actions/check-status';
+import { getFirebaseServices } from '@/firebase/config';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -37,11 +39,19 @@ export default function AIConfigPage() {
   }, [user]);
 
   const handleSave = async () => {
-    if (!newKey.trim()) return;
+    if (!newKey.trim() || !user) return;
     setIsSaving(true);
     setTestResult(null);
     try {
-      await saveAIConfig(newKey);
+      const { firestore } = getFirebaseServices();
+      const configRef = doc(firestore, 'settings', 'ai');
+
+      // Perform the write directly on the client to use the user's auth token
+      await setDoc(configRef, {
+        apiKey: newKey.trim(),
+        updatedAt: serverTimestamp(),
+      }, { merge: true });
+
       toast({
         title: "Configuration Saved",
         description: "The new API key is now active across all AI services.",
@@ -49,10 +59,11 @@ export default function AIConfigPage() {
       setNewKey('');
       await fetchConfig();
     } catch (error: any) {
+      console.error("Failed to save AI config:", error);
       toast({
         variant: "destructive",
         title: "Update Failed",
-        description: error.message,
+        description: error.message || "You might not have permission to modify system configuration.",
       });
     } finally {
       setIsSaving(false);
