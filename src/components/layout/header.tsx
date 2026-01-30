@@ -23,7 +23,8 @@ import {
   Signal, 
   Users,
   Loader2,
-  Bot
+  Bot,
+  Settings
 } from 'lucide-react';
 import { useUser } from "@/firebase/auth/use-user";
 import { UserMenu } from "@/components/auth/user-menu";
@@ -48,7 +49,6 @@ export function Header() {
   ];
 
   const renderAuthSection = () => {
-    // Fixed width container to prevent layout shift (CLS)
     return (
       <div className="flex items-center justify-end gap-2 min-w-[120px]">
         {isUserLoading ? (
@@ -104,6 +104,18 @@ export function Header() {
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuGroup>
+              {user && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel>Admin</DropdownMenuLabel>
+                    <DropdownMenuItem onSelect={() => router.push('/admin/ai-config')} className="cursor-pointer">
+                      <Settings className="mr-2 h-4 w-4" />
+                      <span>AI Configuration</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
 
