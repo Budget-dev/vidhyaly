@@ -72,44 +72,48 @@ export function Header() {
   return (
     <header className="fixed top-0 left-0 right-0 z-50 border-b bg-background/80 backdrop-blur-sm transition-all duration-300">
       <div className="container mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
-        <div className="flex items-center gap-8">
+        {/* Left: Logo */}
+        <div className="flex flex-1 items-center justify-start">
           <Logo />
-          <nav className="hidden items-center gap-6 lg:flex">
-            <DropdownMenu>
-              <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus:outline-none data-[state=open]:text-primary [&[data-state=open]>svg]:rotate-180">
-                Study tools
-                <ChevronDown className="h-4 w-4 transition-transform duration-200" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>Students</DropdownMenuLabel>
-                  {studentTools.map((tool) => (
-                    <DropdownMenuItem key={tool.href} onSelect={() => router.push(tool.href)} className="cursor-pointer">
-                      <tool.icon className="mr-2 h-4 w-4" />
-                      <span>{tool.label}</span>
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>Teachers</DropdownMenuLabel>
-                  {teacherTools.map((tool) => (
-                    <DropdownMenuItem key={tool.href} onSelect={() => router.push(tool.href)} className="cursor-pointer">
-                      <tool.icon className="mr-2 h-4 w-4" />
-                      <span>{tool.label}</span>
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <Link href="/subject-areas" className="text-sm font-medium text-muted-foreground hover:text-primary">
-              Subject areas
-            </Link>
-          </nav>
         </div>
+
+        {/* Center: Navigation */}
+        <nav className="hidden flex-1 items-center justify-center gap-6 lg:flex">
+          <DropdownMenu>
+            <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus:outline-none data-[state=open]:text-primary [&[data-state=open]>svg]:rotate-180">
+              Study tools
+              <ChevronDown className="h-4 w-4 transition-transform duration-200" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-56">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Students</DropdownMenuLabel>
+                {studentTools.map((tool) => (
+                  <DropdownMenuItem key={tool.href} onSelect={() => router.push(tool.href)} className="cursor-pointer">
+                    <tool.icon className="mr-2 h-4 w-4" />
+                    <span>{tool.label}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Teachers</DropdownMenuLabel>
+                {teacherTools.map((tool) => (
+                  <DropdownMenuItem key={tool.href} onSelect={() => router.push(tool.href)} className="cursor-pointer">
+                    <tool.icon className="mr-2 h-4 w-4" />
+                    <span>{tool.label}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <Link href="/subject-areas" className="text-sm font-medium text-muted-foreground hover:text-primary whitespace-nowrap">
+            Subject areas
+          </Link>
+        </nav>
         
-        <div className="flex items-center gap-4">
+        {/* Right: Auth & Theme */}
+        <div className="flex flex-1 items-center justify-end gap-4">
           {renderAuthSection()}
           <ThemeSwitch />
         </div>
