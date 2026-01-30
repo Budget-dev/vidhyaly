@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
-import { getUserAIConfig, saveUserAIConfig } from '@/ai/actions/admin-actions';
+import { getUserAIConfig, validateOpenRouterKey } from '@/ai/actions/admin-actions';
 import { checkAIServiceStatus } from '@/ai/actions/check-status';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -12,19 +12,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { ShieldAlert, Key, Save, RefreshCw, Loader2, Bot, CheckCircle2, AlertTriangle, Globe } from 'lucide-react';
 import Link from 'next/link';
+import { getFirebaseServices } from '@/firebase/config';
+import { doc, getDoc, updateDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 
 const AVAILABLE_MODELS = [
-  { value: 'openai/gpt-4o-mini', label: 'GPT-4o Mini (Fast + Efficient)' },
-  { value: 'openai/gpt-4o', label: 'GPT-4o (High Performance)' },
-  { value: 'anthropic/claude-3.5-sonnet', label: 'Claude 3.5 Sonnet (Superior Reasoning)' },
-  { value: 'anthropic/claude-3-opus', label: 'Claude 3 Opus (Premium)' },
-  { value: 'google/gemini-pro-1.5', label: 'Gemini 1.5 Pro (via OpenRouter)' },
-  { value: 'google/gemini-flash-1.5', label: 'Gemini 1.5 Flash (via OpenRouter)' },
+  { value: 'openai/gpt-4o-mini', label: 'GPT-4o Mini' },
+  { value: 'openai/gpt-4o', label: 'GPT-4o' },
+  { value: 'anthropic/claude-3.5-sonnet', label: 'Claude 3.5 Sonnet' },
+  { value: 'anthropic/claude-3-opus', label: 'Claude 3 Opus' },
   { value: 'mistralai/mistral-small', label: 'Mistral Small' },
   { value: 'mistralai/mistral-medium', label: 'Mistral Medium' },
   { value: 'mistralai/mistral-large', label: 'Mistral Large' },
-  { value: 'meta-llama/llama-3.1-70b-instruct', label: 'Llama 3.1 70B' },
-  { value: 'meta-llama/llama-3.1-8b-instruct', label: 'Llama 3.1 8B' },
+  { value: 'google/gemini-pro', label: 'Gemini Pro' },
+  { value: 'meta-llama/llama-3-70b-instruct', label: 'Llama 3 70B' },
+  { value: 'meta-llama/llama-3-8b-instruct', label: 'Llama 3 8B' },
 ];
 
 export default function AIConfigPage() {
@@ -59,7 +60,32 @@ export default function AIConfigPage() {
     setIsSaving(true);
     setTestResult(null);
     try {
-      await saveUserAIConfig(user.uid, newKey.trim(), preferredModel);
+      // 1. Validate the key on the server via OpenRouter completion probe
+      await validateOpenRouterKey(newKey.trim());
+
+      // 2. Perform the write on the client side where the browser auth session is active
+      const { firestore } = getFirebaseServices();
+      const userRef = doc(firestore, 'users', user.uid);
+      
+      const updateData = {
+        geminiApiKey: newKey.trim(),
+        preferredModel: preferredModel,
+        updatedAt: serverTimestamp(),
+      };
+
+      const snap = await getDoc(userRef);
+      if (!snap.exists()) {
+        await setDoc(userRef, {
+          id: user.uid,
+          createdAt: serverTimestamp(),
+          username: user.displayName || 'Learner',
+          email: user.email,
+          ...updateData
+        });
+      } else {
+        await updateDoc(userRef, updateData);
+      }
+
       toast({
         title: "Configuration Saved",
         description: "Your personalized OpenRouter settings are now active.",
@@ -67,10 +93,11 @@ export default function AIConfigPage() {
       setNewKey('');
       await fetchConfig();
     } catch (error: any) {
+      console.error("Save failed:", error);
       toast({
         variant: "destructive",
-        title: "Validation Failed",
-        description: error.message || "Ensure your OpenRouter API key is valid.",
+        title: "Update Failed",
+        description: error.message || "Ensure your API key is valid.",
       });
     } finally {
       setIsSaving(false);

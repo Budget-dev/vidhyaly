@@ -1,12 +1,10 @@
-
 'use server';
 
 import { getFirebaseServices } from '@/firebase/config';
-import { doc, getDoc, updateDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 
 /**
  * Validates an OpenRouter API Key using a lightweight completion probe.
- * This is more reliable than the /auth/key metadata endpoint.
  */
 async function validateKeyWithProbe(apiKey: string): Promise<boolean> {
   try {
@@ -33,43 +31,14 @@ async function validateKeyWithProbe(apiKey: string): Promise<boolean> {
 }
 
 /**
- * Validates an OpenRouter API Key and saves it to the user's profile.
+ * Validates an OpenRouter API Key.
  */
-export async function saveUserAIConfig(userId: string, apiKey: string, preferredModel: string) {
-  const { firestore } = getFirebaseServices();
-  const userRef = doc(firestore, 'users', userId);
-
-  // Validation: Use a real completion probe
+export async function validateOpenRouterKey(apiKey: string) {
   const isValid = await validateKeyWithProbe(apiKey.trim());
-
   if (!isValid) {
     throw new Error("Validation Failed: The OpenRouter key could not complete a test request. Please check your balance or key permissions.");
   }
-
-  try {
-    // Ensure document exists before update (resilient for new users)
-    const snap = await getDoc(userRef);
-    const updateData = {
-      geminiApiKey: apiKey.trim(), // Kept field name for db continuity
-      preferredModel: preferredModel,
-      updatedAt: serverTimestamp(),
-    };
-
-    if (!snap.exists()) {
-      await setDoc(userRef, {
-        id: userId,
-        createdAt: serverTimestamp(),
-        ...updateData
-      });
-    } else {
-      await updateDoc(userRef, updateData);
-    }
-    
-    return { success: true };
-  } catch (error: any) {
-    console.error("AI Config Persistence Failed:", error);
-    throw new Error("Failed to save configuration to your profile. Please try again.");
-  }
+  return { success: true };
 }
 
 /**
