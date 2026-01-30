@@ -1,4 +1,3 @@
-
 /**
  * @fileOverview High-reliability AI Provider Bridge for OpenRouter.
  * Standardizes all AI requests using OpenAI-compatible schemas.
@@ -39,7 +38,7 @@ async function getAIContext() {
     const configSnap = await getDoc(doc(firestore, 'settings', 'ai'));
     if (configSnap.exists()) {
       const data = configSnap.data();
-      if (data.apiKey) return { key: data.apiKey, model: "openai/gpt-4o-mini" };
+      if (data.apiKey) return { key: data.apiKey, model: data.preferredModel || "openai/gpt-4o-mini" };
     }
   } catch (e) {
     console.warn("Global config unavailable, checking environment.");
@@ -47,9 +46,10 @@ async function getAIContext() {
 
   // 3. Fallback to Environment
   const envKey = process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY;
+  const envModel = process.env.PREFERRED_AI_MODEL || "openai/gpt-4o-mini";
   if (!envKey) throw new Error("AI CONFIG ERROR: No OpenRouter API key found. Configure in Settings.");
 
-  return { key: envKey, model: "openai/gpt-4o-mini" };
+  return { key: envKey, model: envModel };
 }
 
 export async function callOpenRouter(messages: any[], modelOverride?: string) {
@@ -61,7 +61,7 @@ export async function callOpenRouter(messages: any[], modelOverride?: string) {
     headers: {
       "Authorization": `Bearer ${key}`,
       "Content-Type": "application/json",
-      "HTTP-Referer": "https://quizpro.ai", // Required for OpenRouter rankings
+      "HTTP-Referer": "https://quizpro.ai",
       "X-Title": "QuizPro AI Tutor"
     },
     body: JSON.stringify({
@@ -92,8 +92,13 @@ export async function callOpenRouter(messages: any[], modelOverride?: string) {
 export async function explainImageOpenRouter(imageDataUri: string, question: string) {
   const { key, model } = await getAIContext();
   
-  // Use gpt-4o-mini as default for vision if the current model is text-only
-  const visionModel = model.includes('mini') || model.includes('vision') ? model : "openai/gpt-4o-mini";
+  // Intelligent selection for vision-capable models
+  // If the user's preferred model is Claude or GPT-4o, use it. 
+  // Otherwise, default to gpt-4o-mini for speed and cost.
+  let visionModel = "openai/gpt-4o-mini";
+  if (model.includes('gpt-4o') || model.includes('claude-3') || model.includes('gemini-1.5')) {
+    visionModel = model;
+  }
 
   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",

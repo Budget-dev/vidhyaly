@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -11,8 +10,22 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { ShieldAlert, Key, Save, RefreshCw, Loader2, Bot, CheckCircle2, AlertTriangle, Cpu, Globe } from 'lucide-react';
+import { ShieldAlert, Key, Save, RefreshCw, Loader2, Bot, CheckCircle2, AlertTriangle, Globe } from 'lucide-react';
 import Link from 'next/link';
+
+const AVAILABLE_MODELS = [
+  { value: 'openai/gpt-4o-mini', label: 'GPT-4o Mini (Fast + Efficient)' },
+  { value: 'openai/gpt-4o', label: 'GPT-4o (High Performance)' },
+  { value: 'anthropic/claude-3.5-sonnet', label: 'Claude 3.5 Sonnet (Superior Reasoning)' },
+  { value: 'anthropic/claude-3-opus', label: 'Claude 3 Opus (Premium)' },
+  { value: 'google/gemini-pro-1.5', label: 'Gemini 1.5 Pro (via OpenRouter)' },
+  { value: 'google/gemini-flash-1.5', label: 'Gemini 1.5 Flash (via OpenRouter)' },
+  { value: 'mistralai/mistral-small', label: 'Mistral Small' },
+  { value: 'mistralai/mistral-medium', label: 'Mistral Medium' },
+  { value: 'mistralai/mistral-large', label: 'Mistral Large' },
+  { value: 'meta-llama/llama-3.1-70b-instruct', label: 'Llama 3.1 70B' },
+  { value: 'meta-llama/llama-3.1-8b-instruct', label: 'Llama 3.1 8B' },
+];
 
 export default function AIConfigPage() {
   const { user, isUserLoading } = useUser();
@@ -157,17 +170,16 @@ export default function AIConfigPage() {
                   <SelectValue placeholder="Select a model" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="openai/gpt-4o-mini">GPT-4o Mini (Fast + Cheap)</SelectItem>
-                  <SelectItem value="anthropic/claude-3.5-sonnet">Claude 3.5 Sonnet (Premium Reasoning)</SelectItem>
-                  <SelectItem value="google/gemini-flash-1.5">Gemini 1.5 Flash (via OpenRouter)</SelectItem>
-                  <SelectItem value="meta-llama/llama-3.1-8b-instruct">Llama 3.1 8B (Efficient)</SelectItem>
+                  {AVAILABLE_MODELS.map((m) => (
+                    <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               <p className="text-[10px] text-muted-foreground mt-1">Switch models instantly. Changes apply globally across the app.</p>
             </div>
           </CardContent>
           <CardFooter className="bg-secondary/30 border-t flex justify-between items-center p-4">
-            <p className="text-xs text-muted-foreground">Encryption active for key storage.</p>
+            <p className="text-xs text-muted-foreground">Secure encryption active for key storage.</p>
             <Button onClick={handleSave} disabled={isSaving || !newKey.trim()}>
               {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
               Update AI Workspace
