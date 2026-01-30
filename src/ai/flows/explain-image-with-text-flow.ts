@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview Image analysis using OpenRouter vision models.
@@ -20,7 +19,7 @@ export const explainImageWithTextFlow = ai.defineFlow(
     outputSchema: ExplainImageOutputSchema,
   },
   async (input: ExplainImageInput): Promise<ExplainImageOutput> => {
-    const result = await explainImageOpenRouter(input.imageDataUri, input.question);
+    const result = await explainImageOpenRouter(input.imageDataUri, input.question, input.userId);
     return { explanation: result.explanation };
   }
 );

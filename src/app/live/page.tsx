@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -41,11 +40,15 @@ export default function LiveTeacherPage() {
   });
 
   const onSubmit = async (data: LessonFormInput) => {
+    if (!user) return;
     setIsLoading(true);
     setGeneratedLesson(null);
     try {
-      // This action now generates AND caches the lesson in Firestore
-      const result = await generateWhiteboardLesson(data);
+      // Pass userId to the action so it can use the user's specific key
+      const result = await generateWhiteboardLesson({
+        ...data,
+        userId: user.uid
+      });
       
       setGeneratedLesson(result);
 
@@ -54,12 +57,12 @@ export default function LiveTeacherPage() {
         description: `Your lesson on "${data.topic}" is ready to view.`,
       });
 
-    } catch (error) {
+    } catch (error: any) {
       console.error('Lesson generation error:', error);
       toast({
         variant: 'destructive',
         title: 'Generation Failed',
-        description: 'An error occurred while generating the lesson. Please try again.',
+        description: error.message || 'An error occurred while generating the lesson. Please try again.',
       });
     } finally {
         setIsLoading(false);
@@ -179,5 +182,3 @@ export default function LiveTeacherPage() {
     </div>
   );
 }
-
-    

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -32,8 +31,8 @@ export default function SmartLearnPage() {
   const [flowchart, setFlowchart] = useState<string | null>(null);
   const [view, setView] = useState<'explanation' | 'flowchart' | null>(null);
   
-  const [isLoading, setIsLoading] = useState(false); // For initial explanation
-  const [isGeneratingFlowchart, setIsGeneratingFlowchart] = useState(false); // For flowchart
+  const [isLoading, setIsLoading] = useState(false); 
+  const [isGeneratingFlowchart, setIsGeneratingFlowchart] = useState(false); 
 
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -84,7 +83,7 @@ export default function SmartLearnPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!imageDataUri || !question.trim()) {
+    if (!imageDataUri || !question.trim() || !user) {
       toast({
         variant: 'destructive',
         title: 'Missing Information',
@@ -100,17 +99,18 @@ export default function SmartLearnPage() {
 
     try {
       const result = await explainImageWithText({
+        userId: user.uid,
         imageDataUri,
         question,
       });
       setExplanation(result.explanation);
       setView('explanation');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Explanation generation error:', error);
       toast({
         variant: 'destructive',
         title: 'AI Error',
-        description: 'Failed to generate an explanation. Please try again.',
+        description: error.message || 'Failed to generate an explanation. Please try again.',
       });
     } finally {
       setIsLoading(false);
@@ -118,7 +118,7 @@ export default function SmartLearnPage() {
   };
 
   const handleGenerateFlowchart = async () => {
-    if (!imageDataUri || !question.trim()) return;
+    if (!imageDataUri || !question.trim() || !user) return;
     
     setView('flowchart');
 
@@ -127,17 +127,18 @@ export default function SmartLearnPage() {
     setIsGeneratingFlowchart(true);
     try {
       const result = await generateFlowchartFromImage({
+        userId: user.uid,
         imageDataUri,
         question,
       });
       setFlowchart(result.flowchart);
       setMermaidKey(prev => prev + 1);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Flowchart generation error:', error);
       toast({
         variant: 'destructive',
         title: 'AI Error',
-        description: 'Failed to generate flowchart. Please try again.',
+        description: error.message || 'Failed to generate flowchart. Please try again.',
       });
       setView('explanation');
     } finally {
@@ -302,12 +303,9 @@ export default function SmartLearnPage() {
                     <FileQuestion className="h-12 w-12 text-muted-foreground" />
                     <p className="mt-4 font-semibold text-muted-foreground">Your explanation will appear here.</p>
                 </CardContent>
-            </Card>
         )}
       </div>
 
     </div>
   );
 }
-
-    

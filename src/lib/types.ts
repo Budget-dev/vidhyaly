@@ -57,6 +57,7 @@ export interface GroupMessage {
 
 // AI Tutor Types
 export const AITutorInputSchema = z.object({
+  userId: z.string().optional(),
   question: z.string().describe("The student's question."),
   history: z.array(z.object({
     role: z.enum(['user', 'model']),
@@ -73,6 +74,7 @@ export type AITutorOutput = z.infer<typeof AITutorOutputSchema>;
 
 // Study Guide Q&A Types
 export const AnswerQuestionsAboutStudyGuidesInputSchema = z.object({
+  userId: z.string().optional(),
   studyGuideContent: z
     .string()
     .describe('The content of the study guide.'),
@@ -91,6 +93,7 @@ export type AnswerQuestionsAboutStudyGuidesOutput = z.infer<
 
 // Flashcard Generation Types
 export const GenerateFlashcardsInputSchema = z.object({
+  userId: z.string().optional(),
   text: z.string().describe('The text to generate flashcards from.'),
   numberOfFlashcards: z
     .number()
@@ -111,6 +114,7 @@ export type GenerateFlashcardsOutput = z.infer<typeof GenerateFlashcardsOutputSc
 
 // Personalized Study Plan Types
 export const GeneratePersonalizedStudyPlanInputSchema = z.object({
+  userId: z.string().optional(),
   flashcards: z.array(z.string()).describe('An array of flashcard content.'),
   learningGoals: z.string().describe('The user-defined learning goals.'),
 });
@@ -123,6 +127,7 @@ export type GeneratePersonalizedStudyPlanOutput = z.infer<typeof GeneratePersona
 
 // Smart Learn Flowchart Generation
 export const GenerateFlowchartInputSchema = z.object({
+  userId: z.string().optional(),
   question: z.string().describe("The user's question about the image/document."),
   imageDataUri: z
     .string()
@@ -148,6 +153,7 @@ export type ExplainImageOutput = z.infer<typeof ExplainImageOutputSchema>;
 
 // Group Study Chat AI Explanation
 export const ExplainChatMessageInputSchema = z.object({
+  userId: z.string().optional(),
   subject: z.string().describe("The subject of the chat (e.g., 'Biology')."),
   chapter: z.string().describe("The chapter being discussed."),
   messageText: z.string().describe("The text of the message to be explained."),
@@ -161,6 +167,7 @@ export type ExplainChatMessageOutput = z.infer<typeof ExplainChatMessageOutputSc
 
 // Whiteboard Lesson Generation
 export const WhiteboardLessonInputSchema = z.object({
+  userId: z.string().optional(),
   subject: z.string(),
   chapter: z.string(),
   topic: z.string(),

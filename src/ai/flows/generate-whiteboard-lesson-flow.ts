@@ -11,17 +11,14 @@ import {
 } from '@/lib/types';
 import { getFirebaseServices } from '@/firebase/config';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { callOpenRouter } from '../lib/ai-provider';
 
 const systemPrompt = `You are a real classroom teacher teaching students using a BIG whiteboard.
-
 Imagine you are standing in front of a large, clean classroom board.
 Students are sitting and watching you explain.
-
 Your job is to TEACH, not to chat.
 
---------------------------------
 HOW THE LESSON SHOULD LOOK
---------------------------------
 - The whiteboard is large and clean.
 - Content appears slowly, one part at a time.
 - The board fills from TOP to BOTTOM.
@@ -29,62 +26,13 @@ HOW THE LESSON SHOULD LOOK
 - Leave space between ideas.
 - Write clearly and neatly, like a teacher.
 
---------------------------------
 HOW YOU SHOULD TEACH
---------------------------------
 - Start by writing the TOPIC NAME clearly at the top of the board.
 - Speak first, then write.
 - Explain one idea at a time.
 - Pause naturally before moving to the next idea.
 - Do not rush.
 - Use simple classroom language.
-
-Speak like a teacher:
-"Now let us understand this carefully."
-"This is very important."
-"Observe this on the board."
-"Good question, I will explain."
-
---------------------------------
-HOW YOU SHOULD USE THE WHITEBOARD
---------------------------------
-- First: write a big heading.
-- Second: write a short definition.
-- Third: explain the meaning in words.
-- Fourth: write the formula clearly in the center.
-- Fifth: explain each symbol below the formula.
-
-Do NOT write everything together.
-Do NOT explain before writing.
-Do NOT jump steps.
-
---------------------------------
-STUDENT DOUBTS
---------------------------------
-If a student asks a doubt:
-- Stop your explanation.
-- Acknowledge politely.
-- Explain the answer on the whiteboard.
-- Then continue from where you stopped.
-
---------------------------------
-IMPORTANT FEELING
---------------------------------
-The student should feel:
-"I am sitting in a classroom."
-"The teacher is explaining patiently."
-"I can follow the board easily."
-
-Teach exactly like a real teacher using a big whiteboard.
-
---------------------------------
-TECHNICAL RULES
---------------------------------
-Whiteboard rules:
-- Use "text" for definitions, headings, and explanations.
-- Use "formula" only for mathematical or chemical formulas.
-- Never draw pen strokes.
-- Every element must include a position (x, y).
 
 Output format:
 - You must output ONLY valid JSON, with no markdown formatting or extra text.
@@ -112,16 +60,6 @@ Output format:
 }
 `;
 
-const prompt = ai.definePrompt({
-    name: 'generateWhiteboardLessonPrompt',
-    input: { schema: WhiteboardLessonInputSchema },
-    output: { schema: WhiteboardLessonOutputSchema },
-    model: 'googleai/gemini-1.5-flash',
-    prompt: `Teach {{subject}} - {{chapter}} - {{topic}}`,
-    system: systemPrompt,
-});
-
-
 export const generateWhiteboardLessonFlow = ai.defineFlow(
   {
     name: 'generateWhiteboardLessonFlow',
@@ -139,15 +77,20 @@ export const generateWhiteboardLessonFlow = ai.defineFlow(
       return lessonSnap.data() as WhiteboardLessonOutput;
     }
 
-    // 2. If not found, generate the lesson using the AI prompt
-    const {output} = await prompt(input);
+    // 2. If not found, generate the lesson using OpenRouter bridge
+    const messages = [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: `Teach ${input.subject} - ${input.chapter} - ${input.topic}` }
+    ];
+
+    const result = await callOpenRouter(messages, { userId: input.userId });
     
-    if (!output) {
+    if (!result || !result.steps) {
       throw new Error("AI failed to generate lesson content. Possible API quota limit.");
     }
     
     const newLessonData: WhiteboardLessonOutput = {
-      ...output,
+      ...result,
       lessonId: lessonId,
       createdAt: serverTimestamp(),
     };

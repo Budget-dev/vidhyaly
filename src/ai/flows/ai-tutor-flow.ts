@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview AI Tutor flow utilizing OpenRouter.
@@ -30,7 +29,7 @@ export const aiTutorFlow = ai.defineFlow(
       { role: "user", content: input.question }
     ];
 
-    const result = await callOpenRouter(messages);
+    const result = await callOpenRouter(messages, { userId: input.userId });
     return result as AITutorOutput;
   }
 );

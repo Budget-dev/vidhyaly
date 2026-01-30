@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
@@ -112,7 +111,7 @@ export default function AiTutorPage() {
   }, [voices, selectedAvatar, stopSpeaking]);
 
   const handleSendMessage = useCallback(async () => {
-    if (!input.trim()) return;
+    if (!input.trim() || !user) return;
     
     stopSpeaking();
     if (isListening) {
@@ -121,7 +120,7 @@ export default function AiTutorPage() {
     }
 
     const userMessage: Message = { role: 'user', content: input };
-    const currentHistory = messages.map(({ mindmap, ...rest}) => rest); // Exclude mindmap from history
+    const currentHistory = messages.map(({ mindmap, ...rest}) => rest); 
     
     setMessages(prev => [...prev, userMessage]);
     setInput('');
@@ -129,6 +128,7 @@ export default function AiTutorPage() {
 
     try {
       const flowInput: AITutorInput = {
+        userId: user.uid,
         question: input,
         history: currentHistory,
       };
@@ -138,14 +138,14 @@ export default function AiTutorPage() {
       setMessages(prev => [...prev, modelMessage]);
       speakResponse(result.answer);
 
-    } catch (error) {
+    } catch (error: any) {
       console.error("AI Tutor Error:", error);
-      const errorMessage: Message = { role: 'model', content: 'Sorry, I encountered an error. Please try again.' };
+      const errorMessage: Message = { role: 'model', content: error.message || 'Sorry, I encountered an error. Please try again.' };
       setMessages(prev => [...prev, errorMessage]);
     } finally {
       setIsLoading(false);
     }
-  }, [input, isListening, messages, stopSpeaking, speakResponse]);
+  }, [input, isListening, messages, stopSpeaking, speakResponse, user]);
   
   const handleToggleListening = () => {
     if (isListening) {
@@ -338,5 +338,3 @@ export default function AiTutorPage() {
     </div>
   );
 }
-
-    

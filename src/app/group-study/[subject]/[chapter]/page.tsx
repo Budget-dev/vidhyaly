@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -142,20 +141,22 @@ export default function ChapterChatPage() {
   };
 
   const handleExplainMessage = async (message: GroupMessage) => {
+    if (!user) return;
     setSelectedMessage(message);
     setExplanation(null);
     setIsExplanationSheetOpen(true);
     setIsExplanationLoading(true);
     try {
       const result = await explainChatMessage({
+        userId: user.uid,
         subject: message.subject,
         chapter: message.chapter,
         messageText: message.text,
       });
       setExplanation(result.explanation);
-    } catch (e) {
+    } catch (e: any) {
       console.error("AI Explanation Error:", e);
-      setExplanation("Sorry, I couldn't generate an explanation for this. Please try again.");
+      setExplanation(e.message || "Sorry, I couldn't generate an explanation for this. Please try again.");
     } finally {
       setIsExplanationLoading(false);
     }
@@ -260,5 +261,3 @@ export default function ChapterChatPage() {
     </div>
   );
 }
-
-    

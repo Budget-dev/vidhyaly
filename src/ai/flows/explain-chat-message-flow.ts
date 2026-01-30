@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview Explains a chat message using OpenRouter.
@@ -31,7 +30,7 @@ export const explainChatMessageFlow = ai.defineFlow(
       }
     ];
 
-    const result = await callOpenRouter(messages);
+    const result = await callOpenRouter(messages, { userId: input.userId });
     return { explanation: result.explanation || result.answer };
   }
 );
