@@ -24,7 +24,8 @@ import {
   Users,
   Loader2,
   Bot,
-  Settings
+  Settings,
+  Terminal
 } from 'lucide-react';
 import { useUser } from "@/firebase/auth/use-user";
 import { UserMenu } from "@/components/auth/user-menu";
@@ -112,6 +113,10 @@ export function Header() {
                     <DropdownMenuItem onSelect={() => router.push('/admin/ai-config')} className="cursor-pointer">
                       <Settings className="mr-2 h-4 w-4" />
                       <span>AI Configuration</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => router.push('/admin/ai-tester')} className="cursor-pointer">
+                      <Terminal className="mr-2 h-4 w-4" />
+                      <span>AI Sandbox Tester</span>
                     </DropdownMenuItem>
                   </DropdownMenuGroup>
                 </>
