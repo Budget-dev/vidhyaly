@@ -110,8 +110,8 @@ export function Header() {
         </div>
         
         <div className="flex items-center gap-4">
-          <ThemeSwitch />
           {renderAuthSection()}
+          <ThemeSwitch />
         </div>
       </div>
     </header>
