@@ -1,39 +1,16 @@
 'use server';
 /**
- * @fileOverview An AI agent that explains a chat message within the context of a study group.
- *
- * - explainChatMessageFlow - The Genkit flow definition.
+ * @fileOverview An AI agent that explains a chat message using the stable v1 API.
  */
 
-import {ai} from '@/ai/genkit';
+import { ai } from '@/ai/genkit';
 import {
   ExplainChatMessageInputSchema,
   type ExplainChatMessageInput,
   ExplainChatMessageOutputSchema,
   type ExplainChatMessageOutput,
 } from '@/lib/types';
-
-const prompt = ai.definePrompt({
-  name: 'explainChatMessagePrompt',
-  input: {schema: ExplainChatMessageInputSchema},
-  output: {schema: ExplainChatMessageOutputSchema},
-  model: 'googleai/gemini-1.5-flash',
-  prompt: `You are an expert AI Tutor for students preparing for the NEET exam in India. Your role is to act as a helpful friend and teacher in a study group chat.
-
-A student has requested an explanation for a message. Your task is to explain the concept in the message clearly and simply.
-
-- **Be Conversational:** Talk like a friendly peer, not a robot.
-- **Be Simple:** Break down complex ideas into easy-to-understand points. Use analogies if they help.
-- **Be Focused:** The explanation must be relevant to the subject of **{{subject}}** and the chapter **"{{chapter}}"**.
-- **Be Encouraging.**
-- **Be Fast:** Keep your explanation concise and to the point, ideally under 50 words.
-
-Here is the message you need to explain:
-"{{{messageText}}}"
-
-Provide a clear and concise explanation of the concept in this message.
-`,
-});
+import { callGeminiV1 } from '../lib/gemini-v1';
 
 export const explainChatMessageFlow = ai.defineFlow(
   {
@@ -42,7 +19,15 @@ export const explainChatMessageFlow = ai.defineFlow(
     outputSchema: ExplainChatMessageOutputSchema,
   },
   async (input: ExplainChatMessageInput): Promise<ExplainChatMessageOutput> => {
-    const {output} = await prompt(input);
-    return output!;
+    const prompt = `You are an expert AI Tutor for NEET prep. 
+    Explain this message from a study group chat simply and concisely (under 50 words).
+    Subject: ${input.subject}
+    Chapter: ${input.chapter}
+    Message: "${input.messageText}"
+    
+    Return your response as a JSON object: {"explanation": "your explanation here"}`;
+
+    const result = await callGeminiV1(prompt);
+    return { explanation: result.explanation || result.answer };
   }
 );

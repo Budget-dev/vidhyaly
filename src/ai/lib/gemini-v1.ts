@@ -1,6 +1,6 @@
 /**
  * @fileOverview A robust, direct implementation of the Gemini v1 stable API.
- * This bypasses Genkit's default v1beta endpoint to ensure reliability.
+ * This bypasses Genkit's default v1beta endpoint to ensure reliability and removes all OpenAI legacy logic.
  */
 
 export async function callGeminiV1(prompt: string, history: any[] = []) {
@@ -35,7 +35,6 @@ export async function callGeminiV1(prompt: string, history: any[] = []) {
         topK: 40,
         topP: 0.95,
         maxOutputTokens: 2048,
-        // responseMimeType is removed as it is not supported by all v1 stable endpoints
       }
     }),
   });
@@ -54,18 +53,20 @@ export async function callGeminiV1(prompt: string, history: any[] = []) {
   }
 
   try {
-    return JSON.parse(text);
+    // Strip markdown JSON blocks if present
+    const cleanText = text.replace(/```json|```/gi, '').trim();
+    return JSON.parse(cleanText);
   } catch (e) {
-    // If the model didn't return valid JSON despite the instruction, return as is or handle
     return { answer: text, mindmap: "" };
   }
 }
 
 export async function explainImageV1(imageDataUri: string, question: string) {
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_APIKEY;
+  if (!apiKey) throw new Error("Missing API Key");
+
   const url = `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
 
-  // Strip prefix from data URI
   const base64Data = imageDataUri.split(',')[1];
   const mimeType = imageDataUri.split(';')[0].split(':')[1];
 
@@ -95,5 +96,6 @@ export async function explainImageV1(imageDataUri: string, question: string) {
   }
 
   const data = await response.json();
-  return { explanation: data.candidates?.[0]?.content?.parts?.[0]?.text || "No explanation generated." };
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "No explanation generated.";
+  return { explanation: text, flowchart: text }; // Flowchart uses same logic but filtered by prompt
 }

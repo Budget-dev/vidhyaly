@@ -1,33 +1,16 @@
 'use server';
 /**
- * @fileOverview An AI agent that generates a flowchart from an image and a question.
- *
- * - generateFlowchartFromImageFlow - The Genkit flow definition.
+ * @fileOverview An AI agent that generates a flowchart from an image using the stable v1 API.
  */
 
-import {ai} from '@/ai/genkit';
+import { ai } from '@/ai/genkit';
 import {
   GenerateFlowchartInputSchema,
   type GenerateFlowchartInput,
   GenerateFlowchartOutputSchema,
   type GenerateFlowchartOutput,
 } from '@/lib/types';
-
-const prompt = ai.definePrompt({
-  name: 'generateFlowchartFromImagePrompt',
-  input: {schema: GenerateFlowchartInputSchema},
-  output: {schema: GenerateFlowchartOutputSchema},
-  model: 'googleai/gemini-1.5-flash',
-  prompt: `You are an expert educational assistant. Your task is to analyze an image and a user's question, and then generate a clear, concise flowchart to explain the concept.
-
-  The flowchart must be in Mermaid.js 'graph TD' (Top Down) syntax.
-
-  User's Question: {{{question}}}
-  Image: {{media url=imageDataUri}}
-
-  Generate the Mermaid.js flowchart now.
-  `,
-});
+import { explainImageV1 } from '../lib/gemini-v1';
 
 export const generateFlowchartFromImageFlow = ai.defineFlow(
   {
@@ -36,7 +19,14 @@ export const generateFlowchartFromImageFlow = ai.defineFlow(
     outputSchema: GenerateFlowchartOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
-    return output!;
+    const prompt = `Analyze this image and the question: "${input.question}". 
+    Generate a clear, concise flowchart explaining the concept.
+    The flowchart MUST be in Mermaid.js 'graph TD' (Top Down) syntax.
+    Return ONLY the Mermaid code block.`;
+    
+    const result = await explainImageV1(input.imageDataUri, prompt);
+    // Clean up any markdown code blocks
+    const cleanFlowchart = result.flowchart.replace(/```mermaid|```/gi, '').trim();
+    return { flowchart: cleanFlowchart };
   }
 );

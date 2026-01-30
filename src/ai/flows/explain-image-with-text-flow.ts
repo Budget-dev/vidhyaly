@@ -1,33 +1,16 @@
 'use server';
 /**
- * @fileOverview An AI agent that generates a text explanation from an image and a question.
- *
- * - explainImageWithTextFlow - The Genkit flow definition.
+ * @fileOverview An AI agent that generates a text explanation from an image and a question using the stable v1 API.
  */
 
-import {ai} from '@/ai/genkit';
+import { ai } from '@/ai/genkit';
 import {
   ExplainImageInputSchema,
   type ExplainImageInput,
   ExplainImageOutputSchema,
   type ExplainImageOutput,
 } from '@/lib/types';
-
-const prompt = ai.definePrompt({
-  name: 'explainImageWithTextPrompt',
-  input: {schema: ExplainImageInputSchema},
-  output: {schema: ExplainImageOutputSchema},
-  model: 'googleai/gemini-1.5-flash',
-  prompt: `You are an expert educational assistant. Your task is to analyze an image and a user's question, and then generate a clear, concise text explanation for the concept.
-
-  Keep the explanation focused and easy to understand.
-
-  User's Question: {{{question}}}
-  Image: {{media url=imageDataUri}}
-
-  Provide the explanation now.
-  `,
-});
+import { explainImageV1 } from '../lib/gemini-v1';
 
 export const explainImageWithTextFlow = ai.defineFlow(
   {
@@ -36,7 +19,7 @@ export const explainImageWithTextFlow = ai.defineFlow(
     outputSchema: ExplainImageOutputSchema,
   },
   async (input: ExplainImageInput): Promise<ExplainImageOutput> => {
-    const {output} = await prompt(input);
-    return output!;
+    const result = await explainImageV1(input.imageDataUri, input.question);
+    return { explanation: result.explanation };
   }
 );
