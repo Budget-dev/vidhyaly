@@ -1,13 +1,88 @@
 'use server';
-
-import { generateWhiteboardLessonFlow } from '../flows/generate-whiteboard-lesson-flow';
-import type {
-  WhiteboardLessonInput,
-  WhiteboardLessonOutput,
+/**
+ * @fileOverview An AI agent that generates a step-by-step whiteboard lesson.
+ * Returns the generated data to the client for caching/saving.
+ */
+import { ai } from '@/ai/genkit';
+import {
+  WhiteboardLessonInputSchema,
+  WhiteboardLessonOutputSchema,
+  type WhiteboardLessonOutput,
 } from '@/lib/types';
+import { getFirebaseServices } from '@/firebase/config';
+import { doc, getDoc } from 'firebase/firestore';
+import { callOpenRouter } from '../lib/ai-provider';
 
-export async function generateWhiteboardLesson(
-  input: WhiteboardLessonInput
-): Promise<WhiteboardLessonOutput> {
-  return generateWhiteboardLessonFlow(input);
+const systemPrompt = `You are a professional classroom teacher teaching students using a large, clean whiteboard.
+Your goal is to provide a structured, step-by-step explanation of a topic.
+
+TEACHING STYLE:
+- Imagine you are standing at the board.
+- Write down key definitions, bullet points, and formulas.
+- Never crowd the board; use space effectively.
+- Content should appear logically from top to bottom.
+- Use simple, clear language in your voice explanation.
+
+TECHNICAL OUTPUT REQUIREMENTS:
+- You must output ONLY valid JSON.
+- For each step, provide:
+  1. "voice": The spoken explanation for this specific part of the lesson.
+  2. "elements": An array of visual items to appear on the board.
+- "elements" can be "text" or "formula".
+- Use "position" coordinates (x: 0-100, y: 0-100) to place items on the board.
+- Avoid overlapping elements.
+
+JSON Structure:
+{
+  "lessonId": "string_id",
+  "steps": [
+    {
+      "step": 1,
+      "voice": "Hello students, today we are learning about...",
+      "elements": [
+        { "type": "text", "content": "Topic Title", "position": { "x": 50, "y": 10 } }
+      ]
+    }
+  ]
+}
+`;
+
+export async function generateWhiteboardLesson(input: { subject: string; chapter: string; topic: string; userId?: string }): Promise<{ lesson: WhiteboardLessonOutput; isNew: boolean }> {
+  const { firestore } = getFirebaseServices();
+  const lessonId = `${input.subject}_${input.chapter}_${input.topic}`.toLowerCase().replace(/\s+/g, '_');
+  const lessonRef = doc(firestore, 'lessons', lessonId);
+
+  // 1. Check Firestore for a cached lesson
+  const lessonSnap = await getDoc(lessonRef);
+  if (lessonSnap.exists()) {
+    const data = lessonSnap.data();
+    return {
+      lesson: {
+        ...data,
+        lessonId: lessonId,
+        createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : (data.createdAt || new Date().toISOString()),
+      } as WhiteboardLessonOutput,
+      isNew: false
+    };
+  }
+
+  // 2. If not found, generate the lesson using OpenRouter bridge
+  const messages = [
+    { role: "system", content: systemPrompt },
+    { role: "user", content: `Create a detailed step-by-step whiteboard lesson for: ${input.subject} - ${input.chapter} - ${input.topic}` }
+  ];
+
+  const result = await callOpenRouter(messages, { userId: input.userId });
+  
+  if (!result || !result.steps) {
+    throw new Error("AI failed to generate lesson content. Please try again.");
+  }
+  
+  const generatedData = {
+    ...result,
+    lessonId: lessonId,
+    createdAt: new Date().toISOString(), // Use string for POJO safety
+  } as WhiteboardLessonOutput;
+
+  return { lesson: generatedData, isNew: true };
 }

@@ -1,7 +1,7 @@
 'use server';
 
 import { getFirebaseServices } from '@/firebase/config';
-import { doc, getDoc, collection, writeBatch, serverTimestamp, query, getDocs } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { neetBiologyFlashcards } from '@/lib/neet-biology-flashcards-seed';
 import { neetBiologyMCQs } from '@/lib/neet-biology-mcqs-seed';
 
@@ -69,53 +69,12 @@ export async function getUserAIConfig(userId: string) {
 }
 
 /**
- * Seeds the database with the initial NEET Biology curriculum.
+ * Returns the raw seed data for client-side processing.
+ * Mutations are performed on the client to ensure auth context is passed to rules.
  */
-export async function seedDatabase() {
-  const { firestore } = getFirebaseServices();
-  const batch = writeBatch(firestore);
-
-  // 1. Seed Flashcards
-  neetBiologyFlashcards.forEach((card) => {
-    const cardRef = doc(collection(firestore, 'flashcards'));
-    batch.set(cardRef, { ...card, createdAt: serverTimestamp() });
-  });
-
-  // 2. Seed MCQs
-  neetBiologyMCQs.forEach((mcq) => {
-    const mcqRef = doc(collection(firestore, 'mcqs'));
-    batch.set(mcqRef, { ...mcq, createdAt: serverTimestamp() });
-  });
-
-  // 3. Create Chapter Metadata for discovery
-  const chaptersMap = new Map();
-  neetBiologyFlashcards.forEach(c => {
-    const key = `${c.subject}_${c.chapter}`;
-    if (!chaptersMap.has(key)) {
-      chaptersMap.set(key, { 
-        exam: 'NEET', 
-        subject: c.subject, 
-        unit: c.unit, 
-        chapterName: c.chapter, 
-        flashcardCount: 0, 
-        mcqCount: 0 
-      });
-    }
-    chaptersMap.get(key).flashcardCount++;
-  });
-
-  neetBiologyMCQs.forEach(m => {
-    const key = `${m.subject}_${m.chapter}`;
-    if (chaptersMap.has(key)) {
-      chaptersMap.get(key).mcqCount++;
-    }
-  });
-
-  chaptersMap.forEach((data, key) => {
-    const chapterRef = doc(firestore, 'chapters', key.replace(/\s+/g, '_').toLowerCase());
-    batch.set(chapterRef, data);
-  });
-
-  await batch.commit();
-  return { success: true };
+export async function getSeedData() {
+  return {
+    flashcards: neetBiologyFlashcards,
+    mcqs: neetBiologyMCQs,
+  };
 }

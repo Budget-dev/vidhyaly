@@ -15,6 +15,10 @@ import { useUser } from '@/firebase/auth/use-user';
 import Link from 'next/link';
 import type { WhiteboardLessonOutput } from '@/lib/types';
 import { LoadingAnimation } from '@/components/ui/loading-animation';
+import { getFirebaseServices } from '@/firebase/config';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const lessonFormSchema = z.object({
   subject: z.string().min(1, 'Subject is required.'),
@@ -44,14 +48,29 @@ export default function LiveTeacherPage() {
     setIsLoading(true);
     setGeneratedLesson(null);
     try {
-      // Pass userId to the action so it can use the user's specific key
-      const result = await generateWhiteboardLesson({
+      const { lesson, isNew } = await generateWhiteboardLesson({
         ...data,
         userId: user.uid
       });
       
-      setGeneratedLesson(result);
+      if (isNew) {
+        const { firestore } = getFirebaseServices();
+        const lessonRef = doc(firestore, 'lessons', lesson.lessonId);
+        const firestoreData = {
+          ...lesson,
+          createdAt: serverTimestamp(),
+        };
+        // Perform write on client to pass auth context
+        setDoc(lessonRef, firestoreData).catch(err => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: lessonRef.path,
+            operation: 'create',
+            requestResourceData: firestoreData
+          }));
+        });
+      }
 
+      setGeneratedLesson(lesson);
       toast({
         title: 'Lesson Ready!',
         description: `Your lesson on "${data.topic}" is ready to view.`,

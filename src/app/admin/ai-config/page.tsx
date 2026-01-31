@@ -2,17 +2,19 @@
 
 import { useState, useEffect } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
-import { getUserAIConfig, validateOpenRouterKey, seedDatabase } from '@/ai/actions/admin-actions';
+import { getUserAIConfig, validateOpenRouterKey, getSeedData } from '@/ai/actions/admin-actions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { ShieldAlert, Key, Save, RefreshCw, Loader2, Bot, CheckCircle2, AlertTriangle, Globe, Database, Sparkles } from 'lucide-react';
+import { ShieldAlert, Key, Loader2, Bot, CheckCircle2, AlertTriangle, Globe, Database, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { getFirebaseServices } from '@/firebase/config';
-import { doc, getDoc, updateDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, setDoc, serverTimestamp, writeBatch, collection } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const AVAILABLE_MODELS = [
   { value: 'openai/gpt-4o-mini', label: 'GPT-4o Mini' },
@@ -32,9 +34,7 @@ export default function AIConfigPage() {
   const [currentConfig, setCurrentConfig] = useState<{ maskedKey: string; exists: boolean; preferredModel: string; rawKey?: string } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoadingConfig, setIsLoadingConfig] = useState(true);
-  const [isTesting, setIsTesting] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
-  const [testResult, setTestResult] = useState<{ success: boolean; message?: string } | null>(null);
   const { toast } = useToast();
 
   const fetchConfig = async () => {
@@ -58,7 +58,6 @@ export default function AIConfigPage() {
   const handleSave = async (isGlobal = false) => {
     if (!newKey.trim() || !user) return;
     setIsSaving(true);
-    setTestResult(null);
     try {
       await validateOpenRouterKey(newKey.trim());
 
@@ -66,12 +65,19 @@ export default function AIConfigPage() {
       
       if (isGlobal) {
         const globalRef = doc(firestore, 'settings', 'ai');
-        await setDoc(globalRef, {
+        const globalData = {
           apiKey: newKey.trim(),
           preferredModel: preferredModel,
           updatedAt: serverTimestamp(),
           updatedBy: user.uid
-        }, { merge: true });
+        };
+        await setDoc(globalRef, globalData, { merge: true }).catch(err => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: globalRef.path,
+            operation: 'write',
+            requestResourceData: globalData
+          }));
+        });
       } else {
         const userRef = doc(firestore, 'users', user.uid);
         const updateData = {
@@ -82,15 +88,28 @@ export default function AIConfigPage() {
 
         const snap = await getDoc(userRef);
         if (!snap.exists()) {
-          await setDoc(userRef, {
+          const createData = {
             id: user.uid,
             createdAt: serverTimestamp(),
             username: user.displayName || 'Learner',
             email: user.email,
             ...updateData
+          };
+          await setDoc(userRef, createData).catch(err => {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+              path: userRef.path,
+              operation: 'create',
+              requestResourceData: createData
+            }));
           });
         } else {
-          await updateDoc(userRef, updateData);
+          await updateDoc(userRef, updateData).catch(err => {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+              path: userRef.path,
+              operation: 'update',
+              requestResourceData: updateData
+            }));
+          });
         }
       }
 
@@ -112,9 +131,61 @@ export default function AIConfigPage() {
   };
 
   const handleSeed = async () => {
+    if (!user) return;
     setIsSeeding(true);
     try {
-      await seedDatabase();
+      const { flashcards, mcqs } = await getSeedData();
+      const { firestore } = getFirebaseServices();
+      const batch = writeBatch(firestore);
+
+      // 1. Seed Flashcards
+      flashcards.forEach((card) => {
+        const cardRef = doc(collection(firestore, 'flashcards'));
+        batch.set(cardRef, { ...card, createdAt: serverTimestamp() });
+      });
+
+      // 2. Seed MCQs
+      mcqs.forEach((mcq) => {
+        const mcqRef = doc(collection(firestore, 'mcqs'));
+        batch.set(mcqRef, { ...mcq, createdAt: serverTimestamp() });
+      });
+
+      // 3. Create Chapter Metadata for discovery
+      const chaptersMap = new Map();
+      flashcards.forEach(c => {
+        const key = `${c.subject}_${c.chapter}`;
+        if (!chaptersMap.has(key)) {
+          chaptersMap.set(key, { 
+            exam: 'NEET', 
+            subject: c.subject, 
+            unit: c.unit, 
+            chapterName: c.chapter, 
+            flashcardCount: 0, 
+            mcqCount: 0 
+          });
+        }
+        chaptersMap.get(key).flashcardCount++;
+      });
+
+      mcqs.forEach(m => {
+        const key = `${m.subject}_${m.chapter}`;
+        if (chaptersMap.has(key)) {
+          chaptersMap.get(key).mcqCount++;
+        }
+      });
+
+      chaptersMap.forEach((data, key) => {
+        const chapterRef = doc(firestore, 'chapters', key.replace(/\s+/g, '_').toLowerCase());
+        batch.set(chapterRef, data);
+      });
+
+      await batch.commit().catch(err => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: 'bulk-batch',
+          operation: 'write'
+        }));
+      });
+
       toast({ title: "Database Seeded", description: "Biology curriculum and questions are now live!" });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Seeding Failed", description: e.message });
