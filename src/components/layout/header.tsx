@@ -16,6 +16,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { 
+  Sheet, 
+  SheetContent, 
+  SheetHeader, 
+  SheetTitle, 
+  SheetTrigger 
+} from "@/components/ui/sheet";
+import { 
   BookOpen, 
   ChevronDown, 
   FileCheck, 
@@ -29,13 +36,13 @@ import {
   Settings,
   GraduationCap,
   Atom,
-  LayoutGrid
+  LayoutGrid,
+  Menu
 } from 'lucide-react';
 import { useUser } from "@/firebase/auth/use-user";
 import { UserMenu } from "@/components/auth/user-menu";
 import { ThemeSwitch } from "@/components/theme-switch";
 
-// PERFORMANCE: Static definitions hoisted to module scope to prevent micro-jank during drag/re-render.
 const STUDENT_TOOLS = [
   { href: '/flashcards', label: 'Flashcards', icon: Layers },
   { href: '/smart-learn', label: 'Learn', icon: RefreshCw },
@@ -61,7 +68,6 @@ export function Header() {
   const { user, isUserLoading } = useUser();
 
   const navigateTo = useCallback((href: string) => {
-    // Explicitly disable scroll to prevent jumps when clicking nav items
     router.push(href, { scroll: false });
   }, [router]);
 
@@ -72,8 +78,8 @@ export function Header() {
           <Logo />
         </div>
 
+        {/* Desktop Navigation */}
         <nav className="hidden flex-1 items-center justify-center gap-6 lg:flex">
-          {/* Study Tools Dropdown - modal={false} prevents body scroll lock jumps */}
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus:outline-none data-[state=open]:text-primary [&[data-state=open]>svg]:rotate-180">
               Study tools
@@ -122,7 +128,6 @@ export function Header() {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {/* Subject Areas Dropdown */}
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus:outline-none data-[state=open]:text-primary [&[data-state=open]>svg]:rotate-180">
               Subject areas
@@ -146,18 +151,76 @@ export function Header() {
           </DropdownMenu>
         </nav>
         
-        <div className="flex flex-1 items-center justify-end gap-4">
-          <div className="flex items-center justify-end gap-2 min-w-[120px]">
+        <div className="flex flex-1 items-center justify-end gap-2 sm:gap-4">
+          {/* Mobile Menu Trigger */}
+          <div className="lg:hidden">
+            <Sheet>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-9 w-9">
+                  <Menu className="h-5 w-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-[280px] p-0">
+                <SheetHeader className="p-6 border-b text-left">
+                  <Logo />
+                </SheetHeader>
+                <div className="flex flex-col p-4 space-y-6 overflow-y-auto h-[calc(100vh-80px)]">
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3 px-2">Student Arsenal</p>
+                    <div className="grid grid-cols-1 gap-1">
+                      {STUDENT_TOOLS.map((tool) => (
+                        <Link 
+                          key={tool.href} 
+                          href={tool.href} 
+                          className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
+                        >
+                          <tool.icon className="h-4 w-4 text-[#8B5CF6]" />
+                          {tool.label}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3 px-2">Teacher Mode</p>
+                    {TEACHER_TOOLS.map((tool) => (
+                      <Link 
+                        key={tool.href} 
+                        href={tool.href} 
+                        className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
+                      >
+                        <tool.icon className="h-4 w-4 text-cyan-500" />
+                        {tool.label}
+                      </Link>
+                    ))}
+                  </div>
+                  {user && (
+                    <div>
+                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3 px-2">Control Center</p>
+                      <Link 
+                        href="/admin/ai-config" 
+                        className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
+                      >
+                        <Settings className="h-4 w-4 text-slate-400" />
+                        AI Workspace
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 min-w-[40px] sm:min-w-[120px]">
             {isUserLoading ? (
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
             ) : user ? (
               <UserMenu user={user} />
             ) : (
-              <div className="flex items-center gap-2">
-                <Button variant="ghost" size="sm" asChild>
+              <div className="flex items-center gap-1 sm:gap-2">
+                <Button variant="ghost" size="sm" asChild className="h-8 px-2 sm:h-9 sm:px-4">
                   <Link href="/login" scroll={false}>Log In</Link>
                 </Button>
-                <Button size="sm" asChild className="bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4] text-white font-bold hidden sm:flex">
+                <Button size="sm" asChild className="bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4] text-white font-bold h-8 px-2 sm:h-9 sm:px-4 hidden xs:flex">
                    <Link href="/signup" scroll={false}>Sign Up</Link>
                 </Button>
               </div>

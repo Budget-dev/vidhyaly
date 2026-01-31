@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
@@ -43,7 +44,6 @@ export default function AiTutorPage() {
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null);
 
-  // APP-LIKE EXPERIENCE: Lock body scroll when this page is active
   useEffect(() => {
     document.body.style.overflow = 'hidden';
     return () => {
@@ -62,7 +62,6 @@ export default function AiTutorPage() {
     return user.displayName.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
   }, [user?.displayName]);
 
-  // Auto-scroll logic for chat
   useEffect(() => {
     if (scrollAreaRef.current) {
       const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
@@ -154,7 +153,7 @@ export default function AiTutorPage() {
     <div className="fixed inset-0 top-16 flex flex-col lg:flex-row w-full bg-background overflow-hidden border-t z-0">
       
       {/* LEFT PANEL: Chat (Independent Scroll) */}
-      <div className="w-full lg:w-[40%] flex flex-col border-r bg-slate-50/50 overflow-hidden relative">
+      <div className="w-full lg:w-[40%] flex flex-col border-r bg-slate-50/50 overflow-hidden relative h-full">
         {/* Fixed Chat Header */}
         <div className="flex-shrink-0 py-4 px-6 border-b bg-white/80 backdrop-blur-md flex flex-col justify-center min-h-[80px] z-20">
           <div className="flex items-center justify-between mb-1">
@@ -237,7 +236,7 @@ export default function AiTutorPage() {
             ))}
           </div>
           
-          <div className="flex items-end gap-2">
+          <div className="flex items-end gap-2 pb-[safe-area-inset-bottom]">
             <div className="flex-1 relative">
                 <Textarea
                 value={input}
@@ -272,8 +271,8 @@ export default function AiTutorPage() {
         </div>
       </div>
 
-      {/* RIGHT PANEL: Mindmap (Independent Scroll) */}
-      <div className="hidden lg:flex flex-1 flex-col bg-slate-50 overflow-hidden relative">
+      {/* RIGHT PANEL: Mindmap (Independent Scroll) - Hidden on Mobile */}
+      <div className="hidden lg:flex flex-1 flex-col bg-slate-50 overflow-hidden relative h-full">
         <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:24px_24px] z-0" />
         
         <div className="absolute top-1/4 right-1/4 w-[500px] h-[500px] bg-[#8B5CF6]/5 rounded-full blur-[120px] pointer-events-none" />
