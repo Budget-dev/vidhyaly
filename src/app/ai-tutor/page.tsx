@@ -147,9 +147,19 @@ export default function AiTutorPage() {
           <ScrollArea className="flex-1" ref={scrollAreaRef}>
             <div className="space-y-6 p-4 md:p-8 max-w-4xl mx-auto">
               {messages.length === 0 && (
-                <div className="text-center text-muted-foreground py-20 animate-fade-in-up">
-                  <div className="w-20 h-20 bg-primary/5 rounded-full flex items-center justify-center mx-auto mb-6">
-                    <Bot className="h-10 w-10 opacity-20" />
+                <div className="text-center text-muted-foreground py-12 animate-fade-in-up">
+                  <div className="generating-loader-wrapper">
+                    <div className="generating-loader-ring"></div>
+                    <span className="generating-loader-letter" style={{ animationDelay: '0s' }}>G</span>
+                    <span className="generating-loader-letter" style={{ animationDelay: '0.1s' }}>e</span>
+                    <span className="generating-loader-letter" style={{ animationDelay: '0.2s' }}>n</span>
+                    <span className="generating-loader-letter" style={{ animationDelay: '0.3s' }}>e</span>
+                    <span className="generating-loader-letter" style={{ animationDelay: '0.4s' }}>r</span>
+                    <span className="generating-loader-letter" style={{ animationDelay: '0.5s' }}>a</span>
+                    <span className="generating-loader-letter" style={{ animationDelay: '0.6s' }}>t</span>
+                    <span className="generating-loader-letter" style={{ animationDelay: '0.7s' }}>i</span>
+                    <span className="generating-loader-letter" style={{ animationDelay: '0.8s' }}>n</span>
+                    <span className="generating-loader-letter" style={{ animationDelay: '0.9s' }}>g</span>
                   </div>
                   <h3 className="text-lg font-bold text-primary mb-2">Your Personal Study Guide</h3>
                   <p className="max-w-xs mx-auto text-sm">Ask a question about Biology, Physics, or Chemistry to begin your journey.</p>
