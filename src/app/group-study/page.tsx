@@ -1,32 +1,35 @@
-import { Users } from 'lucide-react';
+'use client';
+
+import { Users, BookOpen, MessageCircle } from 'lucide-react';
 import Link from 'next/link';
 
-// HOISTED: Referential stability for map operations.
 const SUBJECTS = [
-  { name: 'Biology', href: '/group-study/Biology', description: 'Collaborate on topics from Botany and Zoology.' },
-  { name: 'Physics', href: '/group-study/Physics', description: 'Solve problems and discuss concepts in physics together.' },
-  { name: 'Chemistry', href: '/group-study/Chemistry', description: 'Work through Physical, Organic, and Inorganic Chemistry.' },
+  { name: 'Biology', href: '/group-study/Biology', description: 'Collaborate on Botany and Zoology diagrams and mechanisms.' },
+  { name: 'Physics', href: '/group-study/Physics', description: 'Solve complex problems and discuss physical laws with peers.' },
+  { name: 'Chemistry', href: '/group-study/Chemistry', description: 'Deep dive into organic mechanisms and physical constants together.' },
 ] as const;
 
 export default function GroupStudyPage() {
   return (
-    <div className="container mx-auto py-16 px-4">
-      <div className="text-center mb-12">
+    <div className="container mx-auto py-16 px-4 max-w-6xl">
+      <div className="text-center mb-16">
         <h1 className="font-headline text-5xl font-extrabold tracking-tighter text-primary">
-          NEET Study Groups
+          Study <span className="text-gradient">Groups</span>
         </h1>
-        <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
-          Join a group, discuss chapters, and learn together with AI assistance.
+        <p className="mt-4 text-xl text-muted-foreground max-w-2xl mx-auto">
+          Join real-time peer discussion groups focused on specific NEET chapters. Learn together, solve doubts instantly.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         {SUBJECTS.map((subject) => (
-          <Link href={subject.href} key={subject.name} className="block">
+          <Link href={subject.href} key={subject.name} className="block group">
             <div className="custom-card h-full">
                 <div className="flex justify-between items-start">
                   <h3 className="card__title">{subject.name}</h3>
-                  <Users className="w-8 h-8 text-accent shrink-0" />
+                  <div className="p-2 rounded-lg bg-primary/5 text-primary group-hover:bg-[#06B6D4]/10 group-hover:text-[#06B6D4] transition-colors">
+                    <Users className="w-6 h-6" />
+                  </div>
                 </div>
                 <p className="card__content">{subject.description}</p>
                 <div className="card__arrow">
@@ -39,10 +42,22 @@ export default function GroupStudyPage() {
         ))}
       </div>
       
-      <div className="text-center mt-16">
-        <p className="text-sm text-muted-foreground">
-          Note: Study groups are for collaborative learning and discussion.
-        </p>
+      <div className="mt-20 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 text-center">
+        <div className="p-6 rounded-xl border bg-card shadow-sm">
+            <MessageCircle className="mx-auto h-8 w-8 text-accent mb-4" />
+            <h4 className="font-bold mb-2">Instant Doubt Solving</h4>
+            <p className="text-sm text-muted-foreground">Get answers from peers and top performers in real-time.</p>
+        </div>
+        <div className="p-6 rounded-xl border bg-card shadow-sm">
+            <BookOpen className="mx-auto h-8 w-8 text-accent mb-4" />
+            <h4 className="font-bold mb-2">Shared Resources</h4>
+            <p className="text-sm text-muted-foreground">Access chapter-wise notes and shared study materials.</p>
+        </div>
+        <div className="p-6 rounded-xl border bg-card shadow-sm sm:col-span-2 lg:col-span-1">
+            <Users className="mx-auto h-8 w-8 text-accent mb-4" />
+            <h4 className="font-bold mb-2">Global Community</h4>
+            <p className="text-sm text-muted-foreground">Connect with thousands of NEET aspirants across India.</p>
+        </div>
       </div>
     </div>
   );

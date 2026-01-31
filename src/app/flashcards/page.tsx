@@ -1,34 +1,37 @@
+'use client';
+
 import Link from 'next/link';
 import { Dna, Atom, FlaskConical } from 'lucide-react';
 
-// HOISTED: Static data definition prevents re-rendering children on layout cycles.
 const SUBJECTS = [
-  { name: 'Biology', href: '/flashcards/neet/Biology', description: 'Master concepts from Botany and Zoology.', icon: Dna },
-  { name: 'Physics', href: '/flashcards/neet/Physics', description: 'Understand the fundamental principles of the physical world.', icon: Atom },
-  { name: 'Chemistry', href: '/flashcards/neet/Chemistry', description: 'Explore Physical, Organic, and Inorganic Chemistry.', icon: FlaskConical },
+  { name: 'Biology', href: '/flashcards/neet/Biology', description: 'Master concepts from Botany and Zoology with high-yield revision cards.', icon: Dna },
+  { name: 'Physics', href: '/flashcards/neet/Physics', description: 'Understand fundamental physical principles and formulas for NEET.', icon: Atom },
+  { name: 'Chemistry', href: '/flashcards/neet/Chemistry', description: 'Explore Organic, Inorganic, and Physical Chemistry modules.', icon: FlaskConical },
 ] as const;
 
 export default function FlashcardsPage() {
   return (
-    <div className="container mx-auto py-16 px-4">
-      <div className="text-center mb-12">
+    <div className="container mx-auto py-16 px-4 max-w-6xl">
+      <div className="text-center mb-16">
         <h1 className="font-headline text-5xl font-extrabold tracking-tighter text-primary">
-          NEET Flashcards
+          NEET <span className="text-gradient">Flashcards</span>
         </h1>
-        <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
-          High-yield revision for NEET aspirants. Select a subject to begin.
+        <p className="mt-4 text-xl text-muted-foreground max-w-2xl mx-auto">
+          High-yield revision cards optimized for memory retention. Select a subject to begin your master session.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
         {SUBJECTS.map((subject) => {
           const Icon = subject.icon;
           return (
-            <Link href={subject.href} key={subject.name} className="block">
+            <Link href={subject.href} key={subject.name} className="block group">
               <div className="custom-card h-full">
                 <div className="flex justify-between items-start">
                   <h3 className="card__title">{subject.name}</h3>
-                  <Icon className="w-8 h-8 text-accent shrink-0" />
+                  <div className="p-2 rounded-lg bg-primary/5 text-primary group-hover:bg-[#8B5CF6]/10 group-hover:text-[#8B5CF6] transition-colors">
+                    <Icon className="w-6 h-6" />
+                  </div>
                 </div>
                 <p className="card__content">{subject.description}</p>
                 <div className="card__arrow">
@@ -42,8 +45,10 @@ export default function FlashcardsPage() {
         })}
       </div>
       
-      <div className="text-center mt-16">
-        <p className="text-sm text-muted-foreground">Note: Study materials are for NEET revision practice based on NCERT concepts.</p>
+      <div className="text-center mt-24">
+        <p className="text-sm text-muted-foreground bg-secondary/50 inline-block px-4 py-2 rounded-full border border-border/50">
+          All materials are aligned with current NCERT & NTA syllabus guidelines.
+        </p>
       </div>
     </div>
   );
