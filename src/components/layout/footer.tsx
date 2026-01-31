@@ -1,40 +1,79 @@
 import Link from "next/link";
 import { Logo } from "@/components/layout/logo";
 
+const FOOTER_SECTIONS = [
+  {
+    title: "Product",
+    links: [
+      { label: "Flashcards", href: "/flashcards" },
+      { label: "Smart Learn", href: "/smart-learn" },
+      { label: "Practice Tests", href: "/practice-tests" },
+      { label: "AI Tutor", href: "/ai-tutor" },
+    ],
+  },
+  {
+    title: "Resources",
+    links: [
+      { label: "Blog", href: "/blog" },
+      { label: "Community", href: "/community" },
+      { label: "Help Center", href: "/help-center" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { label: "About Us", href: "/about" },
+      { label: "Careers", href: "/careers" },
+      { label: "Press", href: "/press" },
+    ],
+  },
+] as const;
+
 export function Footer() {
+  const currentYear = new Date().getFullYear();
+
   return (
-    <footer className="mt-32 bg-secondary py-12">
-      <div className="container mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 md:grid-cols-4">
+    <footer className="mt-32 bg-secondary/50 py-16 border-t border-border/50">
+      <div className="container mx-auto grid max-w-7xl grid-cols-1 gap-12 px-4 md:grid-cols-4">
         <div className="flex flex-col gap-4">
           <Logo />
-          <p className="text-sm text-muted-foreground">
-            The intelligent study platform for ambitious learners.
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            The intelligent study platform built for ambitious learners who demand more than memorization. 
+            Master anything, remember everything.
           </p>
         </div>
-        <div className="flex flex-col gap-3">
-          <h4 className="font-accent font-medium text-primary">Product</h4>
-          <Link href="/flashcards" className="text-sm text-muted-foreground hover:text-primary">Flashcards</Link>
-          <Link href="/smart-learn" className="text-sm text-muted-foreground hover:text-primary">Smart Learn</Link>
-          <Link href="/practice-tests" className="text-sm text-muted-foreground hover:text-primary">Practice Tests</Link>
-          <Link href="/ai-tutor" className="text-sm text-muted-foreground hover:text-primary">AI Tutor</Link>
-        </div>
-        <div className="flex flex-col gap-3">
-          <h4 className="font-accent font-medium text-primary">Resources</h4>
-          <Link href="#" className="text-sm text-muted-foreground hover:text-primary">Blog</Link>
-          <Link href="#" className="text-sm text-muted-foreground hover:text-primary">Community</Link>
-          <Link href="#" className="text-sm text-muted-foreground hover:text-primary">Help Center</Link>
-        </div>
-        <div className="flex flex-col gap-3">
-          <h4 className="font-accent font-medium text-primary">Company</h4>
-          <Link href="#" className="text-sm text-muted-foreground hover:text-primary">About Us</Link>
-          <Link href="#" className="text-sm text-muted-foreground hover:text-primary">Careers</Link>
-          <Link href="#" className="text-sm text-muted-foreground hover:text-primary">Press</Link>
-        </div>
+        
+        {FOOTER_SECTIONS.map((section) => (
+          <div key={section.title} className="flex flex-col gap-4">
+            <h4 className="font-accent text-sm font-bold uppercase tracking-widest text-primary">
+              {section.title}
+            </h4>
+            <nav className="flex flex-col gap-2">
+              {section.links.map((link) => (
+                <Link 
+                  key={link.label} 
+                  href={link.href} 
+                  className="text-sm text-muted-foreground transition-colors hover:text-primary"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
+        ))}
       </div>
-      <div className="container mx-auto mt-8 max-w-7xl border-t border-border/50 px-4 pt-8">
-        <p className="text-center text-sm text-muted-foreground">
-          © {new Date().getFullYear()} QuizletPro. All rights reserved.
-        </p>
+      
+      <div className="container mx-auto mt-12 max-w-7xl border-t border-border/20 px-4 pt-8">
+        <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
+          <p className="text-center text-xs text-muted-foreground">
+            © {currentYear} QuizletPro. All rights reserved.
+          </p>
+          <div className="flex gap-6">
+            <Link href="#" className="text-xs text-muted-foreground hover:text-primary transition-colors">Privacy Policy</Link>
+            <Link href="#" className="text-xs text-muted-foreground hover:text-primary transition-colors">Terms of Service</Link>
+            <Link href="#" className="text-xs text-muted-foreground hover:text-primary transition-colors">Cookie Policy</Link>
+          </div>
+        </div>
       </div>
     </footer>
   );
