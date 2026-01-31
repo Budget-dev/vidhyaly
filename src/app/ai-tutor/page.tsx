@@ -7,7 +7,7 @@ import { type AITutorInput, type MindmapData } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Bot, Loader2, Send, Mic, Square, ShieldCheck, Globe, BrainCircuit, Sparkles, Zap, ChevronRight, Layers } from 'lucide-react';
+import { Bot, Loader2, Send, Mic, Square, ShieldCheck, Globe, BrainCircuit, Zap, ChevronRight, Layers } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/firebase/auth/use-user';
 import { useToast } from '@/hooks/use-toast';
@@ -42,6 +42,14 @@ export default function AiTutorPage() {
   
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null);
+
+  // APP-LIKE EXPERIENCE: Lock body scroll when this page is active
+  useEffect(() => {
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = 'auto';
+    };
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -140,15 +148,15 @@ export default function AiTutorPage() {
     recognition.start();
   }, [isListening, toast]);
 
-  if (isUserLoading) return <div className="h-[calc(100vh-64px)] flex items-center justify-center"><LoadingAnimation /></div>;
+  if (isUserLoading) return <div className="h-screen flex items-center justify-center"><LoadingAnimation /></div>;
 
   return (
-    <div className="flex flex-col lg:flex-row h-[calc(100vh-64px)] w-full bg-background overflow-hidden relative border-t">
+    <div className="fixed inset-0 top-16 flex flex-col lg:flex-row w-full bg-background overflow-hidden border-t z-0">
       
-      {/* LEFT PANEL: Chat (Fixed 40% width) */}
-      <div className="w-full lg:w-[40%] flex flex-col border-r bg-slate-50/50 overflow-hidden shadow-sm z-20">
+      {/* LEFT PANEL: Chat (Independent Scroll) */}
+      <div className="w-full lg:w-[40%] flex flex-col border-r bg-slate-50/50 overflow-hidden relative">
         {/* Fixed Chat Header */}
-        <div className="flex-shrink-0 py-4 px-6 border-b bg-white/80 backdrop-blur-md flex flex-col justify-center min-h-[80px]">
+        <div className="flex-shrink-0 py-4 px-6 border-b bg-white/80 backdrop-blur-md flex flex-col justify-center min-h-[80px] z-20">
           <div className="flex items-center justify-between mb-1">
             <h2 className="text-xs font-black flex items-center gap-2 tracking-tight uppercase text-slate-900">
               <Bot className="h-4 w-4 text-[#8B5CF6]" />
@@ -165,11 +173,11 @@ export default function AiTutorPage() {
         </div>
 
         {/* Scrollable Message List */}
-        <ScrollArea className="flex-1 px-4" ref={scrollAreaRef}>
+        <ScrollArea className="flex-1 px-4 z-10" ref={scrollAreaRef}>
           <div className="space-y-6 py-6 min-h-full flex flex-col">
             {messages.length === 0 && (
               <div className="flex-1 flex flex-col items-center justify-center text-center py-12 px-6">
-                <div className="flex justify-center mb-8 h-20">
+                <div className="flex justify-center mb-12 h-24">
                   <section className="dots-container">
                     <div className="dot" />
                     <div className="dot" />
@@ -215,8 +223,8 @@ export default function AiTutorPage() {
           </div>
         </ScrollArea>
 
-        {/* Sticky Input Engine - Pinned to bottom */}
-        <div className="flex-shrink-0 p-4 bg-white border-t shadow-[0_-4px_20px_rgba(0,0,0,0.03)] relative z-30">
+        {/* Sticky Input Engine */}
+        <div className="flex-shrink-0 p-4 bg-white border-t shadow-[0_-4px_20px_rgba(0,0,0,0.03)] z-20">
           <div className="flex gap-2 overflow-x-auto pb-3 mb-2 no-scrollbar">
             {QUICK_TOPICS.map((topic) => (
               <button
@@ -264,17 +272,15 @@ export default function AiTutorPage() {
         </div>
       </div>
 
-      {/* RIGHT PANEL: Main Mindmap Visualization (Fixed 60% width) */}
+      {/* RIGHT PANEL: Mindmap (Independent Scroll) */}
       <div className="hidden lg:flex flex-1 flex-col bg-slate-50 overflow-hidden relative">
-        {/* SVG Dot Grid Background */}
         <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:24px_24px] z-0" />
         
-        {/* Soft Decorative Glows */}
         <div className="absolute top-1/4 right-1/4 w-[500px] h-[500px] bg-[#8B5CF6]/5 rounded-full blur-[120px] pointer-events-none" />
         <div className="absolute bottom-1/4 left-1/4 w-[400px] h-[400px] bg-[#06B6D4]/5 rounded-full blur-[100px] pointer-events-none" />
 
         {/* Fixed Mindmap Header */}
-        <div className="flex-shrink-0 py-4 px-6 border-b border-slate-200 flex items-center justify-between relative z-10 bg-white/60 backdrop-blur-lg min-h-[80px]">
+        <div className="flex-shrink-0 py-4 px-6 border-b border-slate-200 flex items-center justify-between relative z-20 bg-white/60 backdrop-blur-lg min-h-[80px]">
           <div className="flex items-center gap-4">
             <div className="p-2.5 bg-[#8B5CF6]/10 rounded-xl border border-[#8B5CF6]/20 shadow-sm">
                 <BrainCircuit className="h-5 w-5 text-[#8B5CF6]" />
@@ -319,11 +325,10 @@ export default function AiTutorPage() {
               </div>
 
               {/* Branches Container */}
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-12 items-start">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-12 items-start pb-20">
                 {currentMindmap.branches.map((branch, idx) => (
                   <div key={idx} className="relative animate-in slide-in-from-bottom-4 duration-700" style={{ animationDelay: `${idx * 100}ms` }}>
                     <div className="relative mb-6">
-                      {/* Vertical line connector from central */}
                       <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-1 h-24 bg-gradient-to-b from-[#8B5CF6]/30 to-[#1E40AF]/20" />
                       
                       <div className="bg-[#1E40AF] text-white p-4 rounded-xl text-sm font-black text-center border-4 border-white shadow-xl uppercase tracking-tight">
