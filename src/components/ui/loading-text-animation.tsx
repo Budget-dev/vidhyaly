@@ -1,6 +1,6 @@
 export function LoadingTextAnimation() {
   return (
-    <div className="loader-text text-muted-foreground">
+    <div className="loader-text text-primary">
       <span className="l">
         <svg
           xmlns="http://www.w3.org/2000/svg"
