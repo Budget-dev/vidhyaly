@@ -44,31 +44,36 @@ const Whiteboard = ({ elements }: { elements: WhiteboardElement[] }) => {
             {/* Dot grid pattern for professional whiteboard feel */}
             <div className="absolute inset-0 opacity-[0.05] pointer-events-none bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:24px_24px]" />
             
-            <div className="min-h-full p-8 md:p-12 relative w-full">
-                {elements.map((el, index) => (
-                    <div
-                        key={index}
-                        className={cn(
-                            "absolute transition-all duration-1000 ease-out animate-in fade-in zoom-in-95 slide-in-from-bottom-2 text-center break-words",
-                            el.type === 'text' ? 'text-slate-800 font-bold' : 'text-blue-700 font-mono italic',
-                            'text-[11px] sm:text-xs md:text-sm lg:text-base'
-                        )}
-                        style={{
-                            left: `${el.position.x}%`,
-                            top: `${el.position.y}%`,
-                            transform: 'translate(-50%, -50%)',
-                            maxWidth: '80%',
-                            width: 'max-content'
-                        }}
-                    >
-                        {el.type === 'text' && <span>{el.content}</span>}
-                        {el.type === 'formula' && (
-                            <div className="bg-blue-50/50 px-3 py-1.5 md:px-4 md:py-2 rounded-lg border border-blue-100 shadow-sm backdrop-blur-sm">
-                                <code className="text-blue-800 font-bold">{el.latex}</code>
-                            </div>
-                        )}
-                    </div>
-                ))}
+            <div className="min-h-full p-12 md:p-16 relative w-full overflow-hidden">
+                {elements.map((el, index) => {
+                    // SAFETY BUFFER: Force AI coordinates into a safe central zone to prevent clipping
+                    const safeX = Math.max(15, Math.min(85, el.position.x));
+                    
+                    return (
+                        <div
+                            key={index}
+                            className={cn(
+                                "absolute transition-all duration-1000 ease-out animate-in fade-in zoom-in-95 slide-in-from-bottom-2 text-center break-words",
+                                el.type === 'text' ? 'text-slate-800 font-bold' : 'text-blue-700 font-mono italic',
+                                'text-[10px] sm:text-[11px] md:text-xs lg:text-sm'
+                            )}
+                            style={{
+                                left: `${safeX}%`,
+                                top: `${el.position.y}%`,
+                                transform: 'translate(-50%, -50%)',
+                                maxWidth: '80%',
+                                width: 'max-content'
+                            }}
+                        >
+                            {el.type === 'text' && <span>{el.content}</span>}
+                            {el.type === 'formula' && (
+                                <div className="bg-blue-50/50 px-3 py-1.5 md:px-4 md:py-2 rounded-lg border border-blue-100 shadow-sm backdrop-blur-sm">
+                                    <code className="text-blue-800 font-bold">{el.latex}</code>
+                                </div>
+                            )}
+                        </div>
+                    );
+                })}
 
                 {elements.length === 0 && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-200">
@@ -219,23 +224,23 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
                 <div className="flex-1 relative min-h-0">
                     <Whiteboard elements={activeElements} />
                     
-                    {/* Lesson Complete Overlay */}
+                    {/* Lesson Complete Overlay - Optimized Visibility */}
                     {isFinished && (
-                        <div className="absolute inset-0 z-30 bg-slate-950/70 backdrop-blur-md flex items-center justify-center animate-in fade-in zoom-in-95 rounded-2xl">
-                            <Card className="max-w-sm w-full border-none shadow-2xl">
+                        <div className="absolute inset-0 z-30 bg-slate-950/80 backdrop-blur-md flex items-center justify-center animate-in fade-in zoom-in-95 rounded-2xl p-4">
+                            <Card className="max-w-xs w-full border-none shadow-2xl">
                                 <CardContent className="pt-8 text-center px-6">
                                     <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg border-2 border-white">
                                         <CheckCircle2 className="h-8 w-8" />
                                     </div>
-                                    <h3 className="text-xl font-black text-slate-900 mb-1">Lesson Mastered!</h3>
+                                    <h3 className="text-xl font-black text-slate-900 mb-1">Session Complete!</h3>
                                     <p className="text-slate-500 text-xs mb-6 leading-relaxed font-medium">
-                                        Tutorial complete. Your progress is synced.
+                                        You've mastered this topic. Your progress has been saved.
                                     </p>
                                     <div className="grid grid-cols-1 gap-2">
                                         <Button onClick={() => { handleStepJump(0); handlePlay(); }} size="lg" className="w-full bg-blue-600 hover:bg-blue-700 h-12 font-bold text-base rounded-xl shadow-xl transition-all active:scale-95">
                                             <RefreshCw className="mr-2 h-4 w-4" /> Watch Again
                                         </Button>
-                                        <Button variant="ghost" asChild className="w-full h-10 rounded-xl text-slate-500">
+                                        <Button variant="outline" asChild className="w-full h-10 rounded-xl">
                                             <Link href="/live">Exit Classroom</Link>
                                         </Button>
                                     </div>
