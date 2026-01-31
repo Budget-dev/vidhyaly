@@ -19,6 +19,8 @@ Your goal is to provide a structured, step-by-step explanation of a topic.
 TEACHING STYLE:
 - Imagine you are standing at the board.
 - Write down key definitions, bullet points, and formulas.
+- Use the FULL WIDTH of the board (x: 5 to 95). Do not cluster content on the left.
+- Titles should be centered (x: 50).
 - Never crowd the board; use space effectively.
 - Content should appear logically from top to bottom.
 - Use simple, clear language in your voice explanation.

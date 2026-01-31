@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import Link from 'next/link';
 
 interface WhiteboardPlayerProps {
     lesson: WhiteboardLessonOutput;
@@ -36,29 +37,30 @@ const Whiteboard = ({ elements }: { elements: WhiteboardElement[] }) => {
     return (
         <div 
             ref={boardRef}
-            className="relative w-full h-full bg-white rounded-2xl overflow-auto border-[12px] border-slate-800 shadow-2xl transition-all duration-500"
+            className="relative w-full h-full bg-[#fcfcfc] rounded-xl overflow-auto border-[16px] border-slate-900 shadow-2xl transition-all duration-500"
         >
-            {/* Real Classroom Board Texture */}
-            <div className="absolute inset-0 opacity-[0.05] pointer-events-none bg-[url('https://picsum.photos/seed/board/1200/800')] bg-cover" />
+            {/* Subtle Grid Pattern */}
+            <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:20px_20px]" />
             
-            <div className="min-h-full p-12 relative">
+            <div className="min-h-full p-8 md:p-16 relative">
                 {elements.map((el, index) => (
                     <div
                         key={index}
                         className={cn(
-                            "absolute transition-all duration-1000 ease-out animate-in fade-in zoom-in-90 slide-in-from-bottom-2",
-                            el.type === 'text' ? 'text-slate-900 font-semibold' : 'text-blue-700 font-mono italic',
+                            "absolute transition-all duration-1000 ease-out animate-in fade-in zoom-in-95 slide-in-from-bottom-1 text-center",
+                            el.type === 'text' ? 'text-slate-800 font-bold' : 'text-indigo-700 font-mono italic',
                             'text-xl md:text-3xl lg:text-4xl'
                         )}
                         style={{
                             left: `${el.position.x}%`,
                             top: `${el.position.y}%`,
                             transform: 'translate(-50%, -50%)',
+                            maxWidth: '80%'
                         }}
                     >
                         {el.type === 'text' && <span>{el.content}</span>}
                         {el.type === 'formula' && (
-                            <div className="bg-blue-50/80 px-4 py-2 rounded-xl border-2 border-blue-200/50 backdrop-blur-sm">
+                            <div className="bg-white/80 px-6 py-3 rounded-lg border-2 border-indigo-100 shadow-sm backdrop-blur-sm">
                                 <code>{el.latex}</code>
                             </div>
                         )}
@@ -66,9 +68,9 @@ const Whiteboard = ({ elements }: { elements: WhiteboardElement[] }) => {
                 ))}
 
                 {elements.length === 0 && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-300">
-                        <BookOpen className="h-20 w-20 opacity-10 mb-4" />
-                        <p className="text-2xl font-headline tracking-widest uppercase opacity-10 font-bold">Classroom Ready</p>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-200">
+                        <BookOpen className="h-24 w-24 opacity-20 mb-4" />
+                        <p className="text-3xl font-headline tracking-[0.2em] uppercase opacity-20 font-black">Waiting for Teacher</p>
                     </div>
                 )}
             </div>
@@ -217,43 +219,29 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
     const currentVoiceText = lesson.steps[currentStep]?.voice || "Class Dismissed.";
 
     return (
-        <div className="flex-1 flex flex-col gap-6 h-full overflow-hidden">
+        <div className="flex-1 flex flex-col gap-4 h-full overflow-hidden">
             {/* Top Board Section */}
-            <div className="flex-1 relative min-h-0">
+            <div className="flex-[3] relative min-h-0">
                  <Whiteboard elements={activeElements} />
                  
-                 {/* Teacher Caption Overlay */}
-                 <div className="absolute top-6 left-1/2 -translate-x-1/2 w-full max-w-2xl px-4 z-10 pointer-events-none">
-                    <div className="bg-slate-900/90 text-white p-4 rounded-2xl shadow-xl backdrop-blur-md border border-white/10 animate-in fade-in slide-in-from-top-4">
-                        <div className="flex items-start gap-3">
-                            <div className={cn("p-1.5 rounded-full bg-accent text-accent-foreground", isGeneratingAudio && "animate-pulse")}>
-                                <Info className="h-4 w-4" />
-                            </div>
-                            <p className="text-sm md:text-base leading-relaxed font-medium">
-                                {isGeneratingAudio ? (
-                                    <span className="italic opacity-70">The teacher is thinking...</span>
-                                ) : currentVoiceText}
-                            </p>
-                        </div>
-                    </div>
-                 </div>
-
                  {/* End of Lesson Overlay */}
                  {isFinished && (
-                     <div className="absolute inset-0 z-20 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center animate-in fade-in zoom-in-95">
-                        <Card className="max-w-sm w-full shadow-2xl border-none">
+                     <div className="absolute inset-0 z-20 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center animate-in fade-in zoom-in-95">
+                        <Card className="max-w-md w-full shadow-2xl border-none p-4">
                             <CardContent className="p-8 text-center">
-                                <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                                    <CheckCircle2 className="h-10 w-10" />
+                                <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6">
+                                    <CheckCircle2 className="h-12 w-12" />
                                 </div>
-                                <h3 className="text-2xl font-bold mb-2">Lesson Complete!</h3>
-                                <p className="text-muted-foreground text-sm mb-8">You've mastered this topic. Great job keeping focus!</p>
-                                <div className="flex flex-col gap-3">
-                                    <Button size="lg" onClick={() => { setCurrentStep(0); setIsFinished(false); handlePlay(); }} className="w-full bg-primary font-bold py-6">
+                                <h3 className="text-3xl font-bold mb-3">Topic Mastered!</h3>
+                                <p className="text-muted-foreground text-sm mb-10 leading-relaxed">
+                                    You have completed the lesson on <strong>{lesson.lessonId}</strong>. Your progress has been saved.
+                                </p>
+                                <div className="flex flex-col gap-4">
+                                    <Button size="lg" onClick={() => { setCurrentStep(0); setIsFinished(false); handlePlay(); }} className="w-full bg-primary font-bold h-14 text-lg shadow-lg">
                                         <RefreshCw className="mr-2 h-5 w-5" /> Watch Again
                                     </Button>
-                                    <Button variant="ghost" asChild className="w-full">
-                                        <Link href="/live">Return to Classroom</Link>
+                                    <Button variant="outline" asChild className="w-full h-12">
+                                        <Link href="/live">Return to Dashboard</Link>
                                     </Button>
                                 </div>
                             </CardContent>
@@ -262,15 +250,29 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
                  )}
             </div>
 
-            {/* Immersive Control Center */}
-            <div className="flex-shrink-0 bg-secondary/20 p-6 rounded-3xl border-t border-white/10 backdrop-blur-sm shadow-soft">
-                <div className="max-w-4xl mx-auto flex flex-col gap-6">
-                    <div className="flex items-center gap-6">
-                        <Button onClick={handlePrev} variant="ghost" size="icon" disabled={currentStep === 0} className="h-12 w-12 rounded-full hover:bg-background">
+            {/* Immersive Control Hub */}
+            <div className="flex-1 flex flex-col gap-4 bg-white/50 dark:bg-slate-950/20 p-6 rounded-2xl border border-border/50 shadow-inner">
+                {/* Teacher Caption Area - Separate from Board */}
+                <div className="bg-slate-900 text-white p-5 rounded-xl shadow-xl border border-white/10 animate-in fade-in slide-in-from-bottom-2">
+                    <div className="flex items-start gap-4">
+                        <div className={cn("p-2 rounded-lg bg-accent text-accent-foreground shrink-0", isGeneratingAudio && "animate-pulse")}>
+                            <Info className="h-5 w-5" />
+                        </div>
+                        <p className="text-base md:text-lg leading-relaxed font-medium">
+                            {isGeneratingAudio ? (
+                                <span className="italic opacity-70">The teacher is thinking...</span>
+                            ) : currentVoiceText}
+                        </p>
+                    </div>
+                </div>
+
+                <div className="max-w-5xl mx-auto w-full flex flex-col gap-4">
+                    <div className="flex items-center gap-6 px-2">
+                        <Button onClick={handlePrev} variant="ghost" size="icon" disabled={currentStep === 0} className="h-12 w-12 rounded-full hover:bg-background shrink-0">
                             <SkipBack className="h-6 w-6" />
                         </Button>
                         
-                        <div className="flex-1 px-4">
+                        <div className="flex-1">
                             <Slider
                                 value={[currentStep]}
                                 max={lesson.steps.length - 1}
@@ -278,29 +280,29 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
                                 onValueChange={handleSliderChange}
                                 className="cursor-pointer"
                             />
-                            <div className="flex justify-between mt-3 text-[10px] text-muted-foreground font-bold uppercase tracking-tighter">
-                                <span>Start of Lesson</span>
-                                <span className="bg-primary/10 text-primary px-3 py-1 rounded-full">Section {currentStep + 1} of {lesson.steps.length}</span>
+                            <div className="flex justify-between mt-2 text-[10px] text-muted-foreground font-black uppercase tracking-widest">
+                                <span>Beginning</span>
+                                <span className="text-primary font-bold">Section {currentStep + 1} / {lesson.steps.length}</span>
                                 <span>Conclusion</span>
                             </div>
                         </div>
 
-                         <Button onClick={handleNext} variant="ghost" size="icon" disabled={currentStep === lesson.steps.length - 1} className="h-12 w-12 rounded-full hover:bg-background">
+                         <Button onClick={handleNext} variant="ghost" size="icon" disabled={currentStep === lesson.steps.length - 1} className="h-12 w-12 rounded-full hover:bg-background shrink-0">
                             <SkipForward className="h-6 w-6" />
                         </Button>
                     </div>
 
-                    <div className="flex items-center justify-center gap-4">
+                    <div className="flex items-center justify-center pt-2">
                         {isPlaying ? (
-                            <Button size="lg" onClick={handlePause} className="rounded-2xl px-10 h-14 shadow-lg hover:scale-105 transition-transform bg-slate-800 text-white font-bold">
-                                <Pause className="mr-3 h-6 w-6" /> Pause Session
+                            <Button size="lg" onClick={handlePause} className="rounded-full px-12 h-16 shadow-2xl hover:scale-105 transition-all bg-slate-800 text-white text-xl font-bold border-4 border-white/10">
+                                <Pause className="mr-3 h-8 w-8" /> Pause Session
                             </Button>
                         ) : (
-                            <Button size="lg" onClick={handlePlay} className="rounded-2xl px-10 h-14 shadow-xl hover:scale-105 transition-transform bg-primary text-primary-foreground font-bold">
+                            <Button size="lg" onClick={handlePlay} className="rounded-full px-12 h-16 shadow-2xl hover:scale-105 transition-all bg-primary text-primary-foreground text-xl font-bold border-4 border-primary/20">
                                 {isFinished ? (
-                                    <><RefreshCw className="mr-3 h-6 w-6" /> Watch Again</>
+                                    <><RefreshCw className="mr-3 h-8 w-8" /> Watch Again</>
                                 ) : (
-                                    <><Play className="mr-3 h-6 w-6" /> {currentStep === 0 ? 'Start Learning' : 'Resume Teaching'}</>
+                                    <><Play className="mr-3 h-8 w-8" /> {currentStep === 0 ? 'Start Learning' : 'Resume Lesson'}</>
                                 )}
                             </Button>
                         )}

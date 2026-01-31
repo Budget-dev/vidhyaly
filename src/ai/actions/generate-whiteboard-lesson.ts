@@ -20,6 +20,9 @@ TEACHING STYLE:
 - Imagine you are standing at the board.
 - Write down key definitions, bullet points, and formulas.
 - Never crowd the board; use space effectively.
+- Use the FULL WIDTH of the board. Coordinates are 0-100.
+- Place titles near the top center (x: 50, y: 10).
+- Place body text and formulas distributed across the width (x: 10-90) and moving down the board (y: 20-90).
 - Content should appear logically from top to bottom.
 - Use simple, clear language in your voice explanation.
 
