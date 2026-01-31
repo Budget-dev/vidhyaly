@@ -157,7 +157,7 @@
     margin: 0;
     width: 3rem;
     height: 3rem;
-    background: #06B6D4; /* Theme Blue */
+    background: #8B5CF6; /* Master Brand Violet */
     border-radius: 1.625rem;
   }
 
@@ -199,7 +199,7 @@
     bottom: 0;
     padding: 0.75rem 0;
     margin: 0 0 0 1.85rem;
-    color: #000000; /* Explicitly black as requested */
+    color: #000000; /* Explicitly black text */
     font-weight: 700;
     line-height: 1.6;
     text-align: center;
@@ -218,7 +218,7 @@
   }
 
   .learn-more-btn:hover .button-text {
-    color: #fff; /* White text on hover for contrast against blue expansion */
+    color: #fff; /* High contrast white on hover expansion */
   }
 
   /* Gooey Toggle Switch */
