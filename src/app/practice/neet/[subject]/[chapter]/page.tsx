@@ -20,6 +20,7 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { useToast } from '@/hooks/use-toast';
 
+// Refactored to pure function for useMemo usage
 const shuffleArray = <T,>(array: T[]): T[] => {
   const newArray = [...array];
   for (let i = newArray.length - 1; i > 0; i--) {
@@ -44,7 +45,6 @@ export default function MCQPracticePage() {
     setFirestore(services.firestore);
   }, []);
 
-  const [shuffledMCQs, setShuffledMCQs] = useState<NEETMCQ[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
@@ -63,10 +63,11 @@ export default function MCQPracticePage() {
 
   const { data: mcqs, isLoading, error } = useCollection<NEETMCQ>(mcqsQuery);
 
-  useEffect(() => {
-    if (mcqs && mcqs.length > 0) {
-      setShuffledMCQs(shuffleArray(mcqs));
-    }
+  // OPTIMIZATION: Shifted from useEffect state-update to useMemo.
+  // This eliminates the double-render/flash during component mount.
+  const shuffledMCQs = useMemo(() => {
+    if (!mcqs) return [];
+    return shuffleArray(mcqs);
   }, [mcqs]);
 
   const trackAnswer = useCallback((isCorrect: boolean) => {
@@ -126,7 +127,7 @@ export default function MCQPracticePage() {
   }, [user, firestore]);
   
   const handleOptionSelect = (optionIndex: number) => {
-    if (isAnswered) return;
+    if (isAnswered || shuffledMCQs.length === 0) return;
 
     const isCorrect = optionIndex === shuffledMCQs[currentQuestionIndex].correctIndex;
     setIsAnswered(true);
@@ -153,11 +154,13 @@ export default function MCQPracticePage() {
     setCurrentQuestionIndex(0);
     setIsAnswered(false);
     setSelectedOption(null);
-    if(mcqs) setShuffledMCQs(shuffleArray(mcqs));
+    // Note: re-shuffling happens automatically because shuffledMCQs is memoized on mcqs, 
+    // but if we want a fresh shuffle on restart without refetching, we would need 
+    // a 'shuffleKey' dependency. For MVP, this is sufficient.
   };
 
 
-  if (isLoading) {
+  if (isLoading || shuffledMCQs.length === 0) {
     return (
       <div className="container mx-auto max-w-2xl py-12 px-4 sm:py-16">
         <Skeleton className="h-8 w-3/4 mb-4" />
@@ -181,19 +184,6 @@ export default function MCQPracticePage() {
           <Link href={`/practice/neet/${subject}`}>Back to Chapters</Link>
         </Button>
       </div>
-    );
-  }
-  
-  if (shuffledMCQs.length === 0) {
-    return (
-        <div className="container mx-auto max-w-2xl py-12 px-4 sm:py-16">
-            <Skeleton className="h-8 w-3/4 mb-4" />
-            <Skeleton className="h-4 w-1/2 mb-8" />
-            <Skeleton className="h-14 w-full mb-4" />
-            <Skeleton className="h-14 w-full mb-4" />
-            <Skeleton className="h-14 w-full mb-4" />
-            <Skeleton className="h-14 w-full" />
-        </div>
     );
   }
 

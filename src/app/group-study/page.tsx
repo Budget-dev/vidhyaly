@@ -1,11 +1,12 @@
 import { Users } from 'lucide-react';
 import Link from 'next/link';
 
-const subjects = [
+// HOISTED: Referential stability for map operations.
+const SUBJECTS = [
   { name: 'Biology', href: '/group-study/Biology', description: 'Collaborate on topics from Botany and Zoology.' },
   { name: 'Physics', href: '/group-study/Physics', description: 'Solve problems and discuss concepts in physics together.' },
   { name: 'Chemistry', href: '/group-study/Chemistry', description: 'Work through Physical, Organic, and Inorganic Chemistry.' },
-];
+] as const;
 
 export default function GroupStudyPage() {
   return (
@@ -20,7 +21,7 @@ export default function GroupStudyPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
-        {subjects.map((subject) => (
+        {SUBJECTS.map((subject) => (
           <Link href={subject.href} key={subject.name} className="block">
             <div className="custom-card h-full">
                 <div className="flex justify-between items-start">

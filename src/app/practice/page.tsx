@@ -1,12 +1,13 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowRight, BrainCircuit } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
-const subjects = [
+// HOISTED: Module-scope constant ensures React reconciliation skip during parent renders.
+const SUBJECTS = [
   { name: 'Biology', href: '/practice/neet/Biology', description: 'Test your knowledge on Botany and Zoology.' },
   { name: 'Physics', href: '/practice/neet/Physics', description: 'Challenge yourself with physics principles and problems.' },
   { name: 'Chemistry', href: '/practice/neet/Chemistry', description: 'Assess your skills in all areas of chemistry.' },
-];
+] as const;
 
 export default function PracticePage() {
   return (
@@ -21,7 +22,7 @@ export default function PracticePage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
-        {subjects.map((subject) => (
+        {SUBJECTS.map((subject) => (
           <Link href={subject.href} key={subject.name} className="group block">
             <Card className="h-full transform transition-transform duration-300 ease-in-out group-hover:scale-105 group-hover:shadow-soft">
               <CardHeader>

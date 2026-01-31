@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -7,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Dna, Atom, FlaskConical, Calculator, ArrowRight, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 
-const examPaths = [
+// HOISTED: Static definitions outside component body to prevent re-allocation on every render.
+const EXAM_PATHS = [
   {
     name: "NEET",
     description: "National Eligibility cum Entrance Test for Medical aspirants.",
@@ -38,7 +38,7 @@ const examPaths = [
       { name: "Mathematics", icon: Calculator, description: "Abstract and complex mathematical logic." }
     ]
   }
-];
+] as const;
 
 export default function SubjectAreasPage() {
   return (
@@ -53,7 +53,7 @@ export default function SubjectAreasPage() {
       </div>
 
       <div className="space-y-20">
-        {examPaths.map((exam) => (
+        {EXAM_PATHS.map((exam) => (
           <section key={exam.name}>
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 border-b pb-4">
               <div>

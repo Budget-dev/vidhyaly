@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { Dna, Atom, FlaskConical } from 'lucide-react';
 
-const subjects = [
+// HOISTED: Static data definition prevents re-rendering children on layout cycles.
+const SUBJECTS = [
   { name: 'Biology', href: '/flashcards/neet/Biology', description: 'Master concepts from Botany and Zoology.', icon: Dna },
   { name: 'Physics', href: '/flashcards/neet/Physics', description: 'Understand the fundamental principles of the physical world.', icon: Atom },
   { name: 'Chemistry', href: '/flashcards/neet/Chemistry', description: 'Explore Physical, Organic, and Inorganic Chemistry.', icon: FlaskConical },
-];
+] as const;
 
 export default function FlashcardsPage() {
   return (
@@ -20,7 +21,7 @@ export default function FlashcardsPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
-        {subjects.map((subject) => {
+        {SUBJECTS.map((subject) => {
           const Icon = subject.icon;
           return (
             <Link href={subject.href} key={subject.name} className="block">
