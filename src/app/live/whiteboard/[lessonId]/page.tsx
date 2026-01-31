@@ -10,6 +10,7 @@ import { WhiteboardPlayer } from '@/components/whiteboard/WhiteboardPlayer';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { FileQuestion, Loader2 } from 'lucide-react';
 
 const PlayerSkeleton = () => (
     <div className="w-full h-full flex flex-col gap-4">
@@ -35,6 +36,8 @@ export default function WhiteboardPage() {
     
     const lessonRef = useMemo(() => {
         if (!firestore || !lessonId) return null;
+        // The lessonId in the URL might be encoded or mismatched case-wise.
+        // We ensure consistency by targeting exactly what was passed.
         return doc(firestore, 'lessons', lessonId);
     }, [firestore, lessonId]);
 
@@ -47,7 +50,7 @@ export default function WhiteboardPage() {
             {error && (
                  <div className="m-auto text-center">
                     <h2 className="text-2xl font-bold text-destructive">Error Loading Lesson</h2>
-                    <p className="text-muted-foreground mt-2">Could not load the lesson data. It might not exist or there was a network issue.</p>
+                    <p className="text-muted-foreground mt-2">Could not connect to the classroom. Please check your network.</p>
                      <Button asChild variant="outline" className="mt-4">
                         <Link href="/live">Go Back</Link>
                     </Button>
@@ -59,14 +62,26 @@ export default function WhiteboardPage() {
             )}
 
              {!isLoading && !error && !lesson && (
-                 <div className="m-auto text-center">
+                 <div className="m-auto text-center flex flex-col items-center">
+                    <div className="w-20 h-20 bg-secondary rounded-full flex items-center justify-center mb-6">
+                        <FileQuestion className="h-10 w-10 text-muted-foreground opacity-50" />
+                    </div>
                     <h2 className="text-2xl font-bold text-primary">Lesson Not Found</h2>
-                    <p className="text-muted-foreground mt-2">The requested lesson could not be found.</p>
-                     <Button asChild variant="outline" className="mt-4">
-                        <Link href="/live">Create a New Lesson</Link>
-                    </Button>
+                    <p className="text-muted-foreground mt-2 max-w-xs">
+                        The classroom board is empty. This might be due to a generation failure or a synchronization delay.
+                    </p>
+                    <div className="flex gap-4 mt-8">
+                        <Button asChild variant="outline">
+                            <Link href="/live">Create New Lesson</Link>
+                        </Button>
+                        <Button onClick={() => window.location.reload()} variant="secondary">
+                            <RefreshCw className="mr-2 h-4 w-4" /> Retry
+                        </Button>
+                    </div>
                 </div>
             )}
         </div>
     );
 }
+
+import { RefreshCw } from 'lucide-react';

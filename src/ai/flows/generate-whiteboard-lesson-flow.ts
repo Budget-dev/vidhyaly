@@ -26,14 +26,6 @@ HOW THE LESSON SHOULD LOOK
 - Leave space between ideas.
 - Write clearly and neatly, like a teacher.
 
-HOW YOU SHOULD TEACH
-- Start by writing the TOPIC NAME clearly at the top of the board.
-- Speak first, then write.
-- Explain one idea at a time.
-- Pause naturally before moving to the next idea.
-- Do not rush.
-- Use simple classroom language.
-
 Output format:
 - You must output ONLY valid JSON, with no markdown formatting or extra text.
 - The root object must match this structure:
@@ -75,11 +67,9 @@ export const generateWhiteboardLessonFlow = ai.defineFlow(
     const lessonSnap = await getDoc(lessonRef);
     if (lessonSnap.exists()) {
       const data = lessonSnap.data();
-      // CRITICAL: Next.js Server Actions cannot return complex classes like Firebase Timestamps.
-      // We must convert them to plain strings or numbers.
       return {
         ...data,
-        createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : data.createdAt,
+        createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : (data.createdAt || new Date().toISOString()),
       } as WhiteboardLessonOutput;
     }
 
@@ -101,11 +91,9 @@ export const generateWhiteboardLessonFlow = ai.defineFlow(
       createdAt: serverTimestamp(),
     };
 
-    // 3. Save the newly generated lesson to Firestore to cache it.
-    // Note: serverTimestamp() is valid for Firestore setDoc but NOT for returning to Client Component.
-    setDoc(lessonRef, firestoreData).catch(error => {
-      console.error("Failed to cache lesson to Firestore:", error);
-    });
+    // 3. Save the newly generated lesson to Firestore.
+    // CRITICAL: We MUST await this on the server to ensure the client-side reader finds the doc immediately.
+    await setDoc(lessonRef, firestoreData);
 
     // 4. Return a plain object to the Client Component
     return {

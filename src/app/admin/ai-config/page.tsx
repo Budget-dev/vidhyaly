@@ -2,14 +2,14 @@
 
 import { useState, useEffect } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
-import { getUserAIConfig, validateOpenRouterKey } from '@/ai/actions/admin-actions';
+import { getUserAIConfig, validateOpenRouterKey, seedDatabase } from '@/ai/actions/admin-actions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { ShieldAlert, Key, Save, RefreshCw, Loader2, Bot, CheckCircle2, AlertTriangle, Globe } from 'lucide-react';
+import { ShieldAlert, Key, Save, RefreshCw, Loader2, Bot, CheckCircle2, AlertTriangle, Globe, Database, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { getFirebaseServices } from '@/firebase/config';
 import { doc, getDoc, updateDoc, setDoc, serverTimestamp } from 'firebase/firestore';
@@ -33,8 +33,8 @@ export default function AIConfigPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isLoadingConfig, setIsLoadingConfig] = useState(true);
   const [isTesting, setIsTesting] = useState(false);
+  const [isSeeding, setIsSeeding] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message?: string } | null>(null);
-  const [isSettingGlobal, setIsSettingGlobal] = useState(false);
   const { toast } = useToast();
 
   const fetchConfig = async () => {
@@ -65,7 +65,6 @@ export default function AIConfigPage() {
       const { firestore } = getFirebaseServices();
       
       if (isGlobal) {
-        // Update the global settings document
         const globalRef = doc(firestore, 'settings', 'ai');
         await setDoc(globalRef, {
           apiKey: newKey.trim(),
@@ -74,7 +73,6 @@ export default function AIConfigPage() {
           updatedBy: user.uid
         }, { merge: true });
       } else {
-        // Update user-specific profile
         const userRef = doc(firestore, 'users', user.uid);
         const updateData = {
           geminiApiKey: newKey.trim(),
@@ -113,50 +111,15 @@ export default function AIConfigPage() {
     }
   };
 
-  const handleTestConnection = async () => {
-    setIsTesting(true);
-    setTestResult(null);
-    
-    const keyToTest = newKey.trim() || currentConfig?.rawKey;
-
-    if (!keyToTest) {
-      setIsTesting(false);
-      toast({ variant: "destructive", title: "Missing Key", description: "Please enter or save a key before testing." });
-      return;
-    }
-
+  const handleSeed = async () => {
+    setIsSeeding(true);
     try {
-      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${keyToTest.trim()}`,
-          "Content-Type": "application/json",
-          "HTTP-Referer": "https://quizpro.ai",
-          "X-Title": "QuizPro Client Test"
-        },
-        body: JSON.stringify({
-          model: preferredModel,
-          messages: [{ role: "user", content: "Respond with exactly 'OK'." }],
-          max_tokens: 5
-        })
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        const msg = data.error?.message || `Error ${response.status}`;
-        setTestResult({ success: false, message: msg });
-        toast({ variant: "destructive", title: "Connection Failed", description: msg });
-      } else {
-        setTestResult({ success: true });
-        toast({ title: "Success", description: "Your API key is working perfectly." });
-      }
+      await seedDatabase();
+      toast({ title: "Database Seeded", description: "Biology curriculum and questions are now live!" });
     } catch (e: any) {
-      const msg = e.message || "Network error. Check console.";
-      setTestResult({ success: false, message: msg });
-      toast({ variant: "destructive", title: "Test Failed", description: msg });
+      toast({ variant: "destructive", title: "Seeding Failed", description: e.message });
     } finally {
-      setIsTesting(false);
+      setIsSeeding(false);
     }
   };
 
@@ -183,10 +146,6 @@ export default function AIConfigPage() {
           </h1>
           <p className="text-muted-foreground mt-1">Configure your personal OpenRouter API key and model preferences.</p>
         </div>
-        <Button variant="outline" size="sm" onClick={handleTestConnection} disabled={isTesting || isLoadingConfig}>
-          {isTesting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RefreshCw className="h-4 w-4 mr-2" />}
-          Test My Key
-        </Button>
       </div>
 
       <div className="grid gap-6">
@@ -212,18 +171,13 @@ export default function AIConfigPage() {
                 <span className="text-sm font-semibold">Active Model: {currentConfig?.preferredModel}</span>
               </div>
             </div>
-            {testResult && !testResult.success && (
-              <div className="mt-4 p-3 rounded-md bg-destructive/10 border border-destructive/20 text-xs text-destructive font-mono">
-                {testResult.message}
-              </div>
-            )}
           </CardContent>
         </Card>
 
         <Card className="shadow-soft">
           <CardHeader>
-            <CardTitle>Update Provider Credentials</CardTitle>
-            <CardDescription>Enter your API key from <a href="https://openrouter.ai" target="_blank" className="text-primary underline">openrouter.ai</a>. This key is used only for your requests.</CardDescription>
+            <CardTitle>Update Credentials</CardTitle>
+            <CardDescription>Enter your API key from openrouter.ai. Changes apply instantly.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-2">
@@ -242,42 +196,41 @@ export default function AIConfigPage() {
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-[10px] text-muted-foreground mt-1">Switch models instantly. Changes apply globally across the app.</p>
             </div>
           </CardContent>
           <CardFooter className="bg-secondary/30 border-t flex flex-col gap-4 p-4">
             <div className="flex w-full justify-between items-center">
-                <p className="text-xs text-muted-foreground italic">Update your personal preferences below.</p>
-                <div className="flex gap-2">
-                    <Button variant="ghost" size="sm" onClick={handleTestConnection} disabled={isTesting || (!newKey && !currentConfig?.exists)}>
-                        Test
-                    </Button>
-                    <Button size="sm" onClick={() => handleSave(false)} disabled={isSaving || !newKey.trim()}>
-                    {isSaving && !isSettingGlobal ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                <Button variant="ghost" size="sm" onClick={() => handleSave(false)} disabled={isSaving || !newKey.trim()}>
                     Save My Settings
-                    </Button>
-                </div>
-            </div>
-            
-            <div className="pt-4 border-t border-border/50 w-full">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-[10px] text-amber-600 font-bold">
-                        <AlertTriangle className="h-3 w-3" />
-                        ADMIN FEATURE
-                    </div>
-                    <Button 
-                        variant="secondary" 
-                        size="sm" 
-                        className="bg-amber-100 hover:bg-amber-200 text-amber-900 border-amber-200"
-                        onClick={() => handleSave(true)} 
-                        disabled={isSaving || !newKey.trim()}
-                    >
-                        {isSaving && isSettingGlobal ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Globe className="mr-2 h-4 w-4" />}
-                        Set as System Default
-                    </Button>
-                </div>
+                </Button>
+                <Button 
+                    variant="secondary" 
+                    size="sm" 
+                    className="bg-amber-100 hover:bg-amber-200 text-amber-900 border-amber-200"
+                    onClick={() => handleSave(true)} 
+                    disabled={isSaving || !newKey.trim()}
+                >
+                    Set as System Default
+                </Button>
             </div>
           </CardFooter>
+        </Card>
+
+        {/* DATA UTILITIES */}
+        <Card className="border-dashed border-2">
+            <CardHeader>
+                <CardTitle className="text-sm flex items-center gap-2">
+                    <Database className="h-4 w-4" />
+                    Data Utilities
+                </CardTitle>
+                <CardDescription>Populate the app with sample data or seed the biology curriculum.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <Button onClick={handleSeed} disabled={isSeeding} className="w-full">
+                    {isSeeding ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                    Seed Biology Curriculum
+                </Button>
+            </CardContent>
         </Card>
       </div>
     </div>
