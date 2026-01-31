@@ -4,7 +4,7 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { AITutorInputSchema, type AITutorInput, AITutorOutputSchema, type AITutorOutput } from '@/lib/types';
+import { AITutorInputSchema, AITutorOutputSchema, type AITutorOutput } from '@/lib/types';
 import { callOpenRouter } from '../lib/ai-provider';
 
 export const aiTutorFlow = ai.defineFlow(
@@ -20,7 +20,11 @@ export const aiTutorFlow = ai.defineFlow(
         content: `You are QuizletPro Tutor, an expert for NEET (Biology, Physics, Chemistry). 
         You MUST respond in JSON format with exactly two fields:
         1. "answer": A clear, conversational explanation.
-        2. "mindmap": A text-based breakdown using indentation and arrows.`
+        2. "mindmapData": A structured object with:
+           - "central": The main concept name.
+           - "branches": An array of objects, each with "title" (branch name) and "nodes" (array of detail strings).
+        
+        Keep explanations focused on high-yield NEET concepts.`
       },
       ...(input.history || []).map(h => ({
         role: h.role === 'user' ? 'user' : 'assistant',

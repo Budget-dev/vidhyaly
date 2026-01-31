@@ -56,6 +56,19 @@ export interface GroupMessage {
   timestamp: any; 
 }
 
+// Structured Mindmap Types
+export const MindmapBranchSchema = z.object({
+  title: z.string(),
+  nodes: z.array(z.string()),
+});
+
+export const MindmapDataSchema = z.object({
+  central: z.string(),
+  branches: z.array(MindmapBranchSchema),
+});
+
+export type MindmapData = z.infer<typeof MindmapDataSchema>;
+
 // AI Tutor Types
 export const AITutorInputSchema = z.object({
   userId: z.string().optional(),
@@ -68,8 +81,8 @@ export const AITutorInputSchema = z.object({
 export type AITutorInput = z.infer<typeof AITutorInputSchema>;
 
 export const AITutorOutputSchema = z.object({
-  answer: z.string().describe("The AI tutor's answer to the question. This should be a clear, concise explanation suitable for being read aloud."),
-  mindmap: z.string().optional().describe("A text-based mindmap of the solution using markdown-like syntax (e.g., using ->, -, *, etc.). This should be separate from the main answer."),
+  answer: z.string().describe("The AI tutor's answer to the question. This should be a clear, concise explanation."),
+  mindmapData: MindmapDataSchema.optional().describe("A structured mindmap of the concept."),
 });
 export type AITutorOutput = z.infer<typeof AITutorOutputSchema>;
 
