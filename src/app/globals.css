@@ -123,46 +123,16 @@
 .status-card .sub-text { font-size: 12px; color: hsl(var(--muted-foreground)); }
 .status-card .cross-icon { width: 18px; height: 18px; color: hsl(var(--muted-foreground)); cursor: pointer; transition: opacity 0.2s; }
 
-/* Learn More Button */
-.learn-more-btn {
+/* Theme Toggle Styles - New Implementation */
+.theme-toggle {
+  font-size: 17px;
   position: relative;
   display: inline-block;
-  cursor: pointer;
-  outline: none;
-  border: 0;
-  vertical-align: middle;
-  background: transparent;
-  padding: 0;
-  width: 16rem;
-  height: auto;
-}
-.learn-more-btn .circle { transition: all 0.45s cubic-bezier(0.65, 0, 0.076, 1); position: relative; display: block; margin: 0; width: 3rem; height: 3rem; background: linear-gradient(to right, #8B5CF6, #06B6D4); border-radius: 1.625rem; }
-.learn-more-btn .circle .icon { transition: all 0.45s cubic-bezier(0.65, 0, 0.076, 1); position: absolute; top: 0; bottom: 0; margin: auto; background: #fff; }
-.learn-more-btn .circle .icon.arrow { left: 0.625rem; width: 1.125rem; height: 0.125rem; background: none; }
-.learn-more-btn .circle .icon.arrow::before { position: absolute; content: ""; top: -0.29rem; right: 0.0625rem; width: 0.625rem; height: 0.625rem; border-top: 0.125rem solid #fff; border-right: 0.125rem solid #fff; transform: rotate(45deg); }
-.learn-more-btn .button-text { transition: all 0.45s cubic-bezier(0.65, 0, 0.076, 1); position: absolute; top: 0; left: 0; right: 0; bottom: 0; padding: 0.75rem 0; margin: 0 0 0 1.85rem; color: hsl(var(--primary)); font-weight: 700; line-height: 1.6; text-align: center; }
-.learn-more-btn:hover .circle { width: 100%; }
-.learn-more-btn:hover .circle .icon.arrow { background: #fff; transform: translate(1rem, 0); }
-.learn-more-btn:hover .button-text { color: #fff; }
-
-/* Theme Toggle Styles */
-.theme-toggle {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   width: 64px;
   height: 34px;
-  background-color: hsl(var(--secondary));
-  border-radius: 34px;
-  cursor: pointer;
-  padding: 0 8px;
-  transition: background-color 0.3s;
-  border: 1px solid hsl(var(--border));
 }
 
 .theme-toggle-input {
-  position: absolute;
   opacity: 0;
   width: 0;
   height: 0;
@@ -171,30 +141,77 @@
 .theme-toggle-slider {
   position: absolute;
   cursor: pointer;
-  top: 3px;
-  left: 4px;
-  width: 26px;
-  height: 26px;
-  background-color: white;
-  border-radius: 50%;
-  transition: transform 0.4s;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #73C0FC;
+  transition: .4s;
+  border-radius: 30px;
+}
+
+.theme-toggle-slider:before {
+  position: absolute;
+  content: "";
+  height: 30px;
+  width: 30px;
+  border-radius: 20px;
+  left: 2px;
+  bottom: 2px;
+  z-index: 2;
+  background-color: #e8e8e8;
+  transition: .4s;
+}
+
+.theme-toggle .sun svg {
+  position: absolute;
+  top: 6px;
+  left: 36px;
+  z-index: 1;
+  width: 24px;
+  height: 24px;
+  animation: rotateSun 15s linear infinite;
+}
+
+.theme-toggle .moon svg {
+  fill: #73C0FC;
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  z-index: 1;
+  width: 24px;
+  height: 24px;
+  animation: tiltMoon 5s linear infinite;
+}
+
+@keyframes rotateSun {
+  0% { transform: rotate(0); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes tiltMoon {
+  0% { transform: rotate(0deg); }
+  25% { transform: rotate(-10deg); }
+  75% { transform: rotate(10deg); }
+  100% { transform: rotate(0deg); }
 }
 
 .theme-toggle-input:checked + .theme-toggle-slider {
-  transform: translateX(30px);
+  background-color: #183153;
 }
 
-.theme-toggle .sun, .theme-toggle .moon {
-  width: 18px;
-  height: 18px;
-  z-index: 1;
+.theme-toggle-input:focus + .theme-toggle-slider {
+  box-shadow: 0 0 1px #183153;
+}
+
+.theme-toggle-input:checked + .theme-toggle-slider:before {
+  transform: translateX(30px);
 }
 
 /* Loader for Voice button */
 .loader { position: relative; width: 60px; height: 60px; }
-.loader .box { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(45deg, #8B5CF6, #06B6D4); mask: url(#clipping); animation: rotate 4s linear infinite; }
-@keyframes rotate { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+.loader .box { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(45deg, #8B5CF6, #06B6D4); mask: url(#clipping); animation: rotateLoader 4s linear infinite; }
+@keyframes rotateLoader { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
 /* Shared Card Utility */
 .custom-card {
