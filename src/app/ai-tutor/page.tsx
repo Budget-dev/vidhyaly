@@ -139,14 +139,15 @@ export default function AiTutorPage() {
     recognition.start();
   }, [isListening, toast]);
 
-  if (isUserLoading) return <div className="h-screen flex items-center justify-center"><LoadingAnimation /></div>;
+  if (isUserLoading) return <div className="h-[calc(100vh-64px)] flex items-center justify-center"><LoadingAnimation /></div>;
 
   return (
-    <div className="flex flex-col lg:flex-row h-screen w-full bg-background overflow-hidden">
+    <div className="flex flex-col lg:flex-row h-[calc(100vh-64px)] w-full bg-background overflow-hidden relative">
       
       {/* LEFT PANEL: Chat (40% width) */}
       <div className="w-full lg:w-[40%] flex flex-col border-r bg-slate-50/50 overflow-hidden shadow-sm z-20">
-        <div className="p-4 border-b bg-white/80 backdrop-blur-md">
+        {/* Synchronized Header */}
+        <div className="py-4 px-6 border-b bg-white/80 backdrop-blur-md flex flex-col justify-center min-h-[80px]">
           <div className="flex items-center justify-between mb-1">
             <h2 className="text-xs font-black flex items-center gap-2 tracking-tight uppercase text-slate-900">
               <Bot className="h-4 w-4 text-[#8B5CF6]" />
@@ -163,9 +164,9 @@ export default function AiTutorPage() {
         </div>
 
         <ScrollArea className="flex-1 px-4" ref={scrollAreaRef}>
-          <div className="space-y-6 py-6">
+          <div className="space-y-6 py-6 min-h-full flex flex-col">
             {messages.length === 0 && (
-              <div className="text-center py-12 px-6">
+              <div className="flex-1 flex flex-col items-center justify-center text-center py-12 px-6">
                 <div className="flex justify-center mb-8 h-20">
                   <section className="dots-container">
                     <div className="dot" />
@@ -212,8 +213,8 @@ export default function AiTutorPage() {
           </div>
         </ScrollArea>
 
-        {/* Quick Actions & Input */}
-        <div className="p-4 bg-white border-t shadow-lg">
+        {/* Quick Actions & Input - Pinned to bottom */}
+        <div className="p-4 bg-white border-t shadow-[0_-4px_20px_rgba(0,0,0,0.03)] relative z-30">
           <div className="flex gap-2 overflow-x-auto pb-3 mb-2 no-scrollbar">
             {QUICK_TOPICS.map((topic) => (
               <button
@@ -232,7 +233,7 @@ export default function AiTutorPage() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask a NEET question..."
-                className="w-full min-h-[44px] max-h-[150px] resize-none bg-slate-50 focus-visible:ring-[#8B5CF6] text-sm py-3 px-4 rounded-xl border-2 border-slate-100 shadow-inner"
+                className="w-full min-h-[44px] max-h-[120px] resize-none bg-slate-50 focus-visible:ring-[#8B5CF6] text-sm py-3 px-4 rounded-xl border-2 border-slate-100 shadow-inner"
                 rows={1}
                 onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && !isLoading && (e.preventDefault(), handleSendMessage())}
                 disabled={isLoading}
@@ -270,7 +271,8 @@ export default function AiTutorPage() {
         <div className="absolute top-1/4 right-1/4 w-[500px] h-[500px] bg-[#8B5CF6]/5 rounded-full blur-[120px] pointer-events-none" />
         <div className="absolute bottom-1/4 left-1/4 w-[400px] h-[400px] bg-[#06B6D4]/5 rounded-full blur-[100px] pointer-events-none" />
 
-        <div className="p-6 border-b border-slate-200 flex items-center justify-between relative z-10 bg-white/60 backdrop-blur-lg">
+        {/* Synchronized Header */}
+        <div className="py-4 px-6 border-b border-slate-200 flex items-center justify-between relative z-10 bg-white/60 backdrop-blur-lg min-h-[80px]">
           <div className="flex items-center gap-4">
             <div className="p-2.5 bg-[#8B5CF6]/10 rounded-xl border border-[#8B5CF6]/20 shadow-sm">
                 <BrainCircuit className="h-5 w-5 text-[#8B5CF6]" />
