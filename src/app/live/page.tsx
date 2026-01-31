@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -56,7 +57,9 @@ export default function LiveTeacherPage() {
     if (!user) return;
     setIsLoading(true);
     setGeneratedLesson(null);
+    
     try {
+      // Step 1: Call Server Action to generate or fetch cached lesson
       const { lesson, isNew } = await generateWhiteboardLesson({
         ...data,
         userId: user.uid
@@ -69,29 +72,49 @@ export default function LiveTeacherPage() {
           ...lesson,
           createdAt: serverTimestamp(),
         };
-        // Perform write on client to pass auth context
-        setDoc(lessonRef, firestoreData).catch(err => {
-          errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: lessonRef.path,
-            operation: 'create',
-            requestResourceData: firestoreData
-          }));
+        
+        // Step 2: Write newly generated lesson to client (to pass Auth context to Security Rules)
+        // Note: Mutation is NOT awaited to leverage optimistic updates and background sync.
+        setDoc(lessonRef, firestoreData)
+          .then(() => {
+            setGeneratedLesson(lesson);
+            toast({
+              title: 'Lesson Ready!',
+              description: `Your lesson on "${data.topic}" is ready to view.`,
+            });
+          })
+          .catch(async (serverError) => {
+            // Construct and emit contextual Permission Error for the write operation
+            const permissionError = new FirestorePermissionError({
+              path: lessonRef.path,
+              operation: 'create',
+              requestResourceData: firestoreData
+            });
+            errorEmitter.emit('permission-error', permissionError);
+          });
+      } else {
+        setGeneratedLesson(lesson);
+        toast({
+          title: 'Lesson Ready!',
+          description: `Your lesson on "${data.topic}" is ready to view.`,
         });
       }
 
-      setGeneratedLesson(lesson);
-      toast({
-        title: 'Lesson Ready!',
-        description: `Your lesson on "${data.topic}" is ready to view.`,
-      });
-
     } catch (error: any) {
-      console.error('Lesson generation error:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Generation Failed',
-        description: error.message || 'An error occurred while generating the lesson. Please try again.',
-      });
+      // Handle standard permission errors that might be thrown from the Server Action call
+      if (error.code === 'permission-denied' || error.message?.toLowerCase().includes('permission')) {
+        const permissionError = new FirestorePermissionError({
+          path: `lessons/${data.subject}_${data.chapter}_${data.topic}`.toLowerCase().replace(/\s+/g, '_'),
+          operation: 'get'
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Generation Failed',
+          description: error.message || 'An error occurred while generating the lesson. Please try again.',
+        });
+      }
     } finally {
         setIsLoading(false);
     }
