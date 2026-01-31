@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
@@ -74,9 +75,10 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
 
     const audioRef = useRef<HTMLAudioElement | null>(null);
 
+    // Optimized Path: Use nested collection for inherited security /users/{uid}/progress/{lessonId}
     const progressRef = useMemo(() => {
         if (!firestore || !user) return null;
-        return doc(firestore, 'progress', `${user.uid}_${lesson.lessonId}`);
+        return doc(firestore, 'users', user.uid, 'progress', lesson.lessonId);
     }, [firestore, user, lesson.lessonId]);
 
     const { data: userProgress } = useDoc<UserProgress>(progressRef);
@@ -95,7 +97,7 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
             .flatMap(step => step.elements);
     }, [currentStep, lesson.steps]);
 
-    // Save progress periodically
+    // Save progress periodically with contextual error handling
     const saveProgress = useCallback(() => {
         if (!user || !progressRef) return;
         const progressData = {
@@ -104,7 +106,14 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
             completed: currentStep === lesson.steps.length - 1,
             lastUpdated: serverTimestamp(),
         };
-        setDoc(progressRef, progressData, { merge: true }).catch(() => {});
+        
+        setDoc(progressRef, progressData, { merge: true }).catch((err) => {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: progressRef.path,
+                operation: 'write',
+                requestResourceData: progressData
+            }));
+        });
     }, [user, progressRef, currentStep, lesson.lessonId, lesson.steps.length]);
 
     useEffect(() => {

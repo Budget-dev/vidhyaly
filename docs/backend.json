@@ -41,6 +41,7 @@
       "properties": {
         "exam": { "type": "string", "enum": ["NEET"] },
         "subject": { "type": "string", "enum": ["Biology", "Physics", "Chemistry"] },
+        "unit": { "type": "string" },
         "chapter": { "type": "string" },
         "front": { "type": "string" },
         "back": { "type": "string" },
@@ -73,6 +74,7 @@
       "properties": {
         "exam": { "type": "string", "enum": ["NEET"] },
         "subject": { "type": "string" },
+        "unit": { "type": "string" },
         "chapterName": { "type": "string" },
         "flashcardCount": { "type": "number" },
         "mcqCount": { "type": "number" }
@@ -177,6 +179,10 @@
       "schema": { "$ref": "#/entities/User" },
       "description": "Stores user profiles. Only the user can access their own profile."
     },
+    "/users/{userId}/progress/{lessonId}": {
+      "schema": { "$ref": "#/entities/UserProgress" },
+      "description": "Stores user-specific progress for each whiteboard lesson."
+    },
     "/analytics/{userId}": {
       "schema": { "$ref": "#/entities/Analytics" },
       "description": "Stores individual user analytics and progress data."
@@ -200,10 +206,6 @@
     "/lessons/{lessonId}": {
       "schema": { "$ref": "#/entities/WhiteboardLesson" },
       "description": "Public collection of AI-generated whiteboard lessons."
-    },
-    "/progress/{userId}": {
-      "schema": { "$ref": "#/entities/UserProgress" },
-      "description": "Stores user-specific progress for lessons."
     }
   }
 }
