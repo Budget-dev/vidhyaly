@@ -1,5 +1,8 @@
+'use client';
+
 import Link from "next/link";
 import { Logo } from "@/components/layout/logo";
+import { useState, useEffect } from "react";
 
 const FOOTER_SECTIONS = [
   {
@@ -30,7 +33,13 @@ const FOOTER_SECTIONS = [
 ] as const;
 
 export function Footer() {
-  const currentYear = new Date().getFullYear();
+  // Use a state for the year to avoid hydration mismatches if the 
+  // server and client render times cross a year boundary.
+  const [year, setYear] = useState<number | string>('2026');
+
+  useEffect(() => {
+    setYear(new Date().getFullYear());
+  }, []);
 
   return (
     <footer className="mt-32 bg-secondary/50 py-16 border-t border-border/50">
@@ -66,7 +75,7 @@ export function Footer() {
       <div className="container mx-auto mt-12 max-w-7xl border-t border-border/20 px-4 pt-8">
         <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
           <p className="text-center text-xs text-muted-foreground">
-            © {currentYear} QuizletPro. All rights reserved.
+            © {year} QuizletPro. All rights reserved.
           </p>
           <div className="flex gap-6">
             <Link href="#" className="text-xs text-muted-foreground hover:text-primary transition-colors">Privacy Policy</Link>

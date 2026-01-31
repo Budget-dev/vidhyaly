@@ -17,8 +17,15 @@ export function ThemeSwitch() {
   }, []);
 
   if (!mounted) {
-    // Render a skeleton placeholder with matching dimensions
-    return <div className="w-[64px] h-[34px] rounded-[30px] bg-muted/20" />;
+    // Render a skeleton placeholder with matching dimensions.
+    // We use standard 'w-16' instead of arbitrary 'w-[64px]' to ensure 
+    // the server and client string representations match exactly during hydration.
+    return (
+      <div 
+        className="w-16 h-[34px] rounded-[30px] bg-muted/20" 
+        suppressHydrationWarning 
+      />
+    );
   }
 
   const isDarkMode = resolvedTheme === 'dark';
