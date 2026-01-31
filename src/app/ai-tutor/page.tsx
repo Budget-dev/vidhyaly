@@ -7,7 +7,7 @@ import { type AITutorInput, type MindmapData } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Bot, Loader2, Send, Mic, Square, ShieldCheck, Globe, BrainCircuit, Sparkles, Zap } from 'lucide-react';
+import { Bot, Loader2, Send, Mic, Square, ShieldCheck, Globe, BrainCircuit, Sparkles, Zap, ChevronRight, Layers } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/firebase/auth/use-user';
 import { useToast } from '@/hooks/use-toast';
@@ -145,21 +145,21 @@ export default function AiTutorPage() {
     <div className="flex flex-col lg:flex-row h-screen w-full bg-background overflow-hidden pt-16">
       
       {/* LEFT PANEL: Chat (40% width) */}
-      <div className="w-full lg:w-[40%] flex flex-col border-r bg-secondary/5 overflow-hidden">
-        <div className="p-4 border-b bg-background/50 backdrop-blur-sm">
+      <div className="w-full lg:w-[40%] flex flex-col border-r bg-slate-50/50 overflow-hidden shadow-sm z-20">
+        <div className="p-4 border-b bg-white/80 backdrop-blur-md">
           <div className="flex items-center justify-between mb-1">
-            <h2 className="text-sm font-black flex items-center gap-2 tracking-tight uppercase">
+            <h2 className="text-xs font-black flex items-center gap-2 tracking-tight uppercase text-slate-900">
               <Bot className="h-4 w-4 text-[#8B5CF6]" />
               AI Study Assistant
             </h2>
             {aiConfig && (
-              <Badge variant="outline" className="text-[9px] h-5 border-primary/10 bg-secondary/50 px-2">
+              <Badge variant="outline" className="text-[9px] h-5 border-slate-200 bg-white px-2">
                 {aiConfig.exists ? <ShieldCheck className="h-2.5 w-2.5 mr-1 text-green-600" /> : <Globe className="h-2.5 w-2.5 mr-1" />}
                 {aiConfig.exists ? 'Workspace' : 'Standard'}
               </Badge>
             )}
           </div>
-          <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-widest">NEET Excellence Protocol Active</p>
+          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-[0.2em]">Mastery Protocol v2.0</p>
         </div>
 
         <ScrollArea className="flex-1 px-4" ref={scrollAreaRef}>
@@ -167,13 +167,13 @@ export default function AiTutorPage() {
             {messages.length === 0 && (
               <div className="text-center py-12 px-6">
                 <div className="flex justify-center mb-4">
-                  <div className="p-4 rounded-3xl bg-[#8B5CF6]/5 border border-[#8B5CF6]/10">
+                  <div className="p-4 rounded-3xl bg-[#8B5CF6]/5 border border-[#8B5CF6]/10 shadow-inner">
                     <Sparkles className="h-8 w-8 text-[#8B5CF6] animate-pulse" />
                   </div>
                 </div>
-                <h3 className="font-bold text-lg mb-2">Master NEET Concepts</h3>
-                <p className="text-xs text-muted-foreground max-w-xs mx-auto leading-relaxed">
-                  Type a concept you're struggling with. I'll explain it and generate a visual map on the right.
+                <h3 className="font-black text-lg mb-2 text-slate-900 uppercase tracking-tighter">Conquer NEET Concepts</h3>
+                <p className="text-xs text-muted-foreground max-w-xs mx-auto leading-relaxed font-medium">
+                  Type a concept you're struggling with. I'll provide a conversational breakdown and a visual map.
                 </p>
               </div>
             )}
@@ -193,8 +193,8 @@ export default function AiTutorPage() {
             
             {isLoading && (
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-xl">👨‍🔬</div>
-                <div className="p-4 rounded-xl bg-card border border-border shadow-sm">
+                <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-xl shadow-md">👨‍🔬</div>
+                <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
                   <section className="dots-container scale-50">
                     <div className="dot" />
                     <div className="dot" />
@@ -209,13 +209,13 @@ export default function AiTutorPage() {
         </ScrollArea>
 
         {/* Quick Actions & Input */}
-        <div className="p-4 bg-background border-t">
+        <div className="p-4 bg-white border-t shadow-lg">
           <div className="flex gap-2 overflow-x-auto pb-3 mb-2 no-scrollbar">
             {QUICK_TOPICS.map((topic) => (
               <button
                 key={topic.id}
                 onClick={() => handleSendMessage(topic.query)}
-                className="whitespace-nowrap px-3 py-1.5 rounded-full bg-secondary hover:bg-primary hover:text-primary-foreground text-[10px] font-bold transition-all border border-border"
+                className="whitespace-nowrap px-3 py-1.5 rounded-full bg-slate-50 hover:bg-[#8B5CF6] hover:text-white text-[10px] font-black uppercase tracking-tight transition-all border border-slate-200 shadow-sm active:scale-95"
               >
                 {topic.label}
               </button>
@@ -228,7 +228,7 @@ export default function AiTutorPage() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask a NEET question..."
-                className="w-full min-h-[44px] max-h-[150px] resize-none bg-secondary/30 focus-visible:ring-[#8B5CF6] text-sm py-3 px-4 rounded-xl border-2"
+                className="w-full min-h-[44px] max-h-[150px] resize-none bg-slate-50 focus-visible:ring-[#8B5CF6] text-sm py-3 px-4 rounded-xl border-2 border-slate-100 shadow-inner"
                 rows={1}
                 onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && !isLoading && (e.preventDefault(), handleSendMessage())}
                 disabled={isLoading}
@@ -240,7 +240,7 @@ export default function AiTutorPage() {
                 variant={isListening ? "destructive" : "outline"} 
                 size="icon" 
                 disabled={isLoading}
-                className="rounded-xl h-11 w-11 border-2"
+                className="rounded-xl h-11 w-11 border-2 border-slate-100 shadow-sm"
               >
                 {isListening ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
               </Button>
@@ -248,7 +248,7 @@ export default function AiTutorPage() {
                 onClick={() => handleSendMessage()} 
                 disabled={isLoading || !input.trim()}
                 size="icon"
-                className="rounded-xl h-11 w-11 bg-[#8B5CF6] hover:bg-[#7C3AED] shadow-lg transition-all active:scale-95"
+                className="rounded-xl h-11 w-11 bg-[#8B5CF6] hover:bg-[#7C3AED] shadow-xl transition-all active:scale-95"
               >
                 {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </Button>
@@ -257,69 +257,76 @@ export default function AiTutorPage() {
         </div>
       </div>
 
-      {/* RIGHT PANEL: Main Mindmap Visualization (60% width) */}
-      <div className="hidden lg:flex flex-1 flex-col bg-[#0A0E1A] text-white overflow-hidden relative">
-        {/* Animated Background Gradients */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,_rgba(139,92,246,0.08)_0%,_transparent_50%)]" />
-        <div className="absolute top-0 left-0 w-full h-full opacity-[0.03] pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]" />
+      {/* RIGHT PANEL: Main Mindmap Visualization (60% width) - LIGHT THEME CANVAS */}
+      <div className="hidden lg:flex flex-1 flex-col bg-slate-50 overflow-hidden relative">
+        {/* SVG Dot Grid Background */}
+        <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:24px_24px] z-0" />
+        
+        {/* Soft Decorative Glows */}
+        <div className="absolute top-1/4 right-1/4 w-[500px] h-[500px] bg-[#8B5CF6]/5 rounded-full blur-[120px] pointer-events-none" />
+        <div className="absolute bottom-1/4 left-1/4 w-[400px] h-[400px] bg-[#06B6D4]/5 rounded-full blur-[100px] pointer-events-none" />
 
-        <div className="p-6 border-b border-white/5 flex items-center justify-between relative z-10 bg-[#0A0E1A]/80 backdrop-blur-md">
+        <div className="p-6 border-b border-slate-200 flex items-center justify-between relative z-10 bg-white/60 backdrop-blur-lg">
           <div className="flex items-center gap-4">
-            <div className="p-3 bg-[#8B5CF6]/10 rounded-xl border border-[#8B5CF6]/20">
-                <BrainCircuit className="h-6 w-6 text-[#8B5CF6]" />
+            <div className="p-2.5 bg-[#8B5CF6]/10 rounded-xl border border-[#8B5CF6]/20 shadow-sm">
+                <BrainCircuit className="h-5 w-5 text-[#8B5CF6]" />
             </div>
             <div>
-                <h2 className="text-lg font-black tracking-tighter uppercase">Concept Matrix</h2>
+                <h2 className="text-sm font-black tracking-tighter uppercase text-slate-900">Concept Visualization</h2>
                 <div className="flex items-center gap-2 mt-0.5">
                     <div className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
-                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Real-time Visualization Engine</span>
+                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Real-time Map Ready</span>
                 </div>
             </div>
           </div>
           {currentMindmap && (
-              <Badge className="bg-[#8B5CF6] text-white px-4 py-1.5 rounded-lg font-black text-[10px] uppercase tracking-wider shadow-lg shadow-[#8B5CF6]/20">
-                <Zap className="h-3 w-3 mr-1 fill-white" /> {currentMindmap.central}
+              <Badge className="bg-[#8B5CF6] text-white px-4 py-1.5 rounded-lg font-black text-[10px] uppercase tracking-wider shadow-lg shadow-[#8B5CF6]/20 border-2 border-white/20">
+                <Layers className="h-3 w-3 mr-1.5" /> {currentMindmap.central}
               </Badge>
           )}
         </div>
 
         <div className="flex-1 overflow-auto p-10 relative z-10 custom-scrollbar">
           {!currentMindmap ? (
-            <div className="h-full flex flex-col items-center justify-center text-center opacity-20">
-              <BrainCircuit size={100} strokeWidth={0.5} className="mb-6 text-[#8B5CF6]" />
-              <p className="text-sm font-black uppercase tracking-[0.4em]">Knowledge Engine Standby</p>
-              <p className="text-[10px] mt-2 font-medium">Initiate conversation to populate schema</p>
+            <div className="h-full flex flex-col items-center justify-center text-center opacity-30">
+              <div className="relative mb-6">
+                <div className="absolute inset-0 bg-[#8B5CF6] blur-3xl opacity-20" />
+                <BrainCircuit size={80} strokeWidth={1} className="relative text-slate-400" />
+              </div>
+              <p className="text-xs font-black uppercase tracking-[0.4em] text-slate-500">Visualization Standby</p>
+              <p className="text-[10px] mt-2 font-bold text-slate-400 uppercase">Initiate conversation to generate concept map</p>
             </div>
           ) : (
-            <div className="animate-in fade-in zoom-in-95 duration-1000 max-w-5xl mx-auto">
-              {/* Central Node */}
-              <div className="flex justify-center mb-20 relative">
+            <div className="animate-in fade-in zoom-in-95 duration-700 max-w-5xl mx-auto">
+              {/* Central Node - Electric Violet */}
+              <div className="flex justify-center mb-24 relative">
                 <div className="relative group">
                     <div className="absolute inset-0 bg-[#8B5CF6] blur-2xl opacity-20 group-hover:opacity-40 transition-opacity" />
-                    <div className="relative px-8 py-5 bg-[#8B5CF6] rounded-2xl text-lg font-black shadow-2xl border-2 border-white/10 text-center min-w-[240px] uppercase tracking-tighter">
-                    {currentMindmap.central}
+                    <div className="relative px-10 py-6 bg-[#8B5CF6] rounded-2xl text-xl font-black shadow-2xl border-4 border-white text-white text-center min-w-[260px] uppercase tracking-tight transform group-hover:scale-105 transition-transform duration-500">
+                        {currentMindmap.central}
+                        <Zap className="absolute -top-3 -right-3 h-8 w-8 text-white bg-[#06B6D4] p-1.5 rounded-full border-4 border-white shadow-lg" />
                     </div>
                 </div>
               </div>
 
               {/* Branches Container */}
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 items-start">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-12 items-start">
                 {currentMindmap.branches.map((branch, idx) => (
                   <div key={idx} className="relative animate-in slide-in-from-bottom-4 duration-700" style={{ animationDelay: `${idx * 100}ms` }}>
-                    <div className="relative mb-4">
+                    <div className="relative mb-6">
                       {/* Vertical line connector from central */}
-                      <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-0.5 h-20 bg-gradient-to-b from-[#8B5CF6]/40 to-[#1E40AF]" />
+                      <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-1 h-24 bg-gradient-to-b from-[#8B5CF6]/30 to-[#1E40AF]/20" />
                       
-                      <div className="bg-[#1E40AF] text-white p-4 rounded-xl text-sm font-black text-center border border-white/5 shadow-xl uppercase tracking-tight">
+                      <div className="bg-[#1E40AF] text-white p-4 rounded-xl text-sm font-black text-center border-4 border-white shadow-xl uppercase tracking-tight">
                         {branch.title}
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-2">
+                    <div className="grid grid-cols-1 gap-2.5">
                       {branch.nodes.map((node, nodeIdx) => (
                         <div 
                           key={nodeIdx} 
-                          className="bg-slate-900/40 p-3 rounded-lg text-xs text-slate-300 border border-white/5 text-center hover:bg-slate-800 hover:text-white hover:border-[#8B5CF6]/30 hover:scale-[1.02] transition-all cursor-default font-medium"
+                          className="bg-white p-3.5 rounded-xl text-[11px] text-slate-700 border-2 border-slate-100 text-center shadow-sm hover:shadow-md hover:border-[#06B6D4]/30 hover:bg-slate-50 hover:scale-[1.03] transition-all cursor-default font-bold leading-tight"
                         >
                           {node}
                         </div>
