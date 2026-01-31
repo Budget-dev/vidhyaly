@@ -107,6 +107,7 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
             lastUpdated: serverTimestamp(),
         };
         
+        // Use merge: true to avoid overwriting other fields if we add them later
         setDoc(progressRef, progressData, { merge: true }).catch((err) => {
             errorEmitter.emit('permission-error', new FirestorePermissionError({
                 path: progressRef.path,

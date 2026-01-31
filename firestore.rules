@@ -3,16 +3,19 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // User Profile & Nested Progress Rules:
+    // User Profile Rules:
+    // Allows anyone to 'get' a profile (for group chat display names),
+    // but only the owner can write to their own profile.
     match /users/{userId} {
-      allow get: if true; 
-      allow create: if request.auth != null && request.auth.uid == userId;
-      allow update, delete: if request.auth != null && request.auth.uid == userId;
-
-      // User Lesson Progress: Nested for inherited security context
-      match /progress/{lessonId} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
-      }
+      allow read: if true; 
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // User Lesson Progress Rules:
+    // Secured subcollection for tracking individual learning steps.
+    // Only the authenticated user can access their own progress.
+    match /users/{userId}/progress/{lessonId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
     
     // User Analytics Rules:
@@ -46,8 +49,7 @@ service cloud.firestore {
 
     match /lessons/{lessonId} {
       allow read: if true;
-      allow create: if request.auth != null;
-      allow update, delete: if request.auth != null;
+      allow write: if request.auth != null;
     }
 
     // --- SYSTEM CONFIGURATION RULES ---
