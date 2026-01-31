@@ -133,6 +133,41 @@
     transform: translateX(3px);
   }
 
+  /* 3D Flashcard Logic */
+  .flashcard-perspective {
+    perspective: 1000px !important;
+  }
+
+  .flashcard-inner {
+    position: relative !important;
+    width: 100% !important;
+    height: 100% !important;
+    transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    transform-style: preserve-3d !important;
+  }
+
+  .flashcard-inner.is-flipped {
+    transform: rotateY(180deg) !important;
+  }
+
+  .flashcard-face {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    -webkit-backface-visibility: hidden !important;
+    backface-visibility: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    border-radius: 1rem !important;
+    overflow: hidden !important;
+  }
+
+  .flashcard-back {
+    transform: rotateY(180deg) !important;
+  }
+
   /* Animated Dot Loader for AI Tutor */
   .dots-container {
     display: flex;
