@@ -60,13 +60,19 @@ export function Hero() {
           <p className="max-w-md text-lg text-muted-foreground">
             The intelligent study platform built for ambitious learners who demand more than memorization.
           </p>
-          <div className="flex w-full flex-col gap-4 sm:w-auto sm:flex-row sm:items-center">
+          <div className="flex w-full flex-col gap-8 sm:w-auto sm:flex-row sm:items-center">
             <AnimatedButton href={conversionLink}>
               {user ? "Continue Studying" : "Start Learning Free"}
             </AnimatedButton>
-            <Button size="lg" variant="outline" asChild>
-              <Link href="/features">See How It Works</Link>
-            </Button>
+            
+            <Link href="/features" className="cta-underline group">
+              <span className="hover-underline-animation">
+                See How It Works
+              </span>
+              <svg id="arrow-horizontal" xmlns="http://www.w3.org/2000/svg" width="30" height="10" viewBox="0 0 46 16">
+                <path id="Path_10" data-name="Path 10" d="M8,0,6.545,1.455l5.506,5.506H-30V9.039H12.052L6.545,14.545,8,16l8-8Z" transform="translate(30)" fill="currentColor" />
+              </svg>
+            </Link>
           </div>
         </div>
         <div className="relative hidden h-[500px] w-full md:block animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
