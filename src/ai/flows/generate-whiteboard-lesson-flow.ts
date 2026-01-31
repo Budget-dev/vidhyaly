@@ -74,7 +74,13 @@ export const generateWhiteboardLessonFlow = ai.defineFlow(
     // 1. Check Firestore for a cached lesson
     const lessonSnap = await getDoc(lessonRef);
     if (lessonSnap.exists()) {
-      return lessonSnap.data() as WhiteboardLessonOutput;
+      const data = lessonSnap.data();
+      // CRITICAL: Next.js Server Actions cannot return complex classes like Firebase Timestamps.
+      // We must convert them to plain strings or numbers.
+      return {
+        ...data,
+        createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : data.createdAt,
+      } as WhiteboardLessonOutput;
     }
 
     // 2. If not found, generate the lesson using OpenRouter bridge
@@ -89,17 +95,23 @@ export const generateWhiteboardLessonFlow = ai.defineFlow(
       throw new Error("AI failed to generate lesson content. Possible API quota limit.");
     }
     
-    const newLessonData: WhiteboardLessonOutput = {
+    const firestoreData = {
       ...result,
       lessonId: lessonId,
       createdAt: serverTimestamp(),
     };
 
     // 3. Save the newly generated lesson to Firestore to cache it.
-    setDoc(lessonRef, newLessonData).catch(error => {
+    // Note: serverTimestamp() is valid for Firestore setDoc but NOT for returning to Client Component.
+    setDoc(lessonRef, firestoreData).catch(error => {
       console.error("Failed to cache lesson to Firestore:", error);
     });
 
-    return newLessonData;
+    // 4. Return a plain object to the Client Component
+    return {
+      ...result,
+      lessonId: lessonId,
+      createdAt: new Date().toISOString(),
+    } as WhiteboardLessonOutput;
   }
 );
