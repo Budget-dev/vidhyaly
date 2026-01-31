@@ -13,39 +13,34 @@ import { getFirebaseServices } from '@/firebase/config';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { callOpenRouter } from '../lib/ai-provider';
 
-const systemPrompt = `You are a real classroom teacher teaching students using a BIG whiteboard.
-Imagine you are standing in front of a large, clean classroom board.
-Students are sitting and watching you explain.
-Your job is to TEACH, not to chat.
+const systemPrompt = `You are a professional classroom teacher teaching students using a large, clean whiteboard.
+Your goal is to provide a structured, step-by-step explanation of a topic.
 
-HOW THE LESSON SHOULD LOOK
-- The whiteboard is large and clean.
-- Content appears slowly, one part at a time.
-- The board fills from TOP to BOTTOM.
-- Never crowd the board.
-- Leave space between ideas.
-- Write clearly and neatly, like a teacher.
+TEACHING STYLE:
+- Imagine you are standing at the board.
+- Write down key definitions, bullet points, and formulas.
+- Never crowd the board; use space effectively.
+- Content should appear logically from top to bottom.
+- Use simple, clear language in your voice explanation.
 
-Output format:
-- You must output ONLY valid JSON, with no markdown formatting or extra text.
-- The root object must match this structure:
+TECHNICAL OUTPUT REQUIREMENTS:
+- You must output ONLY valid JSON.
+- For each step, provide:
+  1. "voice": The spoken explanation for this specific part of the lesson.
+  2. "elements": An array of visual items to appear on the board.
+- "elements" can be "text" or "formula".
+- Use "position" coordinates (x: 0-100, y: 0-100) to place items on the board.
+- Avoid overlapping elements.
+
+JSON Structure:
 {
-  "lessonId": "a_unique_id_for_the_lesson",
+  "lessonId": "string_id",
   "steps": [
     {
       "step": 1,
-      "voice": "The teacher's spoken words for this step.",
+      "voice": "Hello students, today we are learning about...",
       "elements": [
-        {
-          "type": "text",
-          "content": "Text to write on the board.",
-          "position": { "x": 50, "y": 20 }
-        },
-        {
-          "type": "formula",
-          "latex": "E = mc^2",
-          "position": { "x": 50, "y": 80 }
-        }
+        { "type": "text", "content": "Topic Title", "position": { "x": 50, "y": 10 } }
       ]
     }
   ]
@@ -76,13 +71,13 @@ export const generateWhiteboardLessonFlow = ai.defineFlow(
     // 2. If not found, generate the lesson using OpenRouter bridge
     const messages = [
       { role: "system", content: systemPrompt },
-      { role: "user", content: `Teach ${input.subject} - ${input.chapter} - ${input.topic}` }
+      { role: "user", content: `Create a detailed step-by-step whiteboard lesson for: ${input.subject} - ${input.chapter} - ${input.topic}` }
     ];
 
     const result = await callOpenRouter(messages, { userId: input.userId });
     
     if (!result || !result.steps) {
-      throw new Error("AI failed to generate lesson content. Possible API quota limit.");
+      throw new Error("AI failed to generate lesson content. Please try again.");
     }
     
     const firestoreData = {
@@ -91,11 +86,10 @@ export const generateWhiteboardLessonFlow = ai.defineFlow(
       createdAt: serverTimestamp(),
     };
 
-    // 3. Save the newly generated lesson to Firestore.
-    // CRITICAL: We MUST await this on the server to ensure the client-side reader finds the doc immediately.
+    // 3. Save the newly generated lesson to Firestore
     await setDoc(lessonRef, firestoreData);
 
-    // 4. Return a plain object to the Client Component
+    // 4. Return serialized object
     return {
       ...result,
       lessonId: lessonId,
