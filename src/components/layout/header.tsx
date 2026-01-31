@@ -61,7 +61,8 @@ export function Header() {
   const { user, isUserLoading } = useUser();
 
   const navigateTo = useCallback((href: string) => {
-    router.push(href);
+    // Explicitly disable scroll to prevent jumps when clicking nav items
+    router.push(href, { scroll: false });
   }, [router]);
 
   return (
@@ -72,8 +73,8 @@ export function Header() {
         </div>
 
         <nav className="hidden flex-1 items-center justify-center gap-6 lg:flex">
-          {/* Study Tools Dropdown */}
-          <DropdownMenu>
+          {/* Study Tools Dropdown - modal={false} prevents body scroll lock jumps */}
+          <DropdownMenu modal={false}>
             <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus:outline-none data-[state=open]:text-primary [&[data-state=open]>svg]:rotate-180">
               Study tools
               <ChevronDown className="h-4 w-4 transition-transform duration-200" />
@@ -122,7 +123,7 @@ export function Header() {
           </DropdownMenu>
 
           {/* Subject Areas Dropdown */}
-          <DropdownMenu>
+          <DropdownMenu modal={false}>
             <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus:outline-none data-[state=open]:text-primary [&[data-state=open]>svg]:rotate-180">
               Subject areas
               <ChevronDown className="h-4 w-4 transition-transform duration-200" />
@@ -154,10 +155,10 @@ export function Header() {
             ) : (
               <div className="flex items-center gap-2">
                 <Button variant="ghost" size="sm" asChild>
-                  <Link href="/login">Log In</Link>
+                  <Link href="/login" scroll={false}>Log In</Link>
                 </Button>
                 <Button size="sm" asChild className="bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4] text-white font-bold hidden sm:flex">
-                   <Link href="/signup">Sign Up</Link>
+                   <Link href="/signup" scroll={false}>Sign Up</Link>
                 </Button>
               </div>
             )}

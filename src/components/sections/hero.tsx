@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -65,7 +66,7 @@ export function Hero() {
               {user ? "Continue Studying" : "Start Learning Free"}
             </AnimatedButton>
             
-            <Link href="/features" className="cta-underline group">
+            <Link href="/features" scroll={false} className="cta-underline group">
               <span className="hover-underline-animation">
                 See How It Works
               </span>

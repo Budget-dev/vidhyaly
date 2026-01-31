@@ -1,3 +1,4 @@
+
 'use client';
 
 import { signOut } from 'firebase/auth';
@@ -33,7 +34,6 @@ export function UserMenu({ user }: UserMenuProps) {
         title: 'Logged Out',
         description: 'You have been successfully logged out.',
       });
-      // The user state will update automatically via the onAuthStateChanged listener
     } catch (error: any) {
       console.error("Logout Error:", error);
       toast({
@@ -54,7 +54,7 @@ export function UserMenu({ user }: UserMenuProps) {
   }
 
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger>
         <Avatar>
           {user.photoURL ? (
@@ -71,11 +71,11 @@ export function UserMenu({ user }: UserMenuProps) {
             </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => router.push('/practice-tests')} className="cursor-pointer">
+        <DropdownMenuItem onSelect={() => router.push('/practice-tests', { scroll: false })} className="cursor-pointer">
           <LayoutDashboard className="mr-2 h-4 w-4" />
           <span>Dashboard</span>
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => router.push('/profile')} className="cursor-pointer">
+        <DropdownMenuItem onSelect={() => router.push('/profile', { scroll: false })} className="cursor-pointer">
           <UserIcon className="mr-2 h-4 w-4" />
           <span>Profile</span>
         </DropdownMenuItem>
