@@ -18,9 +18,6 @@ export function AIStatusBanner() {
     setStatus('loading');
     
     try {
-      // CRITICAL FIX: Pass the userId to validate the *active* workspace key.
-      // Previously, this checked only the global key, which might be inactive 
-      // while the user's personal key is working perfectly.
       const isOperational = await checkAIServiceStatus(user?.uid);
       
       if (isOperational.success) {
@@ -29,7 +26,6 @@ export function AIStatusBanner() {
         setStatus('error');
       }
       
-      // Update the source badge for the UI
       if (user) {
         const config = await getUserAIConfig(user.uid);
         if (config?.exists) setConfigSource('user');
@@ -50,7 +46,6 @@ export function AIStatusBanner() {
     }
   }, [isUserLoading, performCheck]);
 
-  // AUTO-HIDE LOGIC: Hide the banner after 5 seconds once a result is reached
   useEffect(() => {
     if (isVisible && status && status !== 'loading') {
       const hideTimer = setTimeout(() => {
@@ -73,8 +68,8 @@ export function AIStatusBanner() {
   return (
     <div className="fixed bottom-6 left-6 z-[100] animate-in slide-in-from-left-10 duration-500">
       <div className={cn(
-        "status-card shadow-soft border-2 min-w-[350px] transition-colors duration-500", 
-        isSuccess ? "success border-green-200" : isError ? "error border-red-200" : "border-slate-200"
+        "status-card", 
+        isSuccess ? "success" : isError ? "error" : "loading"
       )}>
         <svg className="wave" viewBox="0 0 1440 320" xmlns="http://www.w3.org/2000/svg">
           <path
@@ -86,27 +81,27 @@ export function AIStatusBanner() {
           {isLoading ? (
             <Loader2 className="h-5 w-5 animate-spin text-primary" />
           ) : isSuccess ? (
-            <CheckCircle2 className="h-5 w-5 text-green-600" />
+            <CheckCircle2 className="h-5 w-5" />
           ) : (
-            <AlertTriangle className="h-5 w-5 text-red-600" />
+            <AlertTriangle className="h-5 w-5" />
           )}
         </div>
         
         <div className="message-text-container">
           <p className="message-text flex items-center gap-2">
-            {isLoading ? 'Verifying AI...' : isSuccess ? 'AI Workspace Active' : 'AI Service Issue'}
+            {isLoading ? 'Verifying AI...' : isSuccess ? 'AI Engine Online' : 'AI Service Issue'}
             {isSuccess && configSource === 'user' && (
-              <span className="text-[10px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded flex items-center gap-1">
-                <ShieldCheck className="h-2.5 w-2.5" /> User Key
+              <span className="text-[9px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full flex items-center gap-1 border border-green-200">
+                <ShieldCheck className="h-2.5 w-2.5" /> Workspace
               </span>
             )}
           </p>
           <p className="sub-text">
             {isLoading 
-              ? 'Connecting to AI gateway...'
+              ? 'Connecting to OpenRouter gateway...'
               : isSuccess 
-                ? `Ready via OpenRouter (${configSource === 'user' ? 'Personal' : 'Global'} Key)` 
-                : 'Service unavailable. Check settings or API key.'}
+                ? `Active via ${configSource === 'user' ? 'Personal' : 'System'} Credentials` 
+                : 'Connection failed. Check your API settings.'}
           </p>
         </div>
 

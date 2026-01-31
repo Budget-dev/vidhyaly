@@ -60,6 +60,94 @@
     @apply bg-clip-text text-transparent bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4];
   }
 
+  /* Status Card Styles - Integrated from requested UI */
+  .status-card {
+    width: 350px !important;
+    height: 85px !important;
+    border-radius: 12px !important;
+    box-sizing: border-box !important;
+    padding: 10px 15px !important;
+    background-color: #ffffff !important;
+    box-shadow: rgba(149, 157, 165, 0.2) 0px 8px 24px !important;
+    position: relative !important;
+    overflow: hidden !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-around !important;
+    gap: 15px !important;
+  }
+
+  .dark .status-card {
+    background-color: #1e293b !important;
+    box-shadow: rgba(0, 0, 0, 0.4) 0px 8px 24px !important;
+  }
+
+  .status-card .wave {
+    position: absolute !important;
+    transform: rotate(90deg) !important;
+    left: -31px !important;
+    top: 32px !important;
+    width: 80px !important;
+    transition: fill 0.4s ease !important;
+  }
+
+  .status-card.success .wave { fill: #04e4003a !important; }
+  .status-card.error .wave { fill: #ff00003a !important; }
+  .status-card.loading .wave { fill: #8B5CF63a !important; }
+
+  .status-card .icon-container {
+    width: 35px !important;
+    height: 35px !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    border-radius: 50% !important;
+    margin-left: 8px !important;
+    transition: background-color 0.4s ease !important;
+  }
+
+  .status-card.success .icon-container { background-color: #04e40048 !important; }
+  .status-card.error .icon-container { background-color: #ff000048 !important; }
+  .status-card.loading .icon-container { background-color: #8B5CF648 !important; }
+
+  .status-card .message-text-container {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    flex-grow: 1 !important;
+  }
+
+  .status-card .message-text {
+    margin: 0 !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    transition: color 0.4s ease !important;
+  }
+
+  .status-card.success .message-text { color: #269b24 !important; }
+  .status-card.error .message-text { color: #d32f2f !important; }
+  .status-card.loading .message-text { color: #8B5CF6 !important; }
+
+  .status-card .sub-text {
+    margin: 0 !important;
+    font-size: 11px !important;
+    color: #64748b !important;
+    font-weight: 500 !important;
+  }
+
+  .status-card .cross-icon {
+    width: 18px !important;
+    height: 18px !important;
+    color: #94a3b8 !important;
+    cursor: pointer !important;
+    transition: color 0.2s !important;
+  }
+
+  .status-card .cross-icon:hover {
+    color: #475569 !important;
+  }
+
   /* Custom Card Design - George Francis Inspired */
   .custom-card {
     --card-border-radius: 0.75rem;
