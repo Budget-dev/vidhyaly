@@ -26,6 +26,13 @@ interface WhiteboardPlayerProps {
 const Whiteboard = ({ elements }: { elements: WhiteboardElement[] }) => {
     const boardRef = useRef<HTMLDivElement>(null);
 
+    // Calculate dynamic height based on max Y coordinate to restore scrolling
+    const surfaceHeight = useMemo(() => {
+        const maxY = elements.reduce((max, el) => Math.max(max, el.position.y), 0);
+        // Ensure at least 100% height, and add a buffer for the last element
+        return Math.max(100, maxY + 20);
+    }, [elements]);
+
     // Auto-scroll the board internally when elements are added
     useEffect(() => {
         if (boardRef.current) {
@@ -42,9 +49,12 @@ const Whiteboard = ({ elements }: { elements: WhiteboardElement[] }) => {
             className="relative w-full h-full bg-white rounded-2xl overflow-auto border-[12px] border-slate-900 shadow-2xl transition-all duration-500"
         >
             {/* Dot grid pattern for professional whiteboard feel */}
-            <div className="absolute inset-0 opacity-[0.05] pointer-events-none bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:24px_24px]" />
+            <div className="absolute inset-0 opacity-[0.05] pointer-events-none bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:24px_24px] z-0" />
             
-            <div className="min-h-full p-12 md:p-16 relative w-full overflow-hidden">
+            <div 
+                className="relative w-full p-8 md:p-12 z-10"
+                style={{ height: `${surfaceHeight}%`, minHeight: '100%' }}
+            >
                 {elements.map((el, index) => {
                     // SAFETY BUFFER: Force AI coordinates into a safe central zone to prevent clipping
                     const safeX = Math.max(15, Math.min(85, el.position.x));
@@ -55,13 +65,13 @@ const Whiteboard = ({ elements }: { elements: WhiteboardElement[] }) => {
                             className={cn(
                                 "absolute transition-all duration-1000 ease-out animate-in fade-in zoom-in-95 slide-in-from-bottom-2 text-center break-words",
                                 el.type === 'text' ? 'text-slate-800 font-bold' : 'text-blue-700 font-mono italic',
-                                'text-[10px] sm:text-[11px] md:text-xs lg:text-sm'
+                                'text-[10px] sm:text-xs md:text-sm lg:text-base'
                             )}
                             style={{
                                 left: `${safeX}%`,
                                 top: `${el.position.y}%`,
                                 transform: 'translate(-50%, -50%)',
-                                maxWidth: '80%',
+                                maxWidth: '85%',
                                 width: 'max-content'
                             }}
                         >
@@ -364,7 +374,7 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
                             </div>
                             <div className="flex-1">
                                 <p className="text-[10px] font-black text-blue-600 uppercase">Related Quiz</p>
-                                <p className="text-[11px] font-bold text-slate-900 group-hover:text-blue-700 transition-colors">Test Capacitance Basics</p>
+                                <p className="text-[11px] font-bold text-slate-900 group-hover:text-blue-700 transition-colors">Test This Topic</p>
                             </div>
                             <ArrowRight className="h-3 w-3 text-slate-300 group-hover:text-blue-600 group-hover:translate-x-1 transition-all" />
                         </div>
