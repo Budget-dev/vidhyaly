@@ -5,13 +5,16 @@ import { WhiteboardLessonOutput, WhiteboardElement, UserProgress } from '@/lib/t
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Card, CardContent } from '@/components/ui/card';
-import { Play, Pause, SkipBack, SkipForward, RefreshCw, BookOpen, CheckCircle2, Info } from 'lucide-react';
+import { 
+    Play, Pause, SkipBack, SkipForward, RefreshCw, 
+    BookOpen, CheckCircle2, Volume2, Layout,
+    ArrowRight, Info
+} from 'lucide-react';
 import { useUser } from '@/firebase/auth/use-user';
-import { useDoc } from '@/firebase/firestore/use-doc';
 import { getFirebaseServices } from '@/firebase/config';
 import { doc, setDoc, serverTimestamp, type Firestore } from 'firebase/firestore';
+import { useDoc } from '@/firebase/firestore/use-doc';
 import { cn } from '@/lib/utils';
-import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import Link from 'next/link';
@@ -23,6 +26,7 @@ interface WhiteboardPlayerProps {
 const Whiteboard = ({ elements }: { elements: WhiteboardElement[] }) => {
     const boardRef = useRef<HTMLDivElement>(null);
 
+    // Auto-scroll the board internally when elements are added
     useEffect(() => {
         if (boardRef.current) {
             boardRef.current.scrollTo({
@@ -35,30 +39,31 @@ const Whiteboard = ({ elements }: { elements: WhiteboardElement[] }) => {
     return (
         <div 
             ref={boardRef}
-            className="relative w-full h-full bg-[#fcfcfc] rounded-xl overflow-auto border-[16px] border-slate-900 shadow-2xl transition-all duration-500"
+            className="relative w-full h-full bg-white rounded-2xl overflow-auto border-[12px] border-slate-900 shadow-2xl transition-all duration-500"
         >
-            <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:20px_20px]" />
+            {/* Dot grid pattern for professional whiteboard feel */}
+            <div className="absolute inset-0 opacity-[0.05] pointer-events-none bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:24px_24px]" />
             
-            <div className="min-h-full p-8 md:p-16 relative">
+            <div className="min-h-full p-12 md:p-20 relative">
                 {elements.map((el, index) => (
                     <div
                         key={index}
                         className={cn(
-                            "absolute transition-all duration-1000 ease-out animate-in fade-in zoom-in-95 slide-in-from-bottom-1 text-center",
-                            el.type === 'text' ? 'text-slate-800 font-bold' : 'text-indigo-700 font-mono italic',
-                            'text-xl md:text-3xl lg:text-4xl'
+                            "absolute transition-all duration-1000 ease-out animate-in fade-in zoom-in-95 slide-in-from-bottom-2 text-center",
+                            el.type === 'text' ? 'text-slate-800 font-bold' : 'text-blue-700 font-mono italic',
+                            'text-xl md:text-3xl'
                         )}
                         style={{
                             left: `${el.position.x}%`,
                             top: `${el.position.y}%`,
                             transform: 'translate(-50%, -50%)',
-                            maxWidth: '80%'
+                            maxWidth: '85%'
                         }}
                     >
                         {el.type === 'text' && <span>{el.content}</span>}
                         {el.type === 'formula' && (
-                            <div className="bg-white/80 px-6 py-3 rounded-lg border-2 border-indigo-100 shadow-sm backdrop-blur-sm">
-                                <code>{el.latex}</code>
+                            <div className="bg-blue-50/50 px-6 py-3 rounded-xl border border-blue-100 shadow-sm backdrop-blur-sm">
+                                <code className="text-blue-800 font-bold">{el.latex}</code>
                             </div>
                         )}
                     </div>
@@ -66,8 +71,8 @@ const Whiteboard = ({ elements }: { elements: WhiteboardElement[] }) => {
 
                 {elements.length === 0 && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-200">
-                        <BookOpen className="h-24 w-24 opacity-20 mb-4" />
-                        <p className="text-3xl font-headline tracking-[0.2em] uppercase opacity-20 font-black">Waiting for Teacher</p>
+                        <BookOpen className="h-32 w-32 opacity-10 mb-4" />
+                        <p className="text-2xl font-bold tracking-[0.3em] uppercase opacity-10">Classroom Standby</p>
                     </div>
                 )}
             </div>
@@ -77,7 +82,6 @@ const Whiteboard = ({ elements }: { elements: WhiteboardElement[] }) => {
 
 export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
     const { user } = useUser();
-    const { toast } = useToast();
     const [firestore, setFirestore] = useState<Firestore | null>(null);
 
     useEffect(() => {
@@ -126,7 +130,7 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
                 requestResourceData: progressData
             }));
         });
-    }, [user, progressRef, currentStep, lesson.lessonId, lesson.steps.length]);
+    }, [user, progressRef, currentStep, lesson.lessonId]);
 
     useEffect(() => {
         const timer = setTimeout(saveProgress, 3000);
@@ -141,18 +145,13 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
         }
         
         const step = lesson.steps[currentStep];
-        
-        // Stop any current speech
         window.speechSynthesis.cancel();
         
         const utterance = new SpeechSynthesisUtterance(step.voice);
-        utterance.rate = 0.95; // Slightly slower for teaching clarity
+        utterance.rate = 0.95;
         utterance.pitch = 1.0;
 
-        utterance.onstart = () => {
-            setIsSpeaking(true);
-        };
-
+        utterance.onstart = () => setIsSpeaking(true);
         utterance.onend = () => {
             setIsSpeaking(false);
             if (isPlaying) {
@@ -165,12 +164,6 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
             }
         };
 
-        utterance.onerror = (e) => {
-            console.error("Speech error:", e);
-            setIsSpeaking(false);
-            setIsPlaying(false);
-        };
-
         window.speechSynthesis.speak(utterance);
     }, [currentStep, lesson.steps, isPlaying]);
 
@@ -180,11 +173,8 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
         }
     }, [isPlaying, isSpeaking, playNextStep]);
 
-    // Cleanup speech on unmount
     useEffect(() => {
-        return () => {
-            window.speechSynthesis.cancel();
-        };
+        return () => window.speechSynthesis.cancel();
     }, []);
 
     const handlePlay = () => {
@@ -201,113 +191,179 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
         setIsSpeaking(false);
     };
 
-    const handleNext = () => {
-        handlePause();
-        if (currentStep < lesson.steps.length - 1) {
-            setCurrentStep(prev => prev + 1);
-        }
-    };
-    
     const handlePrev = () => {
         handlePause();
         setIsFinished(false);
-        if (currentStep > 0) {
-            setCurrentStep(prev => prev - 1);
-        }
+        if (currentStep > 0) setCurrentStep(prev => prev - 1);
     };
-    
-    const handleSliderChange = (value: number[]) => {
+
+    const handleNext = () => {
         handlePause();
-        setIsFinished(value[0] === lesson.steps.length - 1);
-        setCurrentStep(value[0]);
+        if (currentStep < lesson.steps.length - 1) setCurrentStep(prev => prev + 1);
     };
     
-    const currentVoiceText = lesson.steps[currentStep]?.voice || "Class Dismissed.";
+    const handleStepJump = (idx: number) => {
+        handlePause();
+        setIsFinished(idx === lesson.steps.length - 1);
+        setCurrentStep(idx);
+    };
+
+    const currentVoiceText = lesson.steps[currentStep]?.voice || "Session ended.";
 
     return (
-        <div className="flex-1 flex flex-col gap-4 h-full overflow-hidden">
-            <div className="flex-[3] relative min-h-0">
-                 <Whiteboard elements={activeElements} />
-                 
-                 {isFinished && (
-                     <div className="absolute inset-0 z-20 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center animate-in fade-in zoom-in-95">
-                        <Card className="max-w-md w-full shadow-2xl border-none p-4">
-                            <CardContent className="p-8 text-center">
-                                <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6">
-                                    <CheckCircle2 className="h-12 w-12" />
-                                </div>
-                                <h3 className="text-3xl font-bold mb-3">Topic Mastered!</h3>
-                                <p className="text-muted-foreground text-sm mb-10 leading-relaxed">
-                                    You have completed the lesson on <strong>{lesson.lessonId}</strong>. Your progress has been saved.
-                                </p>
-                                <div className="flex flex-col gap-4">
-                                    <Button size="lg" onClick={() => { setCurrentStep(0); setIsFinished(false); handlePlay(); }} className="w-full bg-primary font-bold h-14 text-lg shadow-lg">
-                                        <RefreshCw className="mr-2 h-5 w-5" /> Watch Again
-                                    </Button>
-                                    <Button variant="outline" asChild className="w-full h-12">
-                                        <Link href="/live">Return to Dashboard</Link>
-                                    </Button>
-                                </div>
-                            </CardContent>
-                        </Card>
-                     </div>
-                 )}
-            </div>
-
-            <div className="flex-1 flex flex-col gap-4 bg-white/50 dark:bg-slate-950/20 p-6 rounded-2xl border border-border/50 shadow-inner">
-                <div className="bg-slate-900 text-white p-5 rounded-xl shadow-xl border border-white/10 animate-in fade-in slide-in-from-bottom-2">
-                    <div className="flex items-start gap-4">
-                        <div className={cn("p-2 rounded-lg bg-accent text-accent-foreground shrink-0", isSpeaking && "animate-pulse")}>
-                            <Info className="h-5 w-5" />
+        <div className="flex-1 flex flex-col lg:flex-row h-full overflow-hidden p-4 md:p-6 gap-6">
+            
+            {/* Whiteboard Main Panel */}
+            <div className="flex-[3] flex flex-col gap-4 min-h-0">
+                <div className="flex-1 relative min-h-0">
+                    <Whiteboard elements={activeElements} />
+                    
+                    {/* Lesson Complete Overlay */}
+                    {isFinished && (
+                        <div className="absolute inset-0 z-30 bg-slate-950/70 backdrop-blur-md flex items-center justify-center animate-in fade-in zoom-in-95 rounded-2xl">
+                            <Card className="max-w-md w-full border-none p-6 shadow-2xl">
+                                <CardContent className="pt-8 text-center">
+                                    <div className="w-24 h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg border-4 border-white">
+                                        <CheckCircle2 className="h-14 w-14" />
+                                    </div>
+                                    <h3 className="text-3xl font-black text-slate-900 mb-2">Lesson Mastered!</h3>
+                                    <p className="text-slate-500 text-sm mb-10 leading-relaxed font-medium">
+                                        You've completed the tutorial. Your progress has been synced to your profile.
+                                    </p>
+                                    <div className="grid grid-cols-1 gap-3">
+                                        <Button onClick={() => { handleStepJump(0); handlePlay(); }} size="lg" className="w-full bg-blue-600 hover:bg-blue-700 h-14 font-bold text-lg rounded-xl shadow-xl transition-all hover:scale-[1.02] active:scale-95">
+                                            <RefreshCw className="mr-2 h-5 w-5" /> Watch Again
+                                        </Button>
+                                        <Button variant="outline" asChild className="w-full h-12 rounded-xl border-slate-200">
+                                            <Link href="/live">Exit Classroom</Link>
+                                        </Button>
+                                    </div>
+                                </CardContent>
+                            </Card>
                         </div>
-                        <p className="text-base md:text-lg leading-relaxed font-medium">
-                            {currentVoiceText}
-                        </p>
-                    </div>
+                    )}
                 </div>
 
-                <div className="max-w-5xl mx-auto w-full flex flex-col gap-4">
-                    <div className="flex items-center gap-6 px-2">
-                        <Button onClick={handlePrev} variant="ghost" size="icon" disabled={currentStep === 0} className="h-12 w-12 rounded-full hover:bg-background shrink-0">
+                {/* Bottom Control Bar */}
+                <div className="h-24 bg-white rounded-2xl shadow-lg border border-slate-200 px-6 flex items-center gap-6">
+                    <div className="flex items-center gap-2">
+                        <Button onClick={handlePrev} variant="ghost" size="icon" disabled={currentStep === 0} className="rounded-full h-12 w-12 hover:bg-slate-100">
                             <SkipBack className="h-6 w-6" />
                         </Button>
                         
-                        <div className="flex-1">
-                            <Slider
-                                value={[currentStep]}
-                                max={lesson.steps.length - 1}
-                                step={1}
-                                onValueChange={handleSliderChange}
-                                className="cursor-pointer"
-                            />
-                            <div className="flex justify-between mt-2 text-[10px] text-muted-foreground font-black uppercase tracking-widest">
-                                <span>Beginning</span>
-                                <span className="text-primary font-bold">Section {currentStep + 1} / {lesson.steps.length}</span>
-                                <span>Conclusion</span>
-                            </div>
-                        </div>
+                        {isPlaying ? (
+                            <Button onClick={handlePause} className="rounded-full h-14 w-14 bg-slate-900 hover:bg-slate-800 shadow-xl transition-all active:scale-90">
+                                <Pause className="h-8 w-8" />
+                            </Button>
+                        ) : (
+                            <Button onClick={handlePlay} className="rounded-full h-14 w-14 bg-blue-600 hover:bg-blue-700 shadow-xl transition-all active:scale-90">
+                                <Play className="ml-1 h-8 w-8" />
+                            </Button>
+                        )}
 
-                         <Button onClick={handleNext} variant="ghost" size="icon" disabled={currentStep === lesson.steps.length - 1} className="h-12 w-12 rounded-full hover:bg-background shrink-0">
+                        <Button onClick={handleNext} variant="ghost" size="icon" disabled={currentStep === lesson.steps.length - 1} className="rounded-full h-12 w-12 hover:bg-slate-100">
                             <SkipForward className="h-6 w-6" />
                         </Button>
                     </div>
 
-                    <div className="flex items-center justify-center pt-2">
-                        {isPlaying ? (
-                            <Button size="lg" onClick={handlePause} className="rounded-full px-12 h-16 shadow-2xl hover:scale-105 transition-all bg-slate-800 text-white text-xl font-bold border-4 border-white/10">
-                                <Pause className="mr-3 h-8 w-8" /> Pause Session
-                            </Button>
-                        ) : (
-                            <Button size="lg" onClick={handlePlay} className="rounded-full px-12 h-16 shadow-2xl hover:scale-105 transition-all bg-primary text-primary-foreground text-xl font-bold border-4 border-primary/20">
-                                {isFinished ? (
-                                    <><RefreshCw className="mr-3 h-8 w-8" /> Watch Again</>
-                                ) : (
-                                    <><Play className="mr-3 h-8 w-8" /> {currentStep === 0 ? 'Start Learning' : 'Resume Lesson'}</>
-                                )}
-                            </Button>
-                        )}
+                    <div className="flex-1">
+                        <Slider
+                            value={[currentStep]}
+                            max={lesson.steps.length - 1}
+                            step={1}
+                            onValueChange={(val) => handleStepJump(val[0])}
+                            className="cursor-pointer"
+                        />
+                        <div className="flex justify-between mt-2 text-[9px] font-black uppercase text-slate-400 tracking-widest">
+                            <span>Intro</span>
+                            <span className="text-blue-600 font-bold">Progress: {Math.round((currentStep / (lesson.steps.length - 1)) * 100)}%</span>
+                            <span>Conclusion</span>
+                        </div>
+                    </div>
+
+                    <div className="hidden md:block">
+                        <Button variant="outline" size="sm" onClick={() => handleStepJump(0)} className="rounded-lg gap-2 text-xs font-bold border-slate-200">
+                            <RefreshCw className="h-3 w-3" /> Start Over
+                        </Button>
                     </div>
                 </div>
+            </div>
+
+            {/* Sidebar Controls & Teacher Panel */}
+            <div className="flex-1 flex flex-col gap-6 overflow-hidden min-w-[320px]">
+                
+                {/* Teacher's Voice Box */}
+                <Card className="bg-white border-slate-200 shadow-md rounded-2xl overflow-hidden flex flex-col max-h-[40%]">
+                    <div className="bg-slate-900 px-4 py-3 flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <Volume2 className="h-4 w-4 text-blue-400" />
+                            <span className="text-[10px] font-black text-white uppercase tracking-wider">Teacher Transcript</span>
+                        </div>
+                        {isSpeaking && <div className="flex gap-0.5"><div className="w-1 h-3 bg-blue-400 animate-pulse" /><div className="w-1 h-3 bg-blue-400 animate-pulse delay-75" /><div className="w-1 h-3 bg-blue-400 animate-pulse delay-150" /></div>}
+                    </div>
+                    <CardContent className="p-4 overflow-y-auto bg-slate-50 flex-1">
+                        <p className="text-sm font-medium leading-relaxed text-slate-700 italic">
+                            "{currentVoiceText}"
+                        </p>
+                    </CardContent>
+                </Card>
+
+                {/* Progress Roadmap */}
+                <Card className="bg-white border-slate-200 shadow-md rounded-2xl flex-1 flex flex-col overflow-hidden">
+                    <div className="p-4 border-b border-slate-100 flex items-center gap-2">
+                        <Layout className="h-4 w-4 text-blue-600" />
+                        <span className="text-sm font-bold text-slate-900">Lesson Roadmap</span>
+                    </div>
+                    <CardContent className="p-4 overflow-y-auto space-y-3 flex-1 custom-scrollbar">
+                        {lesson.steps.map((step, idx) => (
+                            <button
+                                key={idx}
+                                onClick={() => handleStepJump(idx)}
+                                className={cn(
+                                    "w-full flex items-center gap-4 p-3 rounded-xl transition-all text-left group",
+                                    idx === currentStep 
+                                        ? "bg-blue-50 border border-blue-100" 
+                                        : idx < currentStep 
+                                            ? "bg-slate-50/50 grayscale opacity-60 hover:opacity-100" 
+                                            : "hover:bg-slate-50"
+                                )}
+                            >
+                                <div className={cn(
+                                    "w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-colors shadow-sm",
+                                    idx === currentStep ? "bg-blue-600 text-white" : "bg-white text-slate-400 border"
+                                )}>
+                                    {idx < currentStep ? <CheckCircle2 className="h-4 w-4" /> : idx + 1}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <p className={cn(
+                                        "text-xs font-bold leading-tight truncate",
+                                        idx === currentStep ? "text-blue-900" : "text-slate-600"
+                                    )}>
+                                        Step {idx + 1}
+                                    </p>
+                                    <p className="text-[10px] text-slate-400 truncate font-medium">
+                                        {step.elements.length} components
+                                    </p>
+                                </div>
+                                {idx === currentStep && <Play className="h-3 w-3 text-blue-600 animate-pulse" />}
+                            </button>
+                        ))}
+                    </CardContent>
+                    
+                    {/* Recommended Resource Footer */}
+                    <div className="p-4 bg-slate-50 border-t border-slate-100">
+                        <div className="flex items-center gap-3 p-3 bg-white rounded-xl border border-slate-200 shadow-sm cursor-pointer hover:bg-blue-50 transition-colors group">
+                            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white">
+                                <BookOpen className="h-4 w-4" />
+                            </div>
+                            <div className="flex-1">
+                                <p className="text-[10px] font-black text-blue-600 uppercase">Related Quiz</p>
+                                <p className="text-[11px] font-bold text-slate-900 group-hover:text-blue-700 transition-colors">Test Capacitance Basics</p>
+                            </div>
+                            <ArrowRight className="h-3 w-3 text-slate-300 group-hover:text-blue-600 group-hover:translate-x-1 transition-all" />
+                        </div>
+                    </div>
+                </Card>
             </div>
         </div>
     );
