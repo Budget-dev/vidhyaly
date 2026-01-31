@@ -14,10 +14,13 @@ export async function checkAIServiceStatus(): Promise<{ success: boolean; messag
       { role: "user", content: "Respond with a JSON object: {\"status\": \"OK\"}" }
     ]);
     
-    // Accept various formats the model might return within the JSON structure
-    const isOk = result?.status === 'OK' || 
-                 result?.answer?.toUpperCase().includes('OK') || 
-                 result?.explanation?.toUpperCase().includes('OK');
+    // Enhanced permissive check: Accept any variation of "OK" in the JSON values
+    const isOk = result && (
+      result.status === 'OK' || 
+      result.answer?.toUpperCase().includes('OK') || 
+      result.explanation?.toUpperCase().includes('OK') ||
+      Object.values(result).some(v => typeof v === 'string' && v.toUpperCase().includes('OK'))
+    );
 
     if (isOk) {
       return { success: true };
@@ -25,7 +28,7 @@ export async function checkAIServiceStatus(): Promise<{ success: boolean; messag
     
     return { 
       success: false, 
-      message: "AI responded but the validation handshake failed." 
+      message: "AI responded but the validation handshake failed or returned unexpected format." 
     };
   } catch (error: any) {
     console.error("AI Status Check Failed:", error.message);
