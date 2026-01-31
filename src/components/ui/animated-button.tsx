@@ -11,7 +11,7 @@ interface AnimatedButtonProps {
 
 export function AnimatedButton({ href, children, className }: AnimatedButtonProps) {
   return (
-    <Link href={href} passHref>
+    <Link href={href} className="inline-block">
       <button className={cn("learn-more-btn", className)}>
         <span className="circle" aria-hidden="true">
           <span className="icon arrow"></span>
