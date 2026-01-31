@@ -142,7 +142,7 @@ export default function AiTutorPage() {
   if (isUserLoading) return <div className="h-screen flex items-center justify-center"><LoadingAnimation /></div>;
 
   return (
-    <div className="flex flex-col lg:flex-row h-screen w-full bg-background overflow-hidden pt-16">
+    <div className="flex flex-col lg:flex-row h-screen w-full bg-background overflow-hidden">
       
       {/* LEFT PANEL: Chat (40% width) */}
       <div className="w-full lg:w-[40%] flex flex-col border-r bg-slate-50/50 overflow-hidden shadow-sm z-20">
@@ -166,10 +166,14 @@ export default function AiTutorPage() {
           <div className="space-y-6 py-6">
             {messages.length === 0 && (
               <div className="text-center py-12 px-6">
-                <div className="flex justify-center mb-4">
-                  <div className="p-4 rounded-3xl bg-[#8B5CF6]/5 border border-[#8B5CF6]/10 shadow-inner">
-                    <Sparkles className="h-8 w-8 text-[#8B5CF6] animate-pulse" />
-                  </div>
+                <div className="flex justify-center mb-8 h-20">
+                  <section className="dots-container">
+                    <div className="dot" />
+                    <div className="dot" />
+                    <div className="dot" />
+                    <div className="dot" />
+                    <div className="dot" />
+                  </section>
                 </div>
                 <h3 className="font-black text-lg mb-2 text-slate-900 uppercase tracking-tighter">Conquer NEET Concepts</h3>
                 <p className="text-xs text-muted-foreground max-w-xs mx-auto leading-relaxed font-medium">
