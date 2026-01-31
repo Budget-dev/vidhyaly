@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Bot, Loader2, Send, Mic, Square, Volume2, ShieldCheck, Globe } from 'lucide-react';
+import { Bot, Loader2, Send, Mic, Square, ShieldCheck, Globe } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/firebase/auth/use-user';
 import { useToast } from '@/hooks/use-toast';
@@ -45,7 +45,6 @@ export default function AiTutorPage() {
     return user.displayName.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
   }, [user?.displayName]);
 
-  // AUTO-SCROLL FIX: Specifically target the inner viewport of Radix ScrollArea
   useEffect(() => {
     if (scrollAreaRef.current) {
       const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
@@ -148,19 +147,13 @@ export default function AiTutorPage() {
             <div className="space-y-6 p-4 md:p-8 max-w-4xl mx-auto">
               {messages.length === 0 && (
                 <div className="text-center text-muted-foreground py-12 animate-fade-in-up">
-                  <div className="generating-loader-wrapper">
-                    <div className="generating-loader-ring"></div>
-                    <span className="generating-loader-letter" style={{ animationDelay: '0s' }}>G</span>
-                    <span className="generating-loader-letter" style={{ animationDelay: '0.1s' }}>e</span>
-                    <span className="generating-loader-letter" style={{ animationDelay: '0.2s' }}>n</span>
-                    <span className="generating-loader-letter" style={{ animationDelay: '0.3s' }}>e</span>
-                    <span className="generating-loader-letter" style={{ animationDelay: '0.4s' }}>r</span>
-                    <span className="generating-loader-letter" style={{ animationDelay: '0.5s' }}>a</span>
-                    <span className="generating-loader-letter" style={{ animationDelay: '0.6s' }}>t</span>
-                    <span className="generating-loader-letter" style={{ animationDelay: '0.7s' }}>i</span>
-                    <span className="generating-loader-letter" style={{ animationDelay: '0.8s' }}>n</span>
-                    <span className="generating-loader-letter" style={{ animationDelay: '0.9s' }}>g</span>
-                  </div>
+                  <section className="dots-container">
+                    <div className="dot" />
+                    <div className="dot" />
+                    <div className="dot" />
+                    <div className="dot" />
+                    <div className="dot" />
+                  </section>
                   <h3 className="text-lg font-bold text-primary mb-2">Your Personal Study Guide</h3>
                   <p className="max-w-xs mx-auto text-sm">Ask a question about Biology, Physics, or Chemistry to begin your journey.</p>
                 </div>
