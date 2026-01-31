@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -8,9 +8,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Loader2, Wand2, Play, CheckCircle } from 'lucide-react';
+import { Loader2, Wand2, Play, CheckCircle, ShieldCheck, Globe } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { generateWhiteboardLesson } from '@/ai/actions/generate-whiteboard-lesson';
+import { getUserAIConfig } from '@/ai/actions/admin-actions';
 import { useUser } from '@/firebase/auth/use-user';
 import Link from 'next/link';
 import type { WhiteboardLessonOutput } from '@/lib/types';
@@ -19,6 +20,7 @@ import { getFirebaseServices } from '@/firebase/config';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { Badge } from '@/components/ui/badge';
 
 const lessonFormSchema = z.object({
   subject: z.string().min(1, 'Subject is required.'),
@@ -31,8 +33,15 @@ type LessonFormInput = z.infer<typeof lessonFormSchema>;
 export default function LiveTeacherPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [generatedLesson, setGeneratedLesson] = useState<WhiteboardLessonOutput | null>(null);
+  const [aiConfig, setAiConfig] = useState<{ exists: boolean; preferredModel: string } | null>(null);
   const { toast } = useToast();
   const { user, isUserLoading } = useUser();
+
+  useEffect(() => {
+    if (user) {
+      getUserAIConfig(user.uid).then(config => setAiConfig(config as any));
+    }
+  }, [user]);
 
   const form = useForm<LessonFormInput>({
     resolver: zodResolver(lessonFormSchema),
@@ -113,6 +122,14 @@ export default function LiveTeacherPage() {
         <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
           Enter a topic, and our AI will generate a step-by-step whiteboard lesson for you to watch.
         </p>
+        {aiConfig && (
+          <div className="flex justify-center mt-4">
+            <Badge variant="outline" className="text-[10px] border-primary/20 bg-primary/5">
+              {aiConfig.exists ? <ShieldCheck className="h-3 w-3 mr-1 text-green-600" /> : <Globe className="h-3 w-3 mr-1" />}
+              AI Bridge: {aiConfig.exists ? 'Personal Workspace' : 'System Default'}
+            </Badge>
+          </div>
+        )}
       </div>
 
       <Card>

@@ -5,12 +5,11 @@ import { WhiteboardLessonOutput, WhiteboardElement, UserProgress } from '@/lib/t
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Card, CardContent } from '@/components/ui/card';
-import { Play, Pause, SkipBack, SkipForward, RefreshCw, Loader2, Info, BookOpen, CheckCircle2 } from 'lucide-react';
+import { Play, Pause, SkipBack, SkipForward, RefreshCw, BookOpen, CheckCircle2, Info } from 'lucide-react';
 import { useUser } from '@/firebase/auth/use-user';
 import { useDoc } from '@/firebase/firestore/use-doc';
 import { getFirebaseServices } from '@/firebase/config';
 import { doc, setDoc, serverTimestamp, type Firestore } from 'firebase/firestore';
-import { textToSpeech } from '@/ai/actions/text-to-speech';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -24,7 +23,6 @@ interface WhiteboardPlayerProps {
 const Whiteboard = ({ elements }: { elements: WhiteboardElement[] }) => {
     const boardRef = useRef<HTMLDivElement>(null);
 
-    // Auto-scroll the board to keep new elements visible
     useEffect(() => {
         if (boardRef.current) {
             boardRef.current.scrollTo({
@@ -39,7 +37,6 @@ const Whiteboard = ({ elements }: { elements: WhiteboardElement[] }) => {
             ref={boardRef}
             className="relative w-full h-full bg-[#fcfcfc] rounded-xl overflow-auto border-[16px] border-slate-900 shadow-2xl transition-all duration-500"
         >
-            {/* Subtle Grid Pattern */}
             <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:20px_20px]" />
             
             <div className="min-h-full p-8 md:p-16 relative">
@@ -78,7 +75,6 @@ const Whiteboard = ({ elements }: { elements: WhiteboardElement[] }) => {
     );
 };
 
-
 export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
     const { user } = useUser();
     const { toast } = useToast();
@@ -92,9 +88,7 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
     const [currentStep, setCurrentStep] = useState(0);
     const [isPlaying, setIsPlaying] = useState(false);
     const [isFinished, setIsFinished] = useState(false);
-    const [isGeneratingAudio, setIsGeneratingAudio] = useState(false);
-
-    const audioRef = useRef<HTMLAudioElement | null>(null);
+    const [isSpeaking, setIsSpeaking] = useState(false);
 
     const progressRef = useMemo(() => {
         if (!firestore || !user) return null;
@@ -139,48 +133,59 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
         return () => clearTimeout(timer);
     }, [currentStep, saveProgress]);
 
-
-    const playNextStep = useCallback(async () => {
+    const playNextStep = useCallback(() => {
         if (currentStep >= lesson.steps.length) {
             setIsPlaying(false);
             setIsFinished(true);
             return;
         }
         
-        setIsGeneratingAudio(true);
         const step = lesson.steps[currentStep];
         
-        try {
-            const audioData = await textToSpeech(step.voice);
-            if (audioRef.current) {
-                audioRef.current.pause();
-            }
-            
-            audioRef.current = new Audio(audioData.media);
-            audioRef.current.onended = () => {
+        // Stop any current speech
+        window.speechSynthesis.cancel();
+        
+        const utterance = new SpeechSynthesisUtterance(step.voice);
+        utterance.rate = 0.95; // Slightly slower for teaching clarity
+        utterance.pitch = 1.0;
+
+        utterance.onstart = () => {
+            setIsSpeaking(true);
+        };
+
+        utterance.onend = () => {
+            setIsSpeaking(false);
+            if (isPlaying) {
                 if (currentStep < lesson.steps.length - 1) {
                     setCurrentStep(prev => prev + 1);
                 } else {
                     setIsPlaying(false);
                     setIsFinished(true);
                 }
-            };
-            
-            await audioRef.current.play();
-        } catch (error) {
-            console.error("Playback error:", error);
+            }
+        };
+
+        utterance.onerror = (e) => {
+            console.error("Speech error:", e);
+            setIsSpeaking(false);
             setIsPlaying(false);
-            toast({ variant: 'destructive', title: 'Audio Error', description: 'Could not play teacher voice.' });
-        } finally {
-            setIsGeneratingAudio(false);
-        }
-    }, [currentStep, lesson.steps, toast]);
+        };
+
+        window.speechSynthesis.speak(utterance);
+    }, [currentStep, lesson.steps, isPlaying]);
 
     useEffect(() => {
-        if (isPlaying && !isGeneratingAudio) {
+        if (isPlaying && !isSpeaking) {
             playNextStep();
         }
-    }, [isPlaying, currentStep, playNextStep, isGeneratingAudio]);
+    }, [isPlaying, isSpeaking, playNextStep]);
+
+    // Cleanup speech on unmount
+    useEffect(() => {
+        return () => {
+            window.speechSynthesis.cancel();
+        };
+    }, []);
 
     const handlePlay = () => {
         if (isFinished) {
@@ -192,7 +197,8 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
 
     const handlePause = () => {
         setIsPlaying(false);
-        if (audioRef.current) audioRef.current.pause();
+        window.speechSynthesis.cancel();
+        setIsSpeaking(false);
     };
 
     const handleNext = () => {
@@ -214,17 +220,15 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
         handlePause();
         setIsFinished(value[0] === lesson.steps.length - 1);
         setCurrentStep(value[0]);
-    }
+    };
     
     const currentVoiceText = lesson.steps[currentStep]?.voice || "Class Dismissed.";
 
     return (
         <div className="flex-1 flex flex-col gap-4 h-full overflow-hidden">
-            {/* Top Board Section */}
             <div className="flex-[3] relative min-h-0">
                  <Whiteboard elements={activeElements} />
                  
-                 {/* End of Lesson Overlay */}
                  {isFinished && (
                      <div className="absolute inset-0 z-20 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center animate-in fade-in zoom-in-95">
                         <Card className="max-w-md w-full shadow-2xl border-none p-4">
@@ -250,18 +254,14 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
                  )}
             </div>
 
-            {/* Immersive Control Hub */}
             <div className="flex-1 flex flex-col gap-4 bg-white/50 dark:bg-slate-950/20 p-6 rounded-2xl border border-border/50 shadow-inner">
-                {/* Teacher Caption Area - Separate from Board */}
                 <div className="bg-slate-900 text-white p-5 rounded-xl shadow-xl border border-white/10 animate-in fade-in slide-in-from-bottom-2">
                     <div className="flex items-start gap-4">
-                        <div className={cn("p-2 rounded-lg bg-accent text-accent-foreground shrink-0", isGeneratingAudio && "animate-pulse")}>
+                        <div className={cn("p-2 rounded-lg bg-accent text-accent-foreground shrink-0", isSpeaking && "animate-pulse")}>
                             <Info className="h-5 w-5" />
                         </div>
                         <p className="text-base md:text-lg leading-relaxed font-medium">
-                            {isGeneratingAudio ? (
-                                <span className="italic opacity-70">The teacher is thinking...</span>
-                            ) : currentVoiceText}
+                            {currentVoiceText}
                         </p>
                     </div>
                 </div>
