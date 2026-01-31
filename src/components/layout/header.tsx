@@ -1,5 +1,7 @@
+
 "use client";
 
+import React, { useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -31,44 +33,29 @@ import { useUser } from "@/firebase/auth/use-user";
 import { UserMenu } from "@/components/auth/user-menu";
 import { ThemeSwitch } from "@/components/theme-switch";
 
+// Hoist static definitions to prevent re-allocation on every render
+const STUDENT_TOOLS = [
+  { href: '/flashcards', label: 'Flashcards', icon: Layers },
+  { href: '/smart-learn', label: 'Learn', icon: RefreshCw },
+  { href: '/study-guides', label: 'Study Guides', icon: FileText },
+  { href: '/practice', label: 'Practice MCQs', icon: FileCheck },
+  { href: '/ai-tutor', label: 'AI Tutor', icon: Bot },
+  { href: '/expert-solutions', label: 'Expert solutions', icon: BookOpen },
+  { href: '/group-study', label: 'Study groups', icon: Users },
+] as const;
+
+const TEACHER_TOOLS = [
+  { href: '/live', label: 'Live Teacher', icon: Signal },
+] as const;
+
 export function Header() {
   const router = useRouter();
   const { user, isUserLoading } = useUser();
 
-  const studentTools = [
-    { href: '/flashcards', label: 'Flashcards', icon: Layers },
-    { href: '/smart-learn', label: 'Learn', icon: RefreshCw },
-    { href: '/study-guides', label: 'Study Guides', icon: FileText },
-    { href: '/practice', label: 'Practice MCQs', icon: FileCheck },
-    { href: '/ai-tutor', label: 'AI Tutor', icon: Bot },
-    { href: '/expert-solutions', label: 'Expert solutions', icon: BookOpen },
-    { href: '/group-study', label: 'Study groups', icon: Users },
-  ];
-
-  const teacherTools = [
-    { href: '/live', label: 'Live Teacher', icon: Signal },
-  ];
-
-  const renderAuthSection = () => {
-    return (
-      <div className="flex items-center justify-end gap-2 min-w-[120px]">
-        {isUserLoading ? (
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-        ) : user ? (
-          <UserMenu user={user} />
-        ) : (
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" asChild>
-              <Link href="/login">Log In</Link>
-            </Button>
-            <Button size="sm" asChild className="bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4] text-white font-bold hidden sm:flex">
-               <Link href="/signup">Sign Up</Link>
-            </Button>
-          </div>
-        )}
-      </div>
-    );
-  };
+  // Memoize navigation handlers to prevent prop-drilling instability
+  const navigateTo = React.useCallback((href: string) => {
+    router.push(href);
+  }, [router]);
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 border-b bg-background/80 backdrop-blur-sm transition-all duration-300">
@@ -88,8 +75,12 @@ export function Header() {
             <DropdownMenuContent className="w-56">
               <DropdownMenuGroup>
                 <DropdownMenuLabel>Students</DropdownMenuLabel>
-                {studentTools.map((tool) => (
-                  <DropdownMenuItem key={tool.href} onSelect={() => router.push(tool.href)} className="cursor-pointer">
+                {STUDENT_TOOLS.map((tool) => (
+                  <DropdownMenuItem 
+                    key={tool.href} 
+                    onSelect={() => navigateTo(tool.href)} 
+                    className="cursor-pointer"
+                  >
                     <tool.icon className="mr-2 h-4 w-4" />
                     <span>{tool.label}</span>
                   </DropdownMenuItem>
@@ -98,8 +89,12 @@ export function Header() {
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuLabel>Teachers</DropdownMenuLabel>
-                {teacherTools.map((tool) => (
-                  <DropdownMenuItem key={tool.href} onSelect={() => router.push(tool.href)} className="cursor-pointer">
+                {TEACHER_TOOLS.map((tool) => (
+                  <DropdownMenuItem 
+                    key={tool.href} 
+                    onSelect={() => navigateTo(tool.href)} 
+                    className="cursor-pointer"
+                  >
                     <tool.icon className="mr-2 h-4 w-4" />
                     <span>{tool.label}</span>
                   </DropdownMenuItem>
@@ -110,11 +105,11 @@ export function Header() {
                   <DropdownMenuSeparator />
                   <DropdownMenuGroup>
                     <DropdownMenuLabel>Admin</DropdownMenuLabel>
-                    <DropdownMenuItem onSelect={() => router.push('/admin/ai-config')} className="cursor-pointer">
+                    <DropdownMenuItem onSelect={() => navigateTo('/admin/ai-config')} className="cursor-pointer">
                       <Settings className="mr-2 h-4 w-4" />
                       <span>AI Configuration</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => router.push('/admin/ai-tester')} className="cursor-pointer">
+                    <DropdownMenuItem onSelect={() => navigateTo('/admin/ai-tester')} className="cursor-pointer">
                       <Terminal className="mr-2 h-4 w-4" />
                       <span>AI Sandbox Tester</span>
                     </DropdownMenuItem>
@@ -131,7 +126,22 @@ export function Header() {
         
         {/* Right: Auth & Theme */}
         <div className="flex flex-1 items-center justify-end gap-4">
-          {renderAuthSection()}
+          <div className="flex items-center justify-end gap-2 min-w-[120px]">
+            {isUserLoading ? (
+              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+            ) : user ? (
+              <UserMenu user={user} />
+            ) : (
+              <div className="flex items-center gap-2">
+                <Button variant="ghost" size="sm" asChild>
+                  <Link href="/login">Log In</Link>
+                </Button>
+                <Button size="sm" asChild className="bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4] text-white font-bold hidden sm:flex">
+                   <Link href="/signup">Sign Up</Link>
+                </Button>
+              </div>
+            )}
+          </div>
           <ThemeSwitch />
         </div>
       </div>

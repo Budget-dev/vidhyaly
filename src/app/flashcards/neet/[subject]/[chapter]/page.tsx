@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -17,7 +18,7 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { useToast } from '@/hooks/use-toast';
 
-// Fisher-Yates Shuffle algorithm
+// Fisher-Yates Shuffle algorithm - Refactored for pure functional usage
 const shuffleArray = <T,>(array: T[]): T[] => {
   const newArray = [...array];
   for (let i = newArray.length - 1; i > 0; i--) {
@@ -45,7 +46,6 @@ export default function FlashcardPlayerPage() {
   const [current, setCurrent] = useState(0)
   const [count, setCount] = useState(0)
 
-  const [cards, setCards] = useState<NEETFlashcard[]>([]);
   const [isFlipped, setIsFlipped] = useState(false);
   const [studiedInSession, setStudiedInSession] = useState(new Set<number>());
 
@@ -61,30 +61,25 @@ export default function FlashcardPlayerPage() {
 
   const { data: originalFlashcards, isLoading, error } = useCollection<NEETFlashcard>(flashcardsQuery);
 
-  useEffect(() => {
-    if (originalFlashcards && originalFlashcards.length > 0) {
-      setCards(shuffleArray(originalFlashcards));
-    }
+  // Optimization: Memoize the shuffled list to prevent re-shuffling on every flip or streak update
+  const cards = useMemo(() => {
+    if (!originalFlashcards) return [];
+    return shuffleArray(originalFlashcards);
   }, [originalFlashcards]);
   
   useEffect(() => {
-    if (!api) {
-      return
-    }
+    if (!api) return;
 
     setCount(api.scrollSnapList().length)
     setCurrent(api.selectedScrollSnap() + 1)
 
     const handleSelect = () => {
         setCurrent(api.selectedScrollSnap() + 1);
-        setIsFlipped(false); // Flip back to front when card changes
+        setIsFlipped(false); // Reset flip state on navigation
     };
 
     api.on("select", handleSelect);
-
-    return () => {
-      api.off("select", handleSelect);
-    }
+    return () => { api.off("select", handleSelect); }
   }, [api])
 
 
@@ -94,11 +89,10 @@ export default function FlashcardPlayerPage() {
     setStudiedInSession(prev => new Set(prev).add(cardIndex));
     const analyticsRef = doc(firestore, 'analytics', userId);
     
-    // Non-blocking get and update
+    // Asynchronous analytic update
     getDoc(analyticsRef)
       .then(analyticsSnap => {
-        const today = new Date();
-        const todayStr = today.toISOString().split('T')[0];
+        const todayStr = new Date().toISOString().split('T')[0];
 
         if (!analyticsSnap.exists()) {
           const initialData: AnalyticsData = {
@@ -126,11 +120,9 @@ export default function FlashcardPlayerPage() {
 
         if (!isToday(lastActivity)) {
             let newStreak = data.currentStreak || 0;
-            if (isYesterday(lastActivity)) {
-                newStreak++;
-            } else {
-                newStreak = 1; // Streak broken
-            }
+            if (isYesterday(lastActivity)) newStreak++;
+            else newStreak = 1;
+            
             updates.currentStreak = newStreak;
             updates.longestStreak = Math.max(data.longestStreak || 0, newStreak);
             updates.lastActivityDate = todayStr;
@@ -145,41 +137,28 @@ export default function FlashcardPlayerPage() {
       });
   }, [firestore, studiedInSession]);
 
+  // Sync session progress with persistent analytics
   useEffect(() => {
     if (user && api && cards.length > 0) {
       updateStreak(user.uid, api.selectedScrollSnap());
     }
-  }, [current, user, api, cards, updateStreak]);
+  }, [current, user, api, cards.length, updateStreak]);
 
-  const handleFlip = useCallback(() => {
-      setIsFlipped(prev => !prev);
-  }, []);
+  const handleFlip = useCallback(() => setIsFlipped(prev => !prev), []);
 
   const handleShareCard = useCallback(async (card: NEETFlashcard) => {
-    const shareText = `Can you guess the answer to this flashcard from QuizletPro?\n\nSubject: ${subject}\nChapter: ${chapter}\n\nFront: "${card.front}"`;
+    const shareText = `Check out this flashcard from QuizletPro!\n\nSubject: ${subject}\nChapter: ${chapter}\n\nFront: "${card.front}"`;
     const shareUrl = window.location.href;
-    const shareData = {
-        title: 'QuizletPro Flashcard Challenge!',
-        text: shareText,
-        url: shareUrl,
-    };
 
     try {
         if (navigator.share) {
-            await navigator.share(shareData);
+            await navigator.share({ title: 'QuizletPro Flashcard', text: shareText, url: shareUrl });
         } else {
-            throw new Error('Web Share API not supported');
+            throw new Error('Fallback to clipboard');
         }
-    } catch (error: any) {
-        if (error.name === 'NotAllowedError') {
-            return;
-        }
-        console.error('Sharing failed, falling back to clipboard:', error);
-        navigator.clipboard.writeText(`${shareText}\n\nCheck it out here: ${shareUrl}`);
-        toast({
-            title: 'Card Content Copied',
-            description: 'Could not open share dialog. Copied to clipboard instead.',
-        });
+    } catch (err) {
+        navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+        toast({ title: 'Copied', description: 'Card details copied to clipboard.' });
     }
   }, [subject, chapter, toast]);
 
@@ -213,11 +192,10 @@ export default function FlashcardPlayerPage() {
 
   return (
     <div className="container mx-auto flex flex-col items-center justify-center min-h-screen py-8 px-4">
-
       <Carousel setApi={setApi} className="w-full max-w-lg">
         <CarouselContent>
           {cards.map((card, index) => (
-            <CarouselItem key={index}>
+            <CarouselItem key={card.id || index}>
                <div className="h-96 w-full cursor-pointer p-1" onClick={handleFlip}>
                 <Flashcard
                     front={card.front}
