@@ -24,7 +24,7 @@ export interface UseCollectionResult<T> {
 
 /**
  * React hook to subscribe to a Firestore collection or query in real-time.
- * IMPORTANT: memoizedTargetRefOrQuery MUST be memoized with useMemo.
+ * Optimized to prevent hung loading states by managing empty/null queries explicitly.
  */
 export function useCollection<T = any>(
   memoizedTargetRefOrQuery:
@@ -40,10 +40,11 @@ export function useCollection<T = any>(
   const [error, setError] = useState<FirestoreError | Error | null>(null);
 
   useEffect(() => {
+    // If no query provided, reset state but set loading to false to avoid hung UI
     if (!memoizedTargetRefOrQuery) {
       setData(null);
       setError(null);
-      setIsLoading(true);
+      setIsLoading(false); 
       return;
     }
 
@@ -65,7 +66,7 @@ export function useCollection<T = any>(
       (err: FirestoreError) => {
         const contextualError = new FirestorePermissionError({
           operation: 'list',
-          path: 'path' in memoizedTargetRefOrQuery ? memoizedTargetRefOrQuery.path : '',
+          path: 'path' in memoizedTargetRefOrQuery ? memoizedTargetRefOrQuery.path : 'query',
         })
         setError(contextualError);
         setData(null);

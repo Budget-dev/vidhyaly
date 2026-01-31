@@ -20,7 +20,6 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { useToast } from '@/hooks/use-toast';
 
-// Refactored to pure function for useMemo usage
 const shuffleArray = <T,>(array: T[]): T[] => {
   const newArray = [...array];
   for (let i = newArray.length - 1; i > 0; i--) {
@@ -63,8 +62,6 @@ export default function MCQPracticePage() {
 
   const { data: mcqs, isLoading, error } = useCollection<NEETMCQ>(mcqsQuery);
 
-  // OPTIMIZATION: Shifted from useEffect state-update to useMemo.
-  // This eliminates the double-render/flash during component mount.
   const shuffledMCQs = useMemo(() => {
     if (!mcqs) return [];
     return shuffleArray(mcqs);
@@ -109,7 +106,7 @@ export default function MCQPracticePage() {
               if (isYesterday(lastActivity)) {
                   newStreak++;
               } else {
-                  newStreak = 1; // Streak broken
+                  newStreak = 1;
               }
               updates.currentStreak = newStreak;
               updates.longestStreak = Math.max(data.longestStreak || 0, newStreak);
@@ -154,13 +151,10 @@ export default function MCQPracticePage() {
     setCurrentQuestionIndex(0);
     setIsAnswered(false);
     setSelectedOption(null);
-    // Note: re-shuffling happens automatically because shuffledMCQs is memoized on mcqs, 
-    // but if we want a fresh shuffle on restart without refetching, we would need 
-    // a 'shuffleKey' dependency. For MVP, this is sufficient.
   };
 
 
-  if (isLoading || shuffledMCQs.length === 0) {
+  if (isLoading || (mcqs && shuffledMCQs.length === 0)) {
     return (
       <div className="container mx-auto max-w-2xl py-12 px-4 sm:py-16">
         <Skeleton className="h-8 w-3/4 mb-4" />
@@ -213,7 +207,6 @@ export default function MCQPracticePage() {
             if (error.name === 'NotAllowedError') {
                 return;
             }
-            console.error('Sharing failed, falling back to clipboard:', error);
             navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
             toast({
                 title: 'Achievement Copied',

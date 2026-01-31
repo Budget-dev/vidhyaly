@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -18,7 +17,6 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { useToast } from '@/hooks/use-toast';
 
-// Fisher-Yates Shuffle algorithm - Refactored for pure functional usage
 const shuffleArray = <T,>(array: T[]): T[] => {
   const newArray = [...array];
   for (let i = newArray.length - 1; i > 0; i--) {
@@ -61,7 +59,6 @@ export default function FlashcardPlayerPage() {
 
   const { data: originalFlashcards, isLoading, error } = useCollection<NEETFlashcard>(flashcardsQuery);
 
-  // Optimization: Memoize the shuffled list to prevent re-shuffling on every flip or streak update
   const cards = useMemo(() => {
     if (!originalFlashcards) return [];
     return shuffleArray(originalFlashcards);
@@ -75,7 +72,7 @@ export default function FlashcardPlayerPage() {
 
     const handleSelect = () => {
         setCurrent(api.selectedScrollSnap() + 1);
-        setIsFlipped(false); // Reset flip state on navigation
+        setIsFlipped(false);
     };
 
     api.on("select", handleSelect);
@@ -84,60 +81,66 @@ export default function FlashcardPlayerPage() {
 
 
   const updateStreak = useCallback((userId: string, cardIndex: number) => {
-    if (!firestore || studiedInSession.has(cardIndex)) return;
+    if (!firestore) return;
 
-    setStudiedInSession(prev => new Set(prev).add(cardIndex));
-    const analyticsRef = doc(firestore, 'analytics', userId);
-    
-    // Asynchronous analytic update
-    getDoc(analyticsRef)
-      .then(analyticsSnap => {
-        const todayStr = new Date().toISOString().split('T')[0];
+    // Use functional update to avoid re-triggering effects that depend on updateStreak
+    setStudiedInSession(prev => {
+      if (prev.has(cardIndex)) return prev;
+      
+      const next = new Set(prev);
+      next.add(cardIndex);
 
-        if (!analyticsSnap.exists()) {
-          const initialData: AnalyticsData = {
-            userId,
-            mcqsAttempted: 0,
-            mcqsCorrect: 0,
-            flashcardsStudied: 1,
-            currentStreak: 1,
-            longestStreak: 1,
-            lastActivityDate: todayStr,
-            updatedAt: serverTimestamp(),
+      const analyticsRef = doc(firestore, 'analytics', userId);
+      getDoc(analyticsRef)
+        .then(analyticsSnap => {
+          const todayStr = new Date().toISOString().split('T')[0];
+
+          if (!analyticsSnap.exists()) {
+            const initialData: AnalyticsData = {
+              userId,
+              mcqsAttempted: 0,
+              mcqsCorrect: 0,
+              flashcardsStudied: 1,
+              currentStreak: 1,
+              longestStreak: 1,
+              lastActivityDate: todayStr,
+              updatedAt: serverTimestamp(),
+            };
+            setDoc(analyticsRef, initialData).catch(error => {
+                errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'create', requestResourceData: initialData }));
+            });
+            return;
+          }
+
+          const data = analyticsSnap.data() as AnalyticsData;
+          const lastActivity = new Date(data.lastActivityDate);
+          const updates: Partial<AnalyticsData> & { [key: string]: any } = { 
+              flashcardsStudied: increment(1), 
+              updatedAt: serverTimestamp() 
           };
-          setDoc(analyticsRef, initialData).catch(error => {
-              errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'create', requestResourceData: initialData }));
+
+          if (!isToday(lastActivity)) {
+              let newStreak = data.currentStreak || 0;
+              if (isYesterday(lastActivity)) newStreak++;
+              else newStreak = 1;
+              
+              updates.currentStreak = newStreak;
+              updates.longestStreak = Math.max(data.longestStreak || 0, newStreak);
+              updates.lastActivityDate = todayStr;
+          }
+          
+          updateDoc(analyticsRef, updates).catch(error => {
+              errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'update', requestResourceData: updates }));
           });
-          return;
-        }
-
-        const data = analyticsSnap.data() as AnalyticsData;
-        const lastActivity = new Date(data.lastActivityDate);
-        const updates: Partial<AnalyticsData> & { [key: string]: any } = { 
-            flashcardsStudied: increment(1), 
-            updatedAt: serverTimestamp() 
-        };
-
-        if (!isToday(lastActivity)) {
-            let newStreak = data.currentStreak || 0;
-            if (isYesterday(lastActivity)) newStreak++;
-            else newStreak = 1;
-            
-            updates.currentStreak = newStreak;
-            updates.longestStreak = Math.max(data.longestStreak || 0, newStreak);
-            updates.lastActivityDate = todayStr;
-        }
-        
-        updateDoc(analyticsRef, updates).catch(error => {
-            errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'update', requestResourceData: updates }));
+        })
+        .catch(e => {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'get' }));
         });
-      })
-      .catch(e => {
-          errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'get' }));
-      });
-  }, [firestore, studiedInSession]);
 
-  // Sync session progress with persistent analytics
+      return next;
+    });
+  }, [firestore]);
+
   useEffect(() => {
     if (user && api && cards.length > 0) {
       updateStreak(user.uid, api.selectedScrollSnap());

@@ -1,6 +1,6 @@
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
-import { initializeFirestore, type Firestore } from 'firebase/firestore';
+import { getFirestore, type Firestore } from 'firebase/firestore';
 
 export const firebaseConfig = {
   apiKey: "AIzaSyAaLAjtY1_BdXkwzMsf2BnWWfsc3-vFFls",
@@ -20,23 +20,22 @@ interface FirebaseServices {
 
 let firebaseServices: FirebaseServices | null = null;
 
+/**
+ * Provides a stable, singleton instance of Firebase services.
+ * Uses getFirestore/getAuth to ensure idempotent initialization.
+ */
 export function getFirebaseServices(): FirebaseServices {
   if (firebaseServices) {
     return firebaseServices;
   }
 
   const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-
-  // Initialize with settings to make the connection more robust.
-  // This is safe because of the singleton pattern.
-  const firestore = initializeFirestore(app, {
-    experimentalForceLongPolling: true,
-    ignoreUndefinedProperties: true,
-  });
+  const auth = getAuth(app);
+  const firestore = getFirestore(app);
 
   firebaseServices = {
     firebaseApp: app,
-    auth: getAuth(app),
+    auth: auth,
     firestore: firestore,
   };
 
