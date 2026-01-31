@@ -54,6 +54,7 @@ export default function AiTutorPage() {
     return user.displayName.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
   }, [user?.displayName]);
 
+  // Auto-scroll logic for chat
   useEffect(() => {
     if (scrollAreaRef.current) {
       const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
@@ -142,12 +143,12 @@ export default function AiTutorPage() {
   if (isUserLoading) return <div className="h-[calc(100vh-64px)] flex items-center justify-center"><LoadingAnimation /></div>;
 
   return (
-    <div className="flex flex-col lg:flex-row h-[calc(100vh-64px)] w-full bg-background overflow-hidden relative">
+    <div className="flex flex-col lg:flex-row h-[calc(100vh-64px)] w-full bg-background overflow-hidden relative border-t">
       
-      {/* LEFT PANEL: Chat (40% width) */}
+      {/* LEFT PANEL: Chat (Fixed 40% width) */}
       <div className="w-full lg:w-[40%] flex flex-col border-r bg-slate-50/50 overflow-hidden shadow-sm z-20">
-        {/* Synchronized Header */}
-        <div className="py-4 px-6 border-b bg-white/80 backdrop-blur-md flex flex-col justify-center min-h-[80px]">
+        {/* Fixed Chat Header */}
+        <div className="flex-shrink-0 py-4 px-6 border-b bg-white/80 backdrop-blur-md flex flex-col justify-center min-h-[80px]">
           <div className="flex items-center justify-between mb-1">
             <h2 className="text-xs font-black flex items-center gap-2 tracking-tight uppercase text-slate-900">
               <Bot className="h-4 w-4 text-[#8B5CF6]" />
@@ -163,6 +164,7 @@ export default function AiTutorPage() {
           <p className="text-[9px] font-bold text-slate-400 uppercase tracking-[0.2em]">Mastery Protocol v2.0</p>
         </div>
 
+        {/* Scrollable Message List */}
         <ScrollArea className="flex-1 px-4" ref={scrollAreaRef}>
           <div className="space-y-6 py-6 min-h-full flex flex-col">
             {messages.length === 0 && (
@@ -213,8 +215,8 @@ export default function AiTutorPage() {
           </div>
         </ScrollArea>
 
-        {/* Quick Actions & Input - Pinned to bottom */}
-        <div className="p-4 bg-white border-t shadow-[0_-4px_20px_rgba(0,0,0,0.03)] relative z-30">
+        {/* Sticky Input Engine - Pinned to bottom */}
+        <div className="flex-shrink-0 p-4 bg-white border-t shadow-[0_-4px_20px_rgba(0,0,0,0.03)] relative z-30">
           <div className="flex gap-2 overflow-x-auto pb-3 mb-2 no-scrollbar">
             {QUICK_TOPICS.map((topic) => (
               <button
@@ -262,7 +264,7 @@ export default function AiTutorPage() {
         </div>
       </div>
 
-      {/* RIGHT PANEL: Main Mindmap Visualization (60% width) - LIGHT THEME CANVAS */}
+      {/* RIGHT PANEL: Main Mindmap Visualization (Fixed 60% width) */}
       <div className="hidden lg:flex flex-1 flex-col bg-slate-50 overflow-hidden relative">
         {/* SVG Dot Grid Background */}
         <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:24px_24px] z-0" />
@@ -271,8 +273,8 @@ export default function AiTutorPage() {
         <div className="absolute top-1/4 right-1/4 w-[500px] h-[500px] bg-[#8B5CF6]/5 rounded-full blur-[120px] pointer-events-none" />
         <div className="absolute bottom-1/4 left-1/4 w-[400px] h-[400px] bg-[#06B6D4]/5 rounded-full blur-[100px] pointer-events-none" />
 
-        {/* Synchronized Header */}
-        <div className="py-4 px-6 border-b border-slate-200 flex items-center justify-between relative z-10 bg-white/60 backdrop-blur-lg min-h-[80px]">
+        {/* Fixed Mindmap Header */}
+        <div className="flex-shrink-0 py-4 px-6 border-b border-slate-200 flex items-center justify-between relative z-10 bg-white/60 backdrop-blur-lg min-h-[80px]">
           <div className="flex items-center gap-4">
             <div className="p-2.5 bg-[#8B5CF6]/10 rounded-xl border border-[#8B5CF6]/20 shadow-sm">
                 <BrainCircuit className="h-5 w-5 text-[#8B5CF6]" />
@@ -292,6 +294,7 @@ export default function AiTutorPage() {
           )}
         </div>
 
+        {/* Scrollable Mindmap Canvas */}
         <div className="flex-1 overflow-auto p-10 relative z-10 custom-scrollbar">
           {!currentMindmap ? (
             <div className="h-full flex flex-col items-center justify-center text-center opacity-30">
@@ -304,7 +307,7 @@ export default function AiTutorPage() {
             </div>
           ) : (
             <div className="animate-in fade-in zoom-in-95 duration-700 max-w-5xl mx-auto">
-              {/* Central Node - Electric Violet */}
+              {/* Central Node */}
               <div className="flex justify-center mb-24 relative">
                 <div className="relative group">
                     <div className="absolute inset-0 bg-[#8B5CF6] blur-2xl opacity-20 group-hover:opacity-40 transition-opacity" />
