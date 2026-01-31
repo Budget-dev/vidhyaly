@@ -1,4 +1,6 @@
 import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { cn } from '@/lib/utils';
 
 const tiers = [
   {
@@ -105,16 +107,17 @@ export function Pricing() {
               
               {/* Action Button */}
               <div className="mt-10">
-                <a 
-                  className={`block text-center py-3.5 px-4 rounded-lg w-full font-bold transition-all duration-200 text-white shadow-md ${
+                <Link 
+                  className={cn(
+                    "block text-center py-3.5 px-4 rounded-lg w-full font-bold transition-all duration-200 text-white shadow-md",
                     tier.isPopular 
                       ? 'bg-[#6558d3] hover:bg-[#4133B7] hover:shadow-lg' 
                       : 'bg-[#425475] hover:bg-[#32415a]'
-                  }`} 
+                  )} 
                   href={tier.name === "Institutes" ? "/contact" : "/signup"}
                 >
                   {tier.buttonText}
-                </a>
+                </Link>
               </div>
             </div>
           </div>

@@ -4,7 +4,8 @@ export interface NEETFlashcard {
   id?: string;
   exam: "NEET";
   subject: "Biology" | "Physics" | "Chemistry";
-  chapter: string;
+  unit?: string; // New field for hierarchical grouping
+  chapter: string; // Used as "Lesson" name in the new hierarchy
   front: string;
   back: string;
   order: number;
@@ -28,6 +29,7 @@ export interface Chapter {
   id?: string;
   exam: "NEET";
   subject: string;
+  unit?: string;
   chapterName: string;
   flashcardCount: number;
   mcqCount: number;
@@ -41,7 +43,7 @@ export interface AnalyticsData {
     currentStreak: number;
     longestStreak: number;
     lastActivityDate: string;
-    updatedAt: any; // Can be serverTimestamp
+    updatedAt: any; 
 }
 
 export interface GroupMessage {
@@ -51,9 +53,8 @@ export interface GroupMessage {
   subject: string;
   chapter: string;
   text: string;
-  timestamp: any; // Can be serverTimestamp
+  timestamp: any; 
 }
-
 
 // AI Tutor Types
 export const AITutorInputSchema = z.object({
@@ -204,5 +205,5 @@ export interface UserProgress {
   lessonId: string;
   currentStep: number;
   completed: boolean;
-  lastUpdated: any; // Can be serverTimestamp
+  lastUpdated: any; 
 }

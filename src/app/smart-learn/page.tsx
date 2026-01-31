@@ -13,7 +13,6 @@ import Image from 'next/image';
 import mermaid from 'mermaid';
 import { useUser } from '@/firebase/auth/use-user';
 import Link from 'next/link';
-import { cn } from '@/lib/utils';
 import { LoadingAnimation } from '@/components/ui/loading-animation';
 
 mermaid.initialize({

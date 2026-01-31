@@ -1,7 +1,6 @@
-
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -33,7 +32,7 @@ import { useUser } from "@/firebase/auth/use-user";
 import { UserMenu } from "@/components/auth/user-menu";
 import { ThemeSwitch } from "@/components/theme-switch";
 
-// Hoist static definitions to prevent re-allocation on every render
+// HOISTED: Static definitions outside component to prevent re-allocation lag
 const STUDENT_TOOLS = [
   { href: '/flashcards', label: 'Flashcards', icon: Layers },
   { href: '/smart-learn', label: 'Learn', icon: RefreshCw },
@@ -52,20 +51,17 @@ export function Header() {
   const router = useRouter();
   const { user, isUserLoading } = useUser();
 
-  // Memoize navigation handlers to prevent prop-drilling instability
-  const navigateTo = React.useCallback((href: string) => {
+  const navigateTo = useCallback((href: string) => {
     router.push(href);
   }, [router]);
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 border-b bg-background/80 backdrop-blur-sm transition-all duration-300">
       <div className="container mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
-        {/* Left: Logo */}
         <div className="flex flex-1 items-center justify-start">
           <Logo />
         </div>
 
-        {/* Center: Navigation */}
         <nav className="hidden flex-1 items-center justify-center gap-6 lg:flex">
           <DropdownMenu>
             <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus:outline-none data-[state=open]:text-primary [&[data-state=open]>svg]:rotate-180">
@@ -124,7 +120,6 @@ export function Header() {
           </Link>
         </nav>
         
-        {/* Right: Auth & Theme */}
         <div className="flex flex-1 items-center justify-end gap-4">
           <div className="flex items-center justify-end gap-2 min-w-[120px]">
             {isUserLoading ? (

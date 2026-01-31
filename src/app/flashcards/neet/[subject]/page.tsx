@@ -6,30 +6,14 @@ import { collection, query, where, type Firestore } from 'firebase/firestore';
 import { getFirebaseServices } from '@/firebase/config';
 import { useUser } from '@/firebase/auth/use-user';
 import { useCollection } from '@/firebase/firestore/use-collection';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BookOpen, ChevronRight } from 'lucide-react';
-import { Chapter } from '@/lib/types';
+import { BookOpen, ChevronRight, GraduationCap } from 'lucide-react';
+import { NEETFlashcard } from '@/lib/types';
 import { useState, useEffect, useMemo } from 'react';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
-const ChapterListSkeleton = () => (
-  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
-    {[...Array(9)].map((_, i) => (
-      <Card key={i}>
-        <CardHeader className="flex-row items-center justify-between gap-4">
-          <Skeleton className="h-6 w-3/4" />
-          <Skeleton className="h-7 w-7 rounded-full" />
-        </CardHeader>
-        <CardContent className="flex justify-between items-center">
-          <Skeleton className="h-4 w-28" />
-          <Skeleton className="h-5 w-5 rounded-full" />
-        </CardContent>
-      </Card>
-    ))}
-  </div>
-);
-
-export default function SubjectPage() {
+export default function SubjectFlashcardsPage() {
   const params = useParams();
   const subject = params.subject as string;
   const [firestore, setFirestore] = useState<Firestore | null>(null);
@@ -40,78 +24,109 @@ export default function SubjectPage() {
     setFirestore(services.firestore);
   }, []);
 
-  const chaptersQuery = useMemo(() => {
+  const flashcardsQuery = useMemo(() => {
     if (!firestore || !subject) return null;
     return query(
-      collection(firestore, 'chapters'),
+      collection(firestore, 'flashcards'),
       where('exam', '==', 'NEET'),
       where('subject', '==', subject)
     );
   }, [firestore, subject]);
 
-  const { data: chapters, isLoading, error } = useCollection<Chapter>(chaptersQuery);
+  const { data: allCards, isLoading, error } = useCollection<NEETFlashcard>(flashcardsQuery);
   
-  const sortedChapters = useMemo(() => {
-    if (!chapters) return [];
-    return [...chapters].sort((a, b) => a.chapterName.localeCompare(b.chapterName));
-  }, [chapters]);
+  // PERFORMANCE: Group cards by Unit and then by Lesson (Chapter) in a single memoized pass
+  const groupedUnits = useMemo(() => {
+    if (!allCards) return [];
+    
+    const units: Record<string, { name: string, lessons: Record<string, { name: string, count: number }> }> = {};
+    
+    allCards.forEach(card => {
+      const unitName = card.unit || "General Foundation";
+      const lessonName = card.chapter;
+      
+      if (!units[unitName]) units[unitName] = { name: unitName, lessons: {} };
+      if (!units[unitName].lessons[lessonName]) {
+        units[unitName].lessons[lessonName] = { name: lessonName, count: 0 };
+      }
+      units[unitName].lessons[lessonName].count++;
+    });
 
+    return Object.values(units).sort((a, b) => a.name.localeCompare(b.name));
+  }, [allCards]);
 
   const decodedSubject = decodeURIComponent(subject);
-  const isPageLoading = isLoading || isUserLoading;
+
+  if (isLoading || isUserLoading) {
+    return (
+      <div className="container mx-auto py-16 px-4 max-w-4xl">
+        <Skeleton className="h-12 w-1/2 mx-auto mb-12" />
+        <div className="space-y-4">
+          {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="container mx-auto py-16 px-4">
+    <div className="container mx-auto py-16 px-4 max-w-4xl">
       <div className="text-center mb-12">
         <h1 className="font-headline text-5xl font-extrabold tracking-tighter text-primary">
-          {decodedSubject} Flashcards
+          {decodedSubject} <span className="text-gradient">Curriculum</span>
         </h1>
-        <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
-          Select a chapter to start your revision.
+        <p className="mt-4 text-lg text-muted-foreground">
+          Select a unit to view individual lessons.
         </p>
       </div>
 
-      {isPageLoading && <ChapterListSkeleton />}
-
-      {!isPageLoading && !error && sortedChapters.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
-          {sortedChapters.map((chapter) => (
-            <Link
-              href={`/flashcards/neet/${subject}/${encodeURIComponent(chapter.chapterName)}`}
-              key={chapter.id}
-              className="group block"
-            >
-              <Card className="h-full flex flex-col justify-between transform transition-transform duration-300 ease-in-out group-hover:scale-105 group-hover:shadow-soft">
-                <CardHeader className="flex-row items-start justify-between gap-4">
-                  <CardTitle className="text-lg font-bold text-primary">{chapter.chapterName}</CardTitle>
-                  <BookOpen className="w-7 h-7 text-accent shrink-0" />
-                </CardHeader>
-                <CardContent className="flex justify-between items-end">
-                  <p className="text-sm text-muted-foreground flex items-center gap-2">
-                    <BookOpen className="h-4 w-4" /> {chapter.flashcardCount} Flashcards
-                  </p>
-                  <ChevronRight className="w-5 h-5 text-muted-foreground transform transition-transform group-hover:translate-x-1" />
-                </CardContent>
-              </Card>
-            </Link>
+      {groupedUnits.length > 0 ? (
+        <Accordion type="single" collapsible className="w-full space-y-4">
+          {groupedUnits.map((unit, unitIdx) => (
+            <AccordionItem key={unitIdx} value={`unit-${unitIdx}`} className="border rounded-xl px-4 bg-card shadow-sm overflow-hidden">
+              <AccordionTrigger className="hover:no-underline py-6">
+                <div className="flex items-center gap-4 text-left">
+                  <div className="p-2 rounded-lg bg-accent/10 text-accent">
+                    <GraduationCap className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-lg text-primary">{unit.name}</h3>
+                    <p className="text-xs text-muted-foreground">{Object.keys(unit.lessons).length} Lessons available</p>
+                  </div>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="pb-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4">
+                  {Object.values(unit.lessons).sort((a, b) => a.name.localeCompare(b.name)).map((lesson, lIdx) => (
+                    <Link
+                      key={lIdx}
+                      href={`/flashcards/neet/${subject}/${encodeURIComponent(lesson.name)}`}
+                      className="group block"
+                    >
+                      <Card className="h-full border-border/50 hover:border-accent hover:shadow-soft transition-all">
+                        <CardContent className="p-4 flex items-center justify-between">
+                          <div>
+                            <p className="font-semibold text-sm group-hover:text-accent transition-colors">{lesson.name}</p>
+                            <p className="text-[10px] text-muted-foreground flex items-center gap-1 mt-1">
+                              <BookOpen className="h-3 w-3" /> {lesson.count} Cards
+                            </p>
+                          </div>
+                          <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:translate-x-1 transition-transform" />
+                        </CardContent>
+                      </Card>
+                    </Link>
+                  ))}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
           ))}
+        </Accordion>
+      ) : (
+        <div className="text-center py-20 border-2 border-dashed rounded-2xl">
+          <BookOpen className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+          <h2 className="text-xl font-bold">No Content Found</h2>
+          <p className="text-muted-foreground">Check back later for new {decodedSubject} modules.</p>
         </div>
       )}
-      
-      {!isPageLoading && (sortedChapters.length === 0 || error) && (
-        <div className="text-center py-16">
-            <h2 className="text-2xl font-semibold text-primary mb-2">No Chapters Found</h2>
-            <p className="text-muted-foreground">
-                {error ? `An error occurred: ${error.message}` : `There are no chapters available for ${decodedSubject} yet. Check back soon!`}
-            </p>
-        </div>
-      )}
-
-      <div className="text-center mt-16">
-        <p className="text-sm text-muted-foreground">
-          Note: Study materials are for NEET revision practice based on NCERT concepts.
-        </p>
-      </div>
     </div>
   );
 }

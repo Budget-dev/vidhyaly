@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
@@ -12,7 +11,6 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Bot, Loader2, Send, Mic, Square, Volume2, ShieldCheck, Globe } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/firebase/auth/use-user';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useToast } from '@/hooks/use-toast';
 import { LoadingAnimation } from '@/components/ui/loading-animation';
 import ChatMessage from '@/components/ai/chat-message';
@@ -42,7 +40,6 @@ export default function AiTutorPage() {
     }
   }, [user]);
 
-  // Memoized user initials calculation to prevent string manipulation on every render
   const userInitials = useMemo(() => {
     if (!user?.displayName) return 'U';
     return user.displayName.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
@@ -127,31 +124,34 @@ export default function AiTutorPage() {
   if (isUserLoading) return <div className="h-screen flex items-center justify-center"><LoadingAnimation /></div>;
 
   return (
-    <div className="container mx-auto max-w-5xl h-[calc(100vh-100px)] py-4 px-4 flex flex-col">
-      <Card className="flex-1 flex flex-col shadow-soft overflow-hidden">
-        <CardHeader className="text-center border-b flex-shrink-0">
-          <CardTitle className="text-2xl font-bold flex items-center justify-center gap-2">
-            <Bot className="text-accent" />
+    <div className="container mx-auto max-w-5xl h-[calc(100vh-100px)] py-4 px-4 flex flex-col overflow-hidden">
+      <Card className="flex-1 flex flex-col shadow-soft overflow-hidden min-h-0 border-none sm:border">
+        <CardHeader className="text-center border-b flex-shrink-0 py-4">
+          <CardTitle className="text-xl font-bold flex items-center justify-center gap-2">
+            <Bot className="text-accent h-6 w-6" />
             QuizletPro AI Tutor
           </CardTitle>
           <CardDescription className="flex flex-col items-center gap-1">
-            <span>Ask me anything about your NEET prep!</span>
+            <span className="text-xs">Ask me anything about your NEET prep!</span>
             {aiConfig && (
-              <Badge variant="outline" className="text-[10px] py-0 h-5 border-primary/20 bg-primary/5">
-                {aiConfig.exists ? <ShieldCheck className="h-3 w-3 mr-1 text-green-600" /> : <Globe className="h-3 w-3 mr-1" />}
-                Active: {aiConfig.preferredModel}
+              <Badge variant="outline" className="text-[9px] py-0 h-4 border-primary/20 bg-primary/5">
+                {aiConfig.exists ? <ShieldCheck className="h-2.5 w-2.5 mr-1 text-green-600" /> : <Globe className="h-2.5 w-2.5 mr-1" />}
+                Workspace: {aiConfig.exists ? 'Personal' : 'System Default'}
               </Badge>
             )}
           </CardDescription>
         </CardHeader>
         
-        <CardContent className="flex-1 min-h-0 p-0 flex flex-col">
+        <CardContent className="flex-1 min-h-0 p-0 flex flex-col bg-background/30 overflow-hidden">
           <ScrollArea className="flex-1" ref={scrollAreaRef}>
-            <div className="space-y-6 p-4 md:p-6">
+            <div className="space-y-6 p-4 md:p-8 max-w-4xl mx-auto">
               {messages.length === 0 && (
-                <div className="text-center text-muted-foreground p-12">
-                  <Bot className="mx-auto h-12 w-12 opacity-20 mb-4" />
-                  <p>Start the conversation by asking a question about Biology, Physics, or Chemistry.</p>
+                <div className="text-center text-muted-foreground py-20 animate-fade-in-up">
+                  <div className="w-20 h-20 bg-primary/5 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <Bot className="h-10 w-10 opacity-20" />
+                  </div>
+                  <h3 className="text-lg font-bold text-primary mb-2">Your Personal Study Guide</h3>
+                  <p className="max-w-xs mx-auto text-sm">Ask a question about Biology, Physics, or Chemistry to begin your journey.</p>
                 </div>
               )}
               {messages.map((message, index) => (
@@ -169,7 +169,7 @@ export default function AiTutorPage() {
               {isLoading && (
                 <div className="flex items-start gap-3">
                     <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-xl">👩‍🏫</div>
-                    <div className="p-3 rounded-lg bg-secondary">
+                    <div className="p-3 rounded-lg bg-secondary/50">
                         <Loader2 className="h-5 w-5 animate-spin" />
                     </div>
                 </div>
@@ -177,24 +177,24 @@ export default function AiTutorPage() {
             </div>
           </ScrollArea>
 
-          <div className="p-4 border-t flex-shrink-0 bg-background/50">
-            <div className="flex items-center gap-2 max-w-4xl mx-auto">
+          <div className="p-4 border-t flex-shrink-0 bg-background/80 backdrop-blur-sm">
+            <div className="flex items-end gap-2 max-w-4xl mx-auto">
               <Textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Explain the Krebs cycle..."
-                className="flex-1 min-h-[44px] max-h-[200px] resize-none"
+                placeholder="Type your doubt here (e.g. Explain photosynthesis)..."
+                className="flex-1 min-h-[44px] max-h-[150px] resize-none bg-secondary/30 border-none focus-visible:ring-1"
                 rows={1}
                 onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && !isLoading && (e.preventDefault(), handleSendMessage())}
                 disabled={isLoading}
               />
-              <div className="flex flex-col gap-2">
+              <div className="flex gap-2 pb-1">
                 <Button 
                   onClick={handleToggleListening} 
-                  variant={isListening ? "destructive" : "outline"} 
+                  variant={isListening ? "destructive" : "secondary"} 
                   size="icon" 
                   disabled={isLoading}
-                  className="rounded-full"
+                  className="rounded-full h-10 w-10 shrink-0"
                 >
                   {isListening ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
                 </Button>
@@ -202,12 +202,15 @@ export default function AiTutorPage() {
                   onClick={handleSendMessage} 
                   disabled={isLoading || !input.trim()}
                   size="icon"
-                  className="rounded-full"
+                  className="rounded-full h-10 w-10 shrink-0 bg-primary"
                 >
                   {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 </Button>
               </div>
             </div>
+            <p className="text-[10px] text-center text-muted-foreground mt-3">
+              Press Enter to send. Shift + Enter for new line. AI can make mistakes.
+            </p>
           </div>
         </CardContent>
       </Card>

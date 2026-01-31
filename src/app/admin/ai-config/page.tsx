@@ -19,12 +19,10 @@ const AVAILABLE_MODELS = [
   { value: 'openai/gpt-4o', label: 'GPT-4o' },
   { value: 'anthropic/claude-3.5-sonnet', label: 'Claude 3.5 Sonnet' },
   { value: 'anthropic/claude-3-opus', label: 'Claude 3 Opus' },
-  { value: 'mistralai/mistral-small', label: 'Mistral Small' },
-  { value: 'mistralai/mistral-medium', label: 'Mistral Medium' },
-  { value: 'mistralai/mistral-large', label: 'Mistral Large' },
-  { value: 'google/gemini-pro', label: 'Gemini Pro' },
-  { value: 'meta-llama/llama-3-70b-instruct', label: 'Llama 3 70B' },
-  { value: 'meta-llama/llama-3-8b-instruct', label: 'Llama 3 8B' },
+  { value: 'google/gemini-flash-1.5', label: 'Gemini 1.5 Flash' },
+  { value: 'google/gemini-pro-1.5', label: 'Gemini 1.5 Pro' },
+  { value: 'meta-llama/llama-3.1-70b-instruct', label: 'Llama 3.1 70B' },
+  { value: 'meta-llama/llama-3.1-8b-instruct', label: 'Llama 3.1 8B' },
 ];
 
 export default function AIConfigPage() {
@@ -36,6 +34,7 @@ export default function AIConfigPage() {
   const [isLoadingConfig, setIsLoadingConfig] = useState(true);
   const [isTesting, setIsTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message?: string } | null>(null);
+  const [isSettingGlobal, setIsSettingGlobal] = useState(false);
   const { toast } = useToast();
 
   const fetchConfig = async () => {
@@ -56,48 +55,57 @@ export default function AIConfigPage() {
     if (user) fetchConfig();
   }, [user]);
 
-  const handleSave = async () => {
+  const handleSave = async (isGlobal = false) => {
     if (!newKey.trim() || !user) return;
     setIsSaving(true);
     setTestResult(null);
     try {
-      // 1. Validate the key on the server via OpenRouter completion probe
       await validateOpenRouterKey(newKey.trim());
 
-      // 2. Perform the write on the client side
       const { firestore } = getFirebaseServices();
-      const userRef = doc(firestore, 'users', user.uid);
       
-      const updateData = {
-        geminiApiKey: newKey.trim(),
-        preferredModel: preferredModel,
-        updatedAt: serverTimestamp(),
-      };
-
-      const snap = await getDoc(userRef);
-      if (!snap.exists()) {
-        await setDoc(userRef, {
-          id: user.uid,
-          createdAt: serverTimestamp(),
-          username: user.displayName || 'Learner',
-          email: user.email,
-          ...updateData
-        });
+      if (isGlobal) {
+        // Update the global settings document
+        const globalRef = doc(firestore, 'settings', 'ai');
+        await setDoc(globalRef, {
+          apiKey: newKey.trim(),
+          preferredModel: preferredModel,
+          updatedAt: serverTimestamp(),
+          updatedBy: user.uid
+        }, { merge: true });
       } else {
-        await updateDoc(userRef, updateData);
+        // Update user-specific profile
+        const userRef = doc(firestore, 'users', user.uid);
+        const updateData = {
+          geminiApiKey: newKey.trim(),
+          preferredModel: preferredModel,
+          updatedAt: serverTimestamp(),
+        };
+
+        const snap = await getDoc(userRef);
+        if (!snap.exists()) {
+          await setDoc(userRef, {
+            id: user.uid,
+            createdAt: serverTimestamp(),
+            username: user.displayName || 'Learner',
+            email: user.email,
+            ...updateData
+          });
+        } else {
+          await updateDoc(userRef, updateData);
+        }
       }
 
       toast({
-        title: "Configuration Saved",
-        description: "Your personalized OpenRouter settings are now active.",
+        title: isGlobal ? "Global Config Updated" : "Workspace Saved",
+        description: `Your ${isGlobal ? 'system-wide' : 'personalized'} AI settings are now active.`,
       });
       setNewKey('');
       await fetchConfig();
     } catch (error: any) {
-      console.error("Save failed:", error);
       toast({
         variant: "destructive",
-        title: "Update Failed",
+        title: "Configuration Failed",
         description: error.message || "Ensure your API key is valid.",
       });
     } finally {
@@ -105,15 +113,10 @@ export default function AIConfigPage() {
     }
   };
 
-  /**
-   * Performs the test connection logic directly on the client.
-   * This mimics the successful HTML demo and avoids server-side auth issues.
-   */
   const handleTestConnection = async () => {
     setIsTesting(true);
     setTestResult(null);
     
-    // Use the newly entered key if present, otherwise use the saved one
     const keyToTest = newKey.trim() || currentConfig?.rawKey;
 
     if (!keyToTest) {
@@ -126,7 +129,7 @@ export default function AIConfigPage() {
       const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${keyToTest}`,
+          "Authorization": `Bearer ${keyToTest.trim()}`,
           "Content-Type": "application/json",
           "HTTP-Referer": "https://quizpro.ai",
           "X-Title": "QuizPro Client Test"
@@ -242,16 +245,37 @@ export default function AIConfigPage() {
               <p className="text-[10px] text-muted-foreground mt-1">Switch models instantly. Changes apply globally across the app.</p>
             </div>
           </CardContent>
-          <CardFooter className="bg-secondary/30 border-t flex justify-between items-center p-4">
-            <p className="text-xs text-muted-foreground">Secure encryption active for key storage.</p>
-            <div className="flex gap-2">
-                <Button variant="ghost" onClick={handleTestConnection} disabled={isTesting || (!newKey && !currentConfig?.exists)}>
-                    Test
-                </Button>
-                <Button onClick={handleSave} disabled={isSaving || !newKey.trim()}>
-                {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                Update AI Workspace
-                </Button>
+          <CardFooter className="bg-secondary/30 border-t flex flex-col gap-4 p-4">
+            <div className="flex w-full justify-between items-center">
+                <p className="text-xs text-muted-foreground italic">Update your personal preferences below.</p>
+                <div className="flex gap-2">
+                    <Button variant="ghost" size="sm" onClick={handleTestConnection} disabled={isTesting || (!newKey && !currentConfig?.exists)}>
+                        Test
+                    </Button>
+                    <Button size="sm" onClick={() => handleSave(false)} disabled={isSaving || !newKey.trim()}>
+                    {isSaving && !isSettingGlobal ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                    Save My Settings
+                    </Button>
+                </div>
+            </div>
+            
+            <div className="pt-4 border-t border-border/50 w-full">
+                <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-[10px] text-amber-600 font-bold">
+                        <AlertTriangle className="h-3 w-3" />
+                        ADMIN FEATURE
+                    </div>
+                    <Button 
+                        variant="secondary" 
+                        size="sm" 
+                        className="bg-amber-100 hover:bg-amber-200 text-amber-900 border-amber-200"
+                        onClick={() => handleSave(true)} 
+                        disabled={isSaving || !newKey.trim()}
+                    >
+                        {isSaving && isSettingGlobal ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Globe className="mr-2 h-4 w-4" />}
+                        Set as System Default
+                    </Button>
+                </div>
             </div>
           </CardFooter>
         </Card>

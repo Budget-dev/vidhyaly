@@ -10,14 +10,13 @@ import { doc, getDoc } from 'firebase/firestore';
  * Priority: 1. Explicit Key > 2. User Key (if UID provided) > 3. Admin Global Key > 4. Env Var.
  */
 async function getAIContext(userId?: string, manualKey?: string) {
-  if (manualKey) return { key: manualKey, model: "openai/gpt-4o-mini" };
+  if (manualKey) return { key: manualKey.trim(), model: "openai/gpt-4o-mini" };
 
   const { firestore } = getFirebaseServices();
   
   // 1. Try User-specific Key
   if (userId) {
     try {
-      // Security rules now allow 'get' so this server-side call succeeds
       const userSnap = await getDoc(doc(firestore, 'users', userId));
       if (userSnap.exists()) {
         const data = userSnap.data();
@@ -30,7 +29,7 @@ async function getAIContext(userId?: string, manualKey?: string) {
         }
       }
     } catch (e: any) {
-      console.warn(`User key fetch failed for ${userId}: ${e.message}. Falling back to system defaults.`);
+      console.warn(`User key fetch failed for ${userId}. Falling back to system defaults.`);
     }
   }
 
@@ -50,7 +49,7 @@ async function getAIContext(userId?: string, manualKey?: string) {
   const envModel = process.env.PREFERRED_AI_MODEL || "openai/gpt-4o-mini";
   
   if (!envKey || envKey.includes('your-api-key')) {
-    throw new Error("AI CONFIG ERROR: No valid OpenRouter API key found. Please configure your key in Admin Settings.");
+    throw new Error("AI CONFIG ERROR: No valid API key found. Please configure your key in Admin Settings.");
   }
 
   return { key: envKey.trim(), model: envModel };
@@ -99,7 +98,6 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
     try {
       return JSON.parse(content);
     } catch (e) {
-      // Fallback for non-JSON or malformed JSON
       return { answer: content, explanation: content, mindmap: "" };
     }
   } catch (error: any) {
@@ -111,7 +109,6 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
 export async function explainImageOpenRouter(imageDataUri: string, question: string, userId?: string) {
   const { key, model } = await getAIContext(userId);
   
-  // Intelligent selection for vision-capable models
   let visionModel = "openai/gpt-4o-mini";
   if (model.includes('gpt-4o') || model.includes('claude-3.5') || model.includes('gemini-1.5')) {
     visionModel = model;
