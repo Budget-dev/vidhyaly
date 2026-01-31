@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useCallback } from "react";
@@ -25,7 +26,10 @@ import {
   Users,
   Loader2,
   Bot,
-  Settings
+  Settings,
+  GraduationCap,
+  Atom,
+  LayoutGrid
 } from 'lucide-react';
 import { useUser } from "@/firebase/auth/use-user";
 import { UserMenu } from "@/components/auth/user-menu";
@@ -46,6 +50,12 @@ const TEACHER_TOOLS = [
   { href: '/live', label: 'Live Teacher', icon: Signal },
 ] as const;
 
+const SUBJECT_AREAS = [
+  { href: '/flashcards', label: 'NEET Path', icon: GraduationCap },
+  { href: '/subject-areas', label: 'JEE Mains', icon: Atom },
+  { href: '/subject-areas', label: 'All Subjects', icon: LayoutGrid },
+] as const;
+
 export function Header() {
   const router = useRouter();
   const { user, isUserLoading } = useUser();
@@ -62,6 +72,7 @@ export function Header() {
         </div>
 
         <nav className="hidden flex-1 items-center justify-center gap-6 lg:flex">
+          {/* Study Tools Dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus:outline-none data-[state=open]:text-primary [&[data-state=open]>svg]:rotate-180">
               Study tools
@@ -110,9 +121,28 @@ export function Header() {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <Link href="/subject-areas" className="text-sm font-medium text-muted-foreground hover:text-primary whitespace-nowrap">
-            Subject areas
-          </Link>
+          {/* Subject Areas Dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus:outline-none data-[state=open]:text-primary [&[data-state=open]>svg]:rotate-180">
+              Subject areas
+              <ChevronDown className="h-4 w-4 transition-transform duration-200" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-56">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Exam Paths</DropdownMenuLabel>
+                {SUBJECT_AREAS.map((item) => (
+                  <DropdownMenuItem 
+                    key={item.label} 
+                    onSelect={() => navigateTo(item.href)} 
+                    className="cursor-pointer"
+                  >
+                    <item.icon className="mr-2 h-4 w-4" />
+                    <span>{item.label}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </nav>
         
         <div className="flex flex-1 items-center justify-end gap-4">
