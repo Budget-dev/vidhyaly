@@ -5,19 +5,19 @@ import { callOpenRouter } from '../lib/ai-provider';
 
 /**
  * Performs a lightweight check to verify if the AI service is operational.
- * It uses the same 'probe' logic to ensure the current active key is working.
+ * It uses a specific JSON prompt to satisfy the provider's format requirements.
  */
 export async function checkAIServiceStatus(): Promise<{ success: boolean; message?: string }> {
   try {
-    // We send a very cheap request to verify end-to-end connectivity
+    // We force a simple JSON response to verify the bridge is active and keys are valid
     const result = await callOpenRouter([
-      { role: "user", content: "Respond with only the word 'OK'." }
+      { role: "user", content: "Respond with a JSON object: {\"status\": \"OK\"}" }
     ]);
     
-    // Accept JSON or plain text responses
-    const isOk = result.status === 'OK' || 
-                 result.answer?.toUpperCase().includes('OK') || 
-                 result.explanation?.toUpperCase().includes('OK');
+    // Accept various formats the model might return within the JSON structure
+    const isOk = result?.status === 'OK' || 
+                 result?.answer?.toUpperCase().includes('OK') || 
+                 result?.explanation?.toUpperCase().includes('OK');
 
     if (isOk) {
       return { success: true };
@@ -31,7 +31,7 @@ export async function checkAIServiceStatus(): Promise<{ success: boolean; messag
     console.error("AI Status Check Failed:", error.message);
     return { 
       success: false, 
-      message: error.message || "Connection to OpenRouter gateway failed." 
+      message: error.message || "Connection to AI gateway failed." 
     };
   }
 }

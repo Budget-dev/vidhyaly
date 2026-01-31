@@ -1,10 +1,11 @@
+
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
 import { checkAIServiceStatus } from '@/ai/actions/check-status';
 import { getUserAIConfig } from '@/ai/actions/admin-actions';
 import { useUser } from '@/firebase/auth/use-user';
-import { X, CheckCircle2, ShieldCheck, Globe } from 'lucide-react';
+import { X, CheckCircle2, ShieldCheck, Globe, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function AIStatusBanner() {
@@ -17,13 +18,11 @@ export function AIStatusBanner() {
     // Only show if not checked in this session OR if user identity changed
     const hasSeenStatus = sessionStorage.getItem(`ai_status_checked_${user?.uid || 'guest'}`);
     if (hasSeenStatus) {
-      // Still need to update source badge quietly
+      // Quietly update the source badge without showing the banner
       if (user) {
         const config = await getUserAIConfig(user.uid);
         if (config.exists) setConfigSource('user');
         else setConfigSource('system');
-      } else {
-        setConfigSource('system');
       }
       return;
     }
@@ -48,6 +47,16 @@ export function AIStatusBanner() {
     return () => clearTimeout(timer);
   }, [performCheck]);
 
+  // AUTO-HIDE LOGIC: Hide the banner after 5 seconds once it becomes visible
+  useEffect(() => {
+    if (isVisible) {
+      const hideTimer = setTimeout(() => {
+        setIsVisible(false);
+      }, 5000);
+      return () => clearTimeout(hideTimer);
+    }
+  }, [isVisible]);
+
   const handleClose = () => {
     setIsVisible(false);
   };
@@ -69,13 +78,13 @@ export function AIStatusBanner() {
           {isSuccess ? (
             <CheckCircle2 className="icon text-green-600" />
           ) : (
-            <X className="icon text-red-600" />
+            <AlertTriangle className="icon text-red-600" />
           )}
         </div>
         
         <div className="message-text-container">
           <p className="message-text flex items-center gap-2">
-            {isSuccess ? 'AI Bridge Active' : 'AI Offline'}
+            {isSuccess ? 'AI Workspace Active' : 'AI Service Issue'}
             {isSuccess && configSource === 'user' && (
               <span className="text-[10px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded flex items-center gap-1">
                 <ShieldCheck className="h-2.5 w-2.5" /> User Key
@@ -85,7 +94,7 @@ export function AIStatusBanner() {
           <p className="sub-text">
             {isSuccess 
               ? `Connected via OpenRouter (${configSource === 'user' ? 'Personal' : 'Global'} Key)` 
-              : 'Service limited. Check key & balance.'}
+              : 'Service limited. Check your API key or balance.'}
           </p>
         </div>
 
