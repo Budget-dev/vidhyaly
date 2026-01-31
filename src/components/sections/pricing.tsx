@@ -1,90 +1,130 @@
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Check } from 'lucide-react';
 
 const tiers = [
   {
     name: "Free",
-    price: "$0",
-    description: "For casual learners starting their journey.",
-    features: ["Up to 5 study sets", "Basic flashcards", "Limited AI Tutor access"],
+    price: "₹0",
+    pricePeriod: "/ m",
+    description: "Perfect for beginners starting their NEET preparation journey.",
+    features: [
+      "Up to 5 study sets",
+      "Basic flashcards",
+      "Limited AI Tutor access",
+      "Community forums"
+    ],
     buttonText: "Start for Free",
-    variant: 'secondary'
+    isPopular: false,
   },
   {
-    name: "Pro",
+    name: "Professional",
     price: "₹0",
-    pricePeriod: "",
-    description: "For serious learners who want to excel.",
+    pricePeriod: "/ m",
+    description: "For serious learners who want to excel with advanced AI tools.",
     features: [
-      "Everything in Free, plus:",
       "Unlimited study sets",
       "Smart Learn & Spaced Repetition",
       "Full AI Tutor access",
-      "Advanced analytics",
-      "Practice tests"
+      "Advanced progress analytics",
+      "Expert-verified solutions"
     ],
     buttonText: "Get Pro for Free",
-    variant: 'primary',
     isPopular: true,
   },
   {
-    name: "Team",
-    price: "₹0",
-    description: "For schools and organizations.",
-    features: ["All Pro features", "Centralized billing", "User management", "Priority support"],
+    name: "Institutes",
+    price: "Custom",
+    pricePeriod: "",
+    description: "For coaching centers and schools running large batches.",
+    features: [
+      "All Professional features",
+      "Bulk user management",
+      "Teacher dashboards",
+      "Custom test generation",
+      "Priority support"
+    ],
     buttonText: "Contact Us",
-    variant: 'secondary'
+    isPopular: false,
   },
 ];
 
 export function Pricing() {
   return (
     <section className="container mx-auto max-w-7xl py-24 px-4 sm:py-32">
-      <div className="mb-12 text-center">
+      <div className="mb-16 text-center">
         <h2 className="font-headline text-4xl font-extrabold tracking-tighter text-primary sm:text-5xl">
-          Choose Your <span className="text-gradient">Plan</span>
+          Choose Your <span className="text-gradient">Success Plan</span>
         </h2>
         <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
-          Simple, transparent pricing. No hidden fees.
+          Transparent pricing designed for students and educators.
         </p>
       </div>
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-        {tiers.map(tier => (
-          <Card key={tier.name} className={`relative flex flex-col border-border/50 bg-secondary/30 ${tier.isPopular ? 'border-accent shadow-soft' : ''}`}>
-            {tier.isPopular && (
-              <div className="absolute -top-4 right-4 rounded-full bg-accent px-4 py-1 font-accent text-sm text-accent-foreground">
-                Most Popular
-              </div>
-            )}
-            <CardHeader className="flex-grow-0">
-              <CardTitle className="font-accent text-2xl text-accent">{tier.name}</CardTitle>
-              <div className="flex items-baseline gap-2">
-                <span className="font-headline text-4xl font-bold text-primary">{tier.price}</span>
-                {tier.pricePeriod && <span className="text-muted-foreground">{tier.pricePeriod}</span>}
-              </div>
-              <CardDescription>{tier.description}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex-grow">
-              <ul className="space-y-3">
-                {tier.features.map(feature => (
-                  <li key={feature} className="flex items-start gap-3">
-                    <Check className="mt-1 h-4 w-4 shrink-0 text-green-400" />
-                    <span className="text-muted-foreground">{feature}</span>
+      
+      <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-3 place-items-center">
+        {tiers.map((tier) => (
+          <div 
+            key={tier.name} 
+            className="bg-white p-2.5 rounded-[16px] shadow-[0_30px_30px_-25px_rgba(0,38,255,0.2)] max-w-[320px] w-full border border-border/50 transition-transform hover:scale-[1.02]"
+          >
+            <div className="bg-[#ecf0ff] p-6 pt-12 rounded-[12px] relative flex flex-col h-full min-h-[520px]">
+              {/* Floating Pricing Badge */}
+              <span className="absolute top-0 right-0 bg-[#bed6fb] rounded-l-full py-2.5 px-4 flex items-center font-bold text-[#425475] text-xl shadow-sm">
+                <span>
+                  {tier.price}
+                  {tier.pricePeriod && (
+                    <small className="text-[#707a91] text-xs ml-1 font-normal">
+                      {tier.pricePeriod}
+                    </small>
+                  )}
+                </span>
+              </span>
+
+              {/* Header */}
+              <p className="font-bold text-2xl text-[#425675]">{tier.name}</p>
+              <p className="text-[#697e91] text-sm mt-3 leading-relaxed">
+                {tier.description}
+              </p>
+              
+              {/* Features List */}
+              <ul className="mt-8 space-y-4 flex-grow">
+                {tier.features.map((feature, idx) => (
+                  <li key={idx} className="flex items-start gap-3 text-sm text-[#697e91]">
+                    <span className="bg-[#1FCAC5] rounded-full p-1 text-white shrink-0 mt-0.5">
+                      <svg height={12} width={12} viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path 
+                          fill="none" 
+                          stroke="currentColor" 
+                          strokeWidth="4" 
+                          d="M4 12l6 6L20 6" 
+                        />
+                      </svg>
+                    </span>
+                    <span className="leading-tight">{feature}</span>
                   </li>
                 ))}
               </ul>
-            </CardContent>
-            <CardFooter>
-              <Button
-                size="lg"
-                className={`w-full font-bold ${tier.variant === 'primary' ? 'bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4] text-white' : 'bg-primary text-primary-foreground'}`}
-              >
-                {tier.buttonText}
-              </Button>
-            </CardFooter>
-          </Card>
+              
+              {/* Action Button */}
+              <div className="mt-10">
+                <a 
+                  className={`block text-center py-3.5 px-4 rounded-lg w-full font-bold transition-all duration-200 text-white shadow-md ${
+                    tier.isPopular 
+                      ? 'bg-[#6558d3] hover:bg-[#4133B7] hover:shadow-lg' 
+                      : 'bg-[#425475] hover:bg-[#32415a]'
+                  }`} 
+                  href={tier.name === "Institutes" ? "/contact" : "/signup"}
+                >
+                  {tier.buttonText}
+                </a>
+              </div>
+            </div>
+          </div>
         ))}
+      </div>
+      
+      <div className="mt-16 text-center">
+        <p className="text-sm text-muted-foreground">
+          All plans include access to our public NEET question bank.
+        </p>
       </div>
     </section>
   );
