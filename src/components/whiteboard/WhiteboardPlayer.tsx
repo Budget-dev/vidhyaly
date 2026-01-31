@@ -8,7 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { 
     Play, Pause, SkipBack, SkipForward, RefreshCw, 
     BookOpen, CheckCircle2, Volume2, Layout,
-    ArrowRight, Info
+    ArrowRight
 } from 'lucide-react';
 import { useUser } from '@/firebase/auth/use-user';
 import { getFirebaseServices } from '@/firebase/config';
@@ -44,25 +44,26 @@ const Whiteboard = ({ elements }: { elements: WhiteboardElement[] }) => {
             {/* Dot grid pattern for professional whiteboard feel */}
             <div className="absolute inset-0 opacity-[0.05] pointer-events-none bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:24px_24px]" />
             
-            <div className="min-h-full p-12 md:p-20 relative">
+            <div className="min-h-full p-8 md:p-16 relative w-full">
                 {elements.map((el, index) => (
                     <div
                         key={index}
                         className={cn(
-                            "absolute transition-all duration-1000 ease-out animate-in fade-in zoom-in-95 slide-in-from-bottom-2 text-center",
+                            "absolute transition-all duration-1000 ease-out animate-in fade-in zoom-in-95 slide-in-from-bottom-2 text-center break-words",
                             el.type === 'text' ? 'text-slate-800 font-bold' : 'text-blue-700 font-mono italic',
-                            'text-xl md:text-3xl'
+                            'text-sm sm:text-base md:text-lg lg:text-xl'
                         )}
                         style={{
                             left: `${el.position.x}%`,
                             top: `${el.position.y}%`,
                             transform: 'translate(-50%, -50%)',
-                            maxWidth: '85%'
+                            maxWidth: '90%',
+                            width: 'max-content'
                         }}
                     >
                         {el.type === 'text' && <span>{el.content}</span>}
                         {el.type === 'formula' && (
-                            <div className="bg-blue-50/50 px-6 py-3 rounded-xl border border-blue-100 shadow-sm backdrop-blur-sm">
+                            <div className="bg-blue-50/50 px-4 py-2 md:px-6 md:py-3 rounded-xl border border-blue-100 shadow-sm backdrop-blur-sm">
                                 <code className="text-blue-800 font-bold">{el.latex}</code>
                             </div>
                         )}
@@ -71,8 +72,8 @@ const Whiteboard = ({ elements }: { elements: WhiteboardElement[] }) => {
 
                 {elements.length === 0 && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-200">
-                        <BookOpen className="h-32 w-32 opacity-10 mb-4" />
-                        <p className="text-2xl font-bold tracking-[0.3em] uppercase opacity-10">Classroom Standby</p>
+                        <BookOpen className="h-24 w-24 md:h-32 md:w-32 opacity-10 mb-4" />
+                        <p className="text-xl md:text-2xl font-bold tracking-[0.3em] uppercase opacity-10">Classroom Standby</p>
                     </div>
                 )}
             </div>
@@ -223,15 +224,15 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
                         <div className="absolute inset-0 z-30 bg-slate-950/70 backdrop-blur-md flex items-center justify-center animate-in fade-in zoom-in-95 rounded-2xl">
                             <Card className="max-w-md w-full border-none p-6 shadow-2xl">
                                 <CardContent className="pt-8 text-center">
-                                    <div className="w-24 h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg border-4 border-white">
-                                        <CheckCircle2 className="h-14 w-14" />
+                                    <div className="w-20 h-20 md:w-24 md:h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg border-4 border-white">
+                                        <CheckCircle2 className="h-10 w-10 md:h-14 md:w-14" />
                                     </div>
-                                    <h3 className="text-3xl font-black text-slate-900 mb-2">Lesson Mastered!</h3>
-                                    <p className="text-slate-500 text-sm mb-10 leading-relaxed font-medium">
+                                    <h3 className="text-2xl md:text-3xl font-black text-slate-900 mb-2">Lesson Mastered!</h3>
+                                    <p className="text-slate-500 text-xs md:text-sm mb-10 leading-relaxed font-medium">
                                         You've completed the tutorial. Your progress has been synced to your profile.
                                     </p>
                                     <div className="grid grid-cols-1 gap-3">
-                                        <Button onClick={() => { handleStepJump(0); handlePlay(); }} size="lg" className="w-full bg-blue-600 hover:bg-blue-700 h-14 font-bold text-lg rounded-xl shadow-xl transition-all hover:scale-[1.02] active:scale-95">
+                                        <Button onClick={() => { handleStepJump(0); handlePlay(); }} size="lg" className="w-full bg-blue-600 hover:bg-blue-700 h-12 md:h-14 font-bold text-base md:text-lg rounded-xl shadow-xl transition-all hover:scale-[1.02] active:scale-95">
                                             <RefreshCw className="mr-2 h-5 w-5" /> Watch Again
                                         </Button>
                                         <Button variant="outline" asChild className="w-full h-12 rounded-xl border-slate-200">
@@ -245,24 +246,24 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
                 </div>
 
                 {/* Bottom Control Bar */}
-                <div className="h-24 bg-white rounded-2xl shadow-lg border border-slate-200 px-6 flex items-center gap-6">
-                    <div className="flex items-center gap-2">
-                        <Button onClick={handlePrev} variant="ghost" size="icon" disabled={currentStep === 0} className="rounded-full h-12 w-12 hover:bg-slate-100">
-                            <SkipBack className="h-6 w-6" />
+                <div className="h-20 md:h-24 bg-white rounded-2xl shadow-lg border border-slate-200 px-4 md:px-6 flex items-center gap-4 md:gap-6">
+                    <div className="flex items-center gap-1 md:gap-2">
+                        <Button onClick={handlePrev} variant="ghost" size="icon" disabled={currentStep === 0} className="rounded-full h-10 w-10 md:h-12 md:w-12 hover:bg-slate-100">
+                            <SkipBack className="h-5 w-5 md:h-6 md:w-6" />
                         </Button>
                         
                         {isPlaying ? (
-                            <Button onClick={handlePause} className="rounded-full h-14 w-14 bg-slate-900 hover:bg-slate-800 shadow-xl transition-all active:scale-90">
-                                <Pause className="h-8 w-8" />
+                            <Button onClick={handlePause} className="rounded-full h-12 w-12 md:h-14 md:w-14 bg-slate-900 hover:bg-slate-800 shadow-xl transition-all active:scale-90">
+                                <Pause className="h-6 w-6 md:h-8 md:w-8" />
                             </Button>
                         ) : (
-                            <Button onClick={handlePlay} className="rounded-full h-14 w-14 bg-blue-600 hover:bg-blue-700 shadow-xl transition-all active:scale-90">
-                                <Play className="ml-1 h-8 w-8" />
+                            <Button onClick={handlePlay} className="rounded-full h-12 w-12 md:h-14 md:w-14 bg-blue-600 hover:bg-blue-700 shadow-xl transition-all active:scale-90">
+                                <Play className="ml-1 h-6 w-6 md:h-8 md:w-8" />
                             </Button>
                         )}
 
-                        <Button onClick={handleNext} variant="ghost" size="icon" disabled={currentStep === lesson.steps.length - 1} className="rounded-full h-12 w-12 hover:bg-slate-100">
-                            <SkipForward className="h-6 w-6" />
+                        <Button onClick={handleNext} variant="ghost" size="icon" disabled={currentStep === lesson.steps.length - 1} className="rounded-full h-10 w-10 md:h-12 md:w-12 hover:bg-slate-100">
+                            <SkipForward className="h-5 w-5 md:h-6 md:w-6" />
                         </Button>
                     </div>
 
@@ -274,7 +275,7 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
                             onValueChange={(val) => handleStepJump(val[0])}
                             className="cursor-pointer"
                         />
-                        <div className="flex justify-between mt-2 text-[9px] font-black uppercase text-slate-400 tracking-widest">
+                        <div className="flex justify-between mt-2 text-[8px] md:text-[9px] font-black uppercase text-slate-400 tracking-widest">
                             <span>Intro</span>
                             <span className="text-blue-600 font-bold">Progress: {Math.round((currentStep / (lesson.steps.length - 1)) * 100)}%</span>
                             <span>Conclusion</span>
@@ -290,10 +291,10 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
             </div>
 
             {/* Sidebar Controls & Teacher Panel */}
-            <div className="flex-1 flex flex-col gap-6 overflow-hidden min-w-[320px]">
+            <div className="flex-1 flex flex-col gap-6 overflow-hidden min-w-[280px] md:min-w-[320px]">
                 
                 {/* Teacher's Voice Box */}
-                <Card className="bg-white border-slate-200 shadow-md rounded-2xl overflow-hidden flex flex-col max-h-[40%]">
+                <Card className="bg-white border-slate-200 shadow-md rounded-2xl overflow-hidden flex flex-col max-h-[30%] lg:max-h-[40%]">
                     <div className="bg-slate-900 px-4 py-3 flex items-center justify-between">
                         <div className="flex items-center gap-2">
                             <Volume2 className="h-4 w-4 text-blue-400" />
@@ -302,7 +303,7 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
                         {isSpeaking && <div className="flex gap-0.5"><div className="w-1 h-3 bg-blue-400 animate-pulse" /><div className="w-1 h-3 bg-blue-400 animate-pulse delay-75" /><div className="w-1 h-3 bg-blue-400 animate-pulse delay-150" /></div>}
                     </div>
                     <CardContent className="p-4 overflow-y-auto bg-slate-50 flex-1">
-                        <p className="text-sm font-medium leading-relaxed text-slate-700 italic">
+                        <p className="text-xs md:text-sm font-medium leading-relaxed text-slate-700 italic">
                             "{currentVoiceText}"
                         </p>
                     </CardContent>
