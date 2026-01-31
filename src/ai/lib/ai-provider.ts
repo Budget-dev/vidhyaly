@@ -67,11 +67,12 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${key}`,
+        "Authorization": `Bearer ${key.replace(/\s+/g, '')}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://quizpro.ai",
         "X-Title": "QuizPro AI Tutor"
       },
+      credentials: 'omit', // Crucial to prevent accidental session cookie leakage to provider
       body: JSON.stringify({
         model: targetModel,
         messages,
@@ -88,6 +89,12 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
         throw new Error(`AI ERROR (${response.status}): ${errorText || "Unknown Provider Error"}`);
       }
       const message = errorData.error?.message || "Unknown Provider Error";
+      
+      // Handle the specific "No cookie auth" error from Google/OpenRouter proxy
+      if (message.includes("No cookie auth credentials found")) {
+        throw new Error("AI PROVIDER ERROR: The model provider (Google) rejected the request due to missing session credentials. This is usually a temporary issue with the provider's proxy. Please try switching your Preferred Model to GPT-4o Mini in your AI Configuration.");
+      }
+      
       throw new Error(`AI ERROR (${response.status}): ${message}`);
     }
 
@@ -109,39 +116,65 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
 export async function explainImageOpenRouter(imageDataUri: string, question: string, userId?: string) {
   const { key, model } = await getAIContext(userId);
   
-  let visionModel = "openai/gpt-4o-mini";
-  if (model.includes('gpt-4o') || model.includes('claude-3.5') || model.includes('gemini-1.5')) {
-    visionModel = model;
+  // Resilient model selection: prioritize vision-capable models
+  let visionModel = model;
+  const isVisionCapable = model.includes('gpt-4o') || 
+                          model.includes('claude-3.5') || 
+                          model.includes('gemini-1.5') || 
+                          model.includes('vision');
+                          
+  if (!isVisionCapable) {
+    visionModel = "openai/gpt-4o-mini"; // Fallback to a highly reliable vision model
   }
 
-  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${key}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "https://quizpro.ai",
-      "X-Title": "QuizPro Vision"
-    },
-    body: JSON.stringify({
-      model: visionModel,
-      messages: [
-        {
-          role: "user",
-          content: [
-            { type: "text", text: question },
-            { type: "image_url", image_url: { url: imageDataUri } }
-          ]
-        }
-      ]
-    })
-  });
+  try {
+    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${key.replace(/\s+/g, '')}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://quizpro.ai",
+        "X-Title": "QuizPro Vision"
+      },
+      credentials: 'omit',
+      body: JSON.stringify({
+        model: visionModel,
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: question },
+              { type: "image_url", image_url: { url: imageDataUri } }
+            ]
+          }
+        ],
+        max_tokens: 1000 // Required for some vision models
+      })
+    });
 
-  if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.error?.message || "Image analysis failed.");
+    if (!response.ok) {
+      const errorText = await response.text();
+      let errorData;
+      try {
+        errorData = JSON.parse(errorText);
+      } catch (e) {
+        throw new Error(`Vision API Error (${response.status}): ${errorText || "Unknown Error"}`);
+      }
+      
+      const message = errorData.error?.message || "Image analysis failed.";
+      
+      if (message.includes("No cookie auth credentials found")) {
+        throw new Error("AI PROVIDER ERROR: The model provider (Google) rejected the request due to missing session credentials. Try selecting a different vision model like 'GPT-4o Mini' in your settings.");
+      }
+      
+      throw new Error(message);
+    }
+
+    const data = await response.json();
+    const text = data.choices?.[0]?.message?.content || "No explanation generated.";
+    return { explanation: text, flowchart: text, answer: text }; 
+  } catch (error: any) {
+    console.error("OpenRouter Vision Request Failed:", error.message);
+    throw error;
   }
-
-  const data = await response.json();
-  const text = data.choices?.[0]?.message?.content || "No explanation generated.";
-  return { explanation: text, flowchart: text, answer: text }; 
 }

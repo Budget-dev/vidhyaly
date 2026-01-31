@@ -13,11 +13,12 @@ async function validateKeyWithProbe(apiKey: string): Promise<boolean> {
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${apiKey.trim()}`,
+        "Authorization": `Bearer ${apiKey.trim().replace(/\s+/g, '')}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://quizpro.ai",
         "X-Title": "QuizPro Validation"
       },
+      credentials: 'omit',
       body: JSON.stringify({
         model: "openai/gpt-4o-mini",
         messages: [{ role: "user", content: "ok" }],
