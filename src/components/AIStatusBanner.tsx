@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -15,15 +14,14 @@ export function AIStatusBanner() {
   const [configSource, setConfigSource] = useState<'user' | 'system'>('system');
 
   const performCheck = useCallback(async () => {
-    // PRINCIPAL ENGINEER NOTE: We remove session-storage blocking to ensure the user 
-    // receives visual confirmation of AI readiness on every fresh load/login.
-    // The 5-second auto-hide ensures this isn't intrusive.
-    
     setIsVisible(true);
     setStatus('loading');
     
     try {
-      const isOperational = await checkAIServiceStatus();
+      // CRITICAL FIX: Pass the userId to validate the *active* workspace key.
+      // Previously, this checked only the global key, which might be inactive 
+      // while the user's personal key is working perfectly.
+      const isOperational = await checkAIServiceStatus(user?.uid);
       
       if (isOperational.success) {
         setStatus('success');
@@ -31,7 +29,7 @@ export function AIStatusBanner() {
         setStatus('error');
       }
       
-      // Quietly update the source badge
+      // Update the source badge for the UI
       if (user) {
         const config = await getUserAIConfig(user.uid);
         if (config?.exists) setConfigSource('user');
@@ -46,7 +44,6 @@ export function AIStatusBanner() {
   }, [user]);
 
   useEffect(() => {
-    // Wait for user state to be determined before probing personalized workspace
     if (!isUserLoading) {
       const timer = setTimeout(performCheck, 1000);
       return () => clearTimeout(timer);
