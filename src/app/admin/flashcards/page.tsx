@@ -1,9 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { useState, useMemo } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -11,13 +10,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { getFirebaseServices } from '@/firebase/config';
 import { collection, query, addDoc, serverTimestamp, orderBy } from 'firebase/firestore';
 import { useCollection } from '@/firebase/firestore/use-collection';
-import { useToast } from '@/hooks/use-toast';
-import { Layers, Plus, Search, Filter, CheckCircle2, Clock } from 'lucide-react';
+import { Plus, Search, CheckCircle2, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
 
 export default function FlashcardManagerPage() {
   const { firestore } = getFirebaseServices();
-  const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [formData, setNewCard] = useState({
@@ -25,29 +24,41 @@ export default function FlashcardManagerPage() {
     back: '',
     difficulty: 'medium',
     status: 'draft',
-    lessonId: 'all' // In a real app, this would be selected from the hierarchy
+    lessonId: 'all'
   });
 
-  const cardsQuery = query(collection(firestore, 'flashcards'), orderBy('createdAt', 'desc'));
+  const cardsQuery = useMemo(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'flashcards'), orderBy('createdAt', 'desc'));
+  }, [firestore]);
+
   const { data: cards, isLoading } = useCollection(cardsQuery);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.front || !formData.back) return;
+    if (!formData.front || !formData.back || !firestore) return;
 
     setIsSubmitting(true);
-    try {
-      await addDoc(collection(firestore, 'flashcards'), {
-        ...formData,
-        createdAt: serverTimestamp(),
+    const colRef = collection(firestore, 'flashcards');
+    const data = {
+      ...formData,
+      createdAt: serverTimestamp(),
+    };
+
+    addDoc(colRef, data)
+      .then(() => {
+        setNewCard({ ...formData, front: '', back: '' });
+        setIsSubmitting(false);
+      })
+      .catch(async (serverError) => {
+        setIsSubmitting(false);
+        const permissionError = new FirestorePermissionError({
+          path: colRef.path,
+          operation: 'create',
+          requestResourceData: data,
+        } satisfies SecurityRuleContext);
+        errorEmitter.emit('permission-error', permissionError);
       });
-      setNewCard({ ...formData, front: '', back: '' });
-      toast({ title: 'Success', description: 'Flashcard created and stored in master bank.' });
-    } catch (error: any) {
-      toast({ variant: 'destructive', title: 'Error', description: error.message });
-    } finally {
-      setIsSubmitting(false);
-    }
   };
 
   return (
@@ -63,7 +74,6 @@ export default function FlashcardManagerPage() {
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-4 gap-8">
-        {/* Creation Form */}
         <Card className="xl:col-span-1 border-2 border-primary/10">
           <CardHeader>
             <CardTitle className="text-sm uppercase tracking-widest flex items-center gap-2">
@@ -119,7 +129,6 @@ export default function FlashcardManagerPage() {
           </CardContent>
         </Card>
 
-        {/* Flashcard List */}
         <Card className="xl:col-span-3">
           <CardHeader className="border-b bg-secondary/10">
             <CardTitle className="text-sm flex items-center justify-between">

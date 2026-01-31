@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,39 +8,51 @@ import { Label } from '@/components/ui/label';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { getFirebaseServices } from '@/firebase/config';
 import { collection, query, orderBy, addDoc, serverTimestamp } from 'firebase/firestore';
-import { Plus, FolderTree, BookOpen, Layers, ListTodo } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { Plus, FolderTree, Layers } from 'lucide-react';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
 
 export default function SyllabusManagerPage() {
   const { firestore } = getFirebaseServices();
-  const { toast } = useToast();
   const [newSubject, setNewSubject] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // For this prototype, we'll implement the Subject manager. 
-  // Enterprise scale would include sections, units, chapters, and lessons.
-  const subjectsQuery = query(collection(firestore, 'syllabus_subjects'), orderBy('orderIndex', 'asc'));
+  // Memoize the query to prevent infinite loops
+  const subjectsQuery = useMemo(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'syllabus_subjects'), orderBy('orderIndex', 'asc'));
+  }, [firestore]);
+
   const { data: subjects, isLoading } = useCollection(subjectsQuery);
 
-  const handleAddSubject = async (e: React.FormEvent) => {
+  const handleAddSubject = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newSubject.trim()) return;
+    if (!newSubject.trim() || !firestore) return;
 
     setIsSubmitting(true);
-    try {
-      await addDoc(collection(firestore, 'syllabus_subjects'), {
-        name: newSubject.trim(),
-        orderIndex: (subjects?.length || 0) + 1,
-        status: 'active',
-        createdAt: serverTimestamp(),
+    const colRef = collection(firestore, 'syllabus_subjects');
+    const data = {
+      name: newSubject.trim(),
+      orderIndex: (subjects?.length || 0) + 1,
+      status: 'active',
+      createdAt: serverTimestamp(),
+    };
+
+    // Use non-blocking write with contextual error handling
+    addDoc(colRef, data)
+      .then(() => {
+        setNewSubject('');
+        setIsSubmitting(false);
+      })
+      .catch(async (serverError) => {
+        setIsSubmitting(false);
+        const permissionError = new FirestorePermissionError({
+          path: colRef.path,
+          operation: 'create',
+          requestResourceData: data,
+        } satisfies SecurityRuleContext);
+        errorEmitter.emit('permission-error', permissionError);
       });
-      setNewSubject('');
-      toast({ title: 'Success', description: 'New subject added to the hierarchy.' });
-    } catch (error: any) {
-      toast({ variant: 'destructive', title: 'Error', description: error.message });
-    } finally {
-      setIsSubmitting(false);
-    }
   };
 
   return (
@@ -51,7 +63,6 @@ export default function SyllabusManagerPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Hierarchy Overview */}
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -91,7 +102,6 @@ export default function SyllabusManagerPage() {
           </CardContent>
         </Card>
 
-        {/* Action Panel */}
         <div className="space-y-6">
           <Card>
             <CardHeader>
@@ -113,26 +123,6 @@ export default function SyllabusManagerPage() {
                   Add to Tree
                 </Button>
               </form>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-[#0A0E27] text-white border-none">
-            <CardContent className="pt-6">
-              <h4 className="font-black text-xs uppercase tracking-[0.2em] mb-4 text-[#8B5CF6]">Curriculum Status</h4>
-              <div className="space-y-4">
-                <div className="flex justify-between items-center text-sm">
-                  <span className="opacity-60">Total Lessons</span>
-                  <span className="font-bold">0</span>
-                </div>
-                <div className="flex justify-between items-center text-sm">
-                  <span className="opacity-60">Published Chapters</span>
-                  <span className="font-bold">0</span>
-                </div>
-                <div className="pt-4 border-t border-white/10 flex items-center gap-2 text-xs font-bold text-green-400">
-                  <FolderTree className="h-3 w-3" />
-                  Hierarchy Synchronized
-                </div>
-              </div>
             </CardContent>
           </Card>
         </div>

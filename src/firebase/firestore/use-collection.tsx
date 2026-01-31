@@ -10,7 +10,7 @@ import {
   CollectionReference,
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
+import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
 
 
 /** Utility type to add an 'id' field to a given type T. */
@@ -24,7 +24,7 @@ export interface UseCollectionResult<T> {
 
 /**
  * React hook to subscribe to a Firestore collection or query in real-time.
- * Optimized to prevent hung loading states by managing empty/null queries explicitly.
+ * Optimized to prevent hung loading states and surfaces contextual security errors.
  */
 export function useCollection<T = any>(
   memoizedTargetRefOrQuery:
@@ -40,7 +40,6 @@ export function useCollection<T = any>(
   const [error, setError] = useState<FirestoreError | Error | null>(null);
 
   useEffect(() => {
-    // If no query provided, reset state but set loading to false to avoid hung UI
     if (!memoizedTargetRefOrQuery) {
       setData(null);
       setError(null);
@@ -63,15 +62,21 @@ export function useCollection<T = any>(
         setError(null);
         setIsLoading(false);
       },
-      (err: FirestoreError) => {
+      async (err: FirestoreError) => {
+        const path = 'path' in memoizedTargetRefOrQuery 
+          ? (memoizedTargetRefOrQuery as CollectionReference).path 
+          : 'query';
+          
         const contextualError = new FirestorePermissionError({
           operation: 'list',
-          path: 'path' in memoizedTargetRefOrQuery ? memoizedTargetRefOrQuery.path : 'query',
-        })
+          path: path,
+        } satisfies SecurityRuleContext);
+
         setError(contextualError);
         setData(null);
         setIsLoading(false);
 
+        // Emit the error to the global listener
         errorEmitter.emit('permission-error', contextualError);
       }
     );
