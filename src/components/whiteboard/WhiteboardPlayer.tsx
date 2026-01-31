@@ -44,26 +44,26 @@ const Whiteboard = ({ elements }: { elements: WhiteboardElement[] }) => {
             {/* Dot grid pattern for professional whiteboard feel */}
             <div className="absolute inset-0 opacity-[0.05] pointer-events-none bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:24px_24px]" />
             
-            <div className="min-h-full p-8 md:p-16 relative w-full">
+            <div className="min-h-full p-8 md:p-12 relative w-full">
                 {elements.map((el, index) => (
                     <div
                         key={index}
                         className={cn(
                             "absolute transition-all duration-1000 ease-out animate-in fade-in zoom-in-95 slide-in-from-bottom-2 text-center break-words",
                             el.type === 'text' ? 'text-slate-800 font-bold' : 'text-blue-700 font-mono italic',
-                            'text-sm sm:text-base md:text-lg lg:text-xl'
+                            'text-[11px] sm:text-xs md:text-sm lg:text-base'
                         )}
                         style={{
                             left: `${el.position.x}%`,
                             top: `${el.position.y}%`,
                             transform: 'translate(-50%, -50%)',
-                            maxWidth: '90%',
+                            maxWidth: '80%',
                             width: 'max-content'
                         }}
                     >
                         {el.type === 'text' && <span>{el.content}</span>}
                         {el.type === 'formula' && (
-                            <div className="bg-blue-50/50 px-4 py-2 md:px-6 md:py-3 rounded-xl border border-blue-100 shadow-sm backdrop-blur-sm">
+                            <div className="bg-blue-50/50 px-3 py-1.5 md:px-4 md:py-2 rounded-lg border border-blue-100 shadow-sm backdrop-blur-sm">
                                 <code className="text-blue-800 font-bold">{el.latex}</code>
                             </div>
                         )}
@@ -222,20 +222,20 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
                     {/* Lesson Complete Overlay */}
                     {isFinished && (
                         <div className="absolute inset-0 z-30 bg-slate-950/70 backdrop-blur-md flex items-center justify-center animate-in fade-in zoom-in-95 rounded-2xl">
-                            <Card className="max-w-md w-full border-none p-6 shadow-2xl">
-                                <CardContent className="pt-8 text-center">
-                                    <div className="w-20 h-20 md:w-24 md:h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg border-4 border-white">
-                                        <CheckCircle2 className="h-10 w-10 md:h-14 md:w-14" />
+                            <Card className="max-w-sm w-full border-none shadow-2xl">
+                                <CardContent className="pt-8 text-center px-6">
+                                    <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg border-2 border-white">
+                                        <CheckCircle2 className="h-8 w-8" />
                                     </div>
-                                    <h3 className="text-2xl md:text-3xl font-black text-slate-900 mb-2">Lesson Mastered!</h3>
-                                    <p className="text-slate-500 text-xs md:text-sm mb-10 leading-relaxed font-medium">
-                                        You've completed the tutorial. Your progress has been synced to your profile.
+                                    <h3 className="text-xl font-black text-slate-900 mb-1">Lesson Mastered!</h3>
+                                    <p className="text-slate-500 text-xs mb-6 leading-relaxed font-medium">
+                                        Tutorial complete. Your progress is synced.
                                     </p>
-                                    <div className="grid grid-cols-1 gap-3">
-                                        <Button onClick={() => { handleStepJump(0); handlePlay(); }} size="lg" className="w-full bg-blue-600 hover:bg-blue-700 h-12 md:h-14 font-bold text-base md:text-lg rounded-xl shadow-xl transition-all hover:scale-[1.02] active:scale-95">
-                                            <RefreshCw className="mr-2 h-5 w-5" /> Watch Again
+                                    <div className="grid grid-cols-1 gap-2">
+                                        <Button onClick={() => { handleStepJump(0); handlePlay(); }} size="lg" className="w-full bg-blue-600 hover:bg-blue-700 h-12 font-bold text-base rounded-xl shadow-xl transition-all active:scale-95">
+                                            <RefreshCw className="mr-2 h-4 w-4" /> Watch Again
                                         </Button>
-                                        <Button variant="outline" asChild className="w-full h-12 rounded-xl border-slate-200">
+                                        <Button variant="ghost" asChild className="w-full h-10 rounded-xl text-slate-500">
                                             <Link href="/live">Exit Classroom</Link>
                                         </Button>
                                     </div>

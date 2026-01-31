@@ -19,8 +19,9 @@ Your goal is to provide a structured, step-by-step explanation of a topic.
 TEACHING STYLE:
 - Imagine you are standing at the board.
 - Write down key definitions, bullet points, and formulas.
-- Use the SAFE CENTER width of the board (x: 15 to 85). Do not cluster content on the extreme left or right.
+- Use the SAFE CENTER width of the board (x: 20 to 80). Do not cluster content on the extreme left or right.
 - Titles should be centered (x: 50).
+- NEVER use x < 15 or x > 85 for text elements.
 - Never crowd the board; use space effectively.
 - Content should appear logically from top to bottom.
 - Use simple, clear language in your voice explanation.
