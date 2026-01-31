@@ -60,7 +60,7 @@
     @apply bg-clip-text text-transparent bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4];
   }
 
-  /* Custom Card Design */
+  /* Custom Card Design - George Francis Inspired */
   .custom-card {
     --card-border-radius: 0.75rem;
     padding: 1.25rem;
@@ -131,5 +131,98 @@
 
   .custom-card:hover .card__arrow svg {
     transform: translateX(3px);
+  }
+
+  /* Gooey Toggle Switch */
+  .gooey-toggle-container {
+    --active-color: #8B5CF6;
+    --inactive-color: #cbd5e1;
+    position: relative;
+    aspect-ratio: 292 / 142;
+    height: 1.75rem;
+    display: flex;
+    align-items: center;
+  }
+
+  .dark .gooey-toggle-container {
+    --inactive-color: #334155;
+  }
+
+  .gooey-toggle-input {
+    appearance: none;
+    margin: 0;
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+
+  .gooey-toggle {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .gooey-toggle-background {
+    fill: var(--inactive-color);
+    transition: fill .4s;
+  }
+
+  .gooey-toggle-input:checked + .gooey-toggle .gooey-toggle-background {
+    fill: var(--active-color);
+  }
+
+  .gooey-toggle-circle-center {
+    transform-origin: center;
+    transition: transform .6s;
+  }
+
+  .gooey-toggle-input:checked + .gooey-toggle .gooey-toggle-circle-center {
+    transform: translateX(150px);
+  }
+
+  .gooey-toggle-circle {
+    transform-origin: center;
+    transition: transform .45s;
+    backface-visibility: hidden;
+  }
+
+  .gooey-toggle-circle.left {
+    transform: scale(1);
+  }
+
+  .gooey-toggle-input:checked + .gooey-toggle .gooey-toggle-circle.left {
+    transform: scale(0);
+  }
+
+  .gooey-toggle-circle.right {
+    transform: scale(0);
+  }
+
+  .gooey-toggle-input:checked + .gooey-toggle .gooey-toggle-circle.right {
+    transform: scale(1);
+  }
+
+  .gooey-toggle-icon {
+    transition: fill .4s;
+  }
+
+  .gooey-toggle-icon.on {
+    fill: var(--inactive-color);
+  }
+
+  .gooey-toggle-input:checked + .gooey-toggle .gooey-toggle-icon.on {
+    fill: #fff;
+  }
+
+  .gooey-toggle-icon.off {
+    fill: #eaeaec;
+  }
+
+  .gooey-toggle-input:checked + .gooey-toggle .gooey-toggle-icon.off {
+    fill: var(--active-color);
   }
 }

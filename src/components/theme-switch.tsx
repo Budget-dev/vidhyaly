@@ -4,57 +4,48 @@ import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
 
 /**
- * Animated Theme Switcher component.
- * Uses CSS animations defined in globals.css for high-performance rendering.
+ * Animated Gooey Theme Switcher.
+ * Merges sun/moon concepts with a liquid SVG transition.
  */
 export function ThemeSwitch() {
   const [mounted, setMounted] = useState(false);
   const { setTheme, resolvedTheme } = useTheme();
 
-  // Defer rendering until hydrated to prevent hydration mismatch
   useEffect(() => {
     setMounted(true);
   }, []);
 
   if (!mounted) {
-    // Render a skeleton placeholder with matching dimensions.
-    // We use standard 'w-16' instead of arbitrary 'w-[64px]' to ensure 
-    // the server and client string representations match exactly during hydration.
     return (
-      <div 
-        className="w-16 h-[34px] rounded-[30px] bg-muted/20" 
-        suppressHydrationWarning 
-      />
+      <div className="h-7 aspect-[292/142] rounded-full bg-muted/20 animate-pulse" />
     );
   }
 
   const isDarkMode = resolvedTheme === 'dark';
 
   return (
-    <div className="flex items-center">
-      <label className="theme-toggle" title={`Switch to ${isDarkMode ? 'light' : 'dark'} mode`}>
-        <span className="sun">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-            <g fill="#ffd43b">
-              <circle r="5" cy="12" cx="12"></circle>
-              <path d="m21 13h-1a1 1 0 0 1 0-2h1a1 1 0 0 1 0 2zm-17 0h-1a1 1 0 0 1 0-2h1a1 1 0 0 1 0 2zm13.66-5.66a1 1 0 0 1 -.66-.29 1 1 0 0 1 0-1.41l.71-.71a1 1 0 1 1 1.41 1.41l-.71.71a1 1 0 0 1 -.75.29zm-12.02 12.02a1 1 0 0 1 -.71-.29 1 1 0 0 1 0-1.41l.71-.66a1 1 0 0 1 1.41 1.41l-.71.71a1 1 0 0 1 -.7.24zm6.36-14.36a1 1 0 0 1 -1-1v-1a1 1 0 0 1 2 0v1a1 1 0 0 1 -1 1zm0 17a1 1 0 0 1 -1-1v-1a1 1 0 0 1 2 0v1a1 1 0 0 1 -1 1zm-5.66-14.66a1 1 0 0 1 -.7-.29l-.71-.71a1 1 0 0 1 1.41-1.41l.71.71a1 1 0 0 1 0 1.41 1 1 0 0 1 -.71.29zm12.02 12.02a1 1 0 0 1 -.7-.29l-.66-.71a1 1 0 0 1 1.36-1.36l.71.71a1 1 0 0 1 0 1.41 1 1 0 0 1 -.71.24z"></path>
-            </g>
-          </svg>
-        </span>
-        <span className="moon">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512">
-            <path d="m223.5 32c-123.5 0-223.5 100.3-223.5 224s100 224 223.5 224c60.6 0 115.5-24.2 155.8-63.4 5-4.9 6.3-12.5 3.1-18.7s-10.1-9.7-17-8.5c-9.8 1.7-19.8 2.6-30.1 2.6-96.9 0-175.5-78.8-175.5-176 0-65.8 36-123.1 89.3-153.3 6.1-3.5 9.2-10.5 7.7-17.3s-7.3-11.9-14.3-12.5c-6.3-.5-12.6-.8-19-.8z"></path>
-          </svg>
-        </span>
-        <input
-          type="checkbox"
-          className="theme-toggle-input"
-          checked={isDarkMode}
-          onChange={() => setTheme(isDarkMode ? 'light' : 'dark')}
-          aria-label="Toggle dark mode"
-        />
-        <span className="theme-toggle-slider"></span>
-      </label>
+    <div className="gooey-toggle-container" title={`Switch to ${isDarkMode ? 'light' : 'dark'} mode`}>
+      <input 
+        type="checkbox" 
+        className="gooey-toggle-input" 
+        checked={isDarkMode}
+        onChange={() => setTheme(isDarkMode ? 'light' : 'dark')}
+        aria-label="Toggle Dark Mode"
+      />
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 292 142" className="gooey-toggle">
+        <path d="M71 142C31.7878 142 0 110.212 0 71C0 31.7878 31.7878 0 71 0C110.212 0 119 30 146 30C173 30 182 0 221 0C260 0 292 31.7878 292 71C292 110.212 260.212 142 221 142C181.788 142 173 112 146 112C119 112 110.212 142 71 142Z" className="gooey-toggle-background" />
+        <rect rx={6} height={64} width={12} y={39} x={64} className="gooey-toggle-icon on" />
+        <path d="M221 91C232.046 91 241 82.0457 241 71C241 59.9543 232.046 51 221 51C209.954 51 201 59.9543 201 71C201 82.0457 209.954 91 221 91ZM221 103C238.673 103 253 88.6731 253 71C253 53.3269 238.673 39 221 39C203.327 39 189 53.3269 189 71C189 88.6731 203.327 103 221 103Z" fillRule="evenodd" className="gooey-toggle-icon off" />
+        <g filter="url('#goo')">
+          <rect fill="#fff" rx={29} height={58} width={116} y={42} x={13} className="gooey-toggle-circle-center" />
+          <rect fill="#fff" rx={58} height={114} width={114} y={14} x={14} className="gooey-toggle-circle left" />
+          <rect fill="#fff" rx={58} height={114} width={114} y={14} x={164} className="gooey-toggle-circle right" />
+        </g>
+        <filter id="goo">
+          <feGaussianBlur stdDeviation={10} result="blur" in="SourceGraphic" />
+          <feColorMatrix result="goo" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" mode="matrix" in="blur" />
+        </filter>
+      </svg>
     </div>
   );
 }
