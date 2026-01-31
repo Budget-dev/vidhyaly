@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useCallback } from "react";
+import React, { useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -32,7 +32,7 @@ import { useUser } from "@/firebase/auth/use-user";
 import { UserMenu } from "@/components/auth/user-menu";
 import { ThemeSwitch } from "@/components/theme-switch";
 
-// HOISTED: Static definitions outside component to prevent re-allocation lag
+// PERFORMANCE: Static definitions hoisted to module scope to prevent micro-jank during drag/re-render.
 const STUDENT_TOOLS = [
   { href: '/flashcards', label: 'Flashcards', icon: Layers },
   { href: '/smart-learn', label: 'Learn', icon: RefreshCw },

@@ -93,14 +93,14 @@
   }
 }
 
-/* From Uiverse.io by akshat-patel28 */ 
+/* Status Card */
 .status-card {
   width: 330px;
   height: 80px;
   border-radius: 8px;
   box-sizing: border-box;
   padding: 10px 15px;
-  background-color: #ffffff;
+  background-color: hsl(var(--card));
   box-shadow: rgba(149, 157, 165, 0.2) 0px 8px 24px;
   position: relative;
   overflow: hidden;
@@ -108,26 +108,20 @@
   align-items: center;
   justify-content: space-around;
   gap: 15px;
-  border: 1px solid #eee;
+  border: 1px solid hsl(var(--border));
 }
 
-.status-card.error { border-color: #ffcccc; }
+.status-card.error { border-color: hsl(var(--destructive) / 0.3); }
 .status-card .wave { position: absolute; transform: rotate(90deg); left: -31px; top: 32px; width: 80px; transition: fill 0.3s ease; }
-.status-card.success .wave { fill: #04e4003a; }
-.status-card.error .wave { fill: #e404003a; }
+.status-card.success .wave { fill: rgba(34, 197, 94, 0.1); }
+.status-card.error .wave { fill: hsl(var(--destructive) / 0.1); }
 .status-card .icon-container { width: 35px; height: 35px; display: flex; justify-content: center; align-items: center; border-radius: 50%; margin-left: 8px; }
-.status-card.success .icon-container { background-color: #04e40048; }
-.status-card.error .icon-container { background-color: #e4040048; }
-.status-card .icon { width: 17px; height: 17px; }
-.status-card.success .icon { color: #269b24; }
-.status-card.error .icon { color: #9b2624; }
+.status-card.success .icon-container { background-color: rgba(34, 197, 94, 0.2); }
+.status-card.error .icon-container { background-color: hsl(var(--destructive) / 0.2); }
 .status-card .message-text-container { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; flex-grow: 1; }
-.status-card .message-text { font-size: 16px; font-weight: 700; }
-.status-card.success .message-text { color: #269b24; }
-.status-card.error .message-text { color: #9b2624; }
-.status-card .sub-text { font-size: 12px; color: #555; }
-.status-card .cross-icon { width: 18px; height: 18px; color: #555; cursor: pointer; transition: opacity 0.2s; }
-.status-card .cross-icon:hover { opacity: 0.7; }
+.status-card .message-text { font-size: 16px; font-weight: 700; color: hsl(var(--foreground)); }
+.status-card .sub-text { font-size: 12px; color: hsl(var(--muted-foreground)); }
+.status-card .cross-icon { width: 18px; height: 18px; color: hsl(var(--muted-foreground)); cursor: pointer; transition: opacity 0.2s; }
 
 /* Learn More Button */
 .learn-more-btn {
@@ -151,8 +145,54 @@
 .learn-more-btn:hover .circle .icon.arrow { background: #fff; transform: translate(1rem, 0); }
 .learn-more-btn:hover .button-text { color: #fff; }
 
-/* Loader CSS */
-.loader { position: relative; width: 100px; height: 100px; }
+/* Theme Toggle Styles */
+.theme-toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 64px;
+  height: 34px;
+  background-color: hsl(var(--secondary));
+  border-radius: 34px;
+  cursor: pointer;
+  padding: 0 8px;
+  transition: background-color 0.3s;
+  border: 1px solid hsl(var(--border));
+}
+
+.theme-toggle-input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.theme-toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 3px;
+  left: 4px;
+  width: 26px;
+  height: 26px;
+  background-color: white;
+  border-radius: 50%;
+  transition: transform 0.4s;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.theme-toggle-input:checked + .theme-toggle-slider {
+  transform: translateX(30px);
+}
+
+.theme-toggle .sun, .theme-toggle .moon {
+  width: 18px;
+  height: 18px;
+  z-index: 1;
+}
+
+/* Loader for Voice button */
+.loader { position: relative; width: 60px; height: 60px; }
 .loader .box { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(45deg, #8B5CF6, #06B6D4); mask: url(#clipping); animation: rotate 4s linear infinite; }
 @keyframes rotate { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 

@@ -45,6 +45,7 @@ export default function AiTutorPage() {
     return user.displayName.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
   }, [user?.displayName]);
 
+  // AUTO-SCROLL FIX: Specifically target the inner viewport of Radix ScrollArea
   useEffect(() => {
     if (scrollAreaRef.current) {
       const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
@@ -95,7 +96,7 @@ export default function AiTutorPage() {
         return;
     }
     
-    const SpeechRecognition = window.webkitSpeechRecognition || (window as any).SpeechRecognition;
+    const SpeechRecognition = (window as any).webkitSpeechRecognition || (window as any).SpeechRecognition;
     if (!SpeechRecognition) {
         toast({ variant: "destructive", title: "Unsupported", description: "Your browser does not support voice recognition." });
         return;
