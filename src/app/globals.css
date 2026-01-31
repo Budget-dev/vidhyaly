@@ -93,6 +93,202 @@
   }
 }
 
+/* 3D Box Assembly Loader Styles */
+.box-assembly-loader {
+  --duration: 3s;
+  --primary: rgb(56, 56, 56);
+  --primary-light: #5c5c5c;
+  --primary-rgba: rgba(39, 94, 254, 0);
+  width: 200px;
+  height: 320px;
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+@media (max-width: 480px) {
+  .box-assembly-loader {
+    zoom: 0.44;
+  }
+}
+
+.box-assembly-loader:before, .box-assembly-loader:after {
+  --r: 20.5deg;
+  content: "";
+  width: 320px;
+  height: 140px;
+  position: absolute;
+  right: 32%;
+  bottom: -11px;
+  background: hsl(var(--background));
+  transform: translateZ(200px) rotate(var(--r));
+  animation: mask-box var(--duration) linear forwards infinite;
+}
+
+.box-assembly-loader:after {
+  --r: -20.5deg;
+  right: auto;
+  left: 32%;
+}
+
+.box-assembly-loader .ground {
+  position: absolute;
+  left: -50px;
+  bottom: -120px;
+  transform-style: preserve-3d;
+  transform: rotateY(-47deg) rotateX(-15deg) rotateZ(15deg) scale(1);
+}
+
+.box-assembly-loader .ground div {
+  transform: rotateX(90deg) rotateY(0deg) translate(-48px, -120px) translateZ(100px) scale(0);
+  width: 200px;
+  height: 200px;
+  background: var(--primary);
+  background: linear-gradient(45deg, var(--primary) 0%, var(--primary) 50%, var(--primary-light) 50%, var(--primary-light) 100%);
+  transform-style: preserve-3d;
+  animation: ground-box var(--duration) linear forwards infinite;
+}
+
+.box-assembly-loader .ground div:before, .box-assembly-loader .ground div:after {
+  --rx: 90deg;
+  --ry: 0deg;
+  --x: 44px;
+  --y: 162px;
+  --z: -50px;
+  content: "";
+  width: 156px;
+  height: 300px;
+  opacity: 0;
+  background: linear-gradient(var(--primary), var(--primary-rgba));
+  position: absolute;
+  transform: rotateX(var(--rx)) rotateY(var(--ry)) translate(var(--x), var(--y)) translateZ(var(--z));
+  animation: ground-shine-box var(--duration) linear forwards infinite;
+}
+
+.box-assembly-loader .ground div:after {
+  --rx: 90deg;
+  --ry: 90deg;
+  --x: 0;
+  --y: 177px;
+  --z: 150px;
+}
+
+.box-assembly-loader .box {
+  --x: 0;
+  --y: 0;
+  position: absolute;
+  animation: var(--duration) linear forwards infinite;
+  transform: translate(var(--x), var(--y));
+}
+
+.box-assembly-loader .box div {
+  background-color: var(--primary);
+  width: 48px;
+  height: 48px;
+  position: relative;
+  transform-style: preserve-3d;
+  animation: var(--duration) ease forwards infinite;
+  transform: rotateY(-47deg) rotateX(-15deg) rotateZ(15deg) scale(0);
+}
+
+.box-assembly-loader .box div:before, .box-assembly-loader .box div:after {
+  --rx: 90deg;
+  --ry: 0deg;
+  --z: 24px;
+  --y: -24px;
+  --x: 0;
+  content: "";
+  position: absolute;
+  background-color: inherit;
+  width: inherit;
+  height: inherit;
+  transform: rotateX(var(--rx)) rotateY(var(--ry)) translate(var(--x), var(--y)) translateZ(var(--z));
+  filter: brightness(var(--b, 1.2));
+}
+
+.box-assembly-loader .box div:after {
+  --rx: 0deg;
+  --ry: 90deg;
+  --x: 24px;
+  --y: 0;
+  --b: 1.4;
+}
+
+.box-assembly-loader .box.box0 { --x: -220px; --y: -120px; left: 58px; top: 108px; animation-name: box-move0; }
+.box-assembly-loader .box.box0 div { animation-name: box-scale0; }
+.box-assembly-loader .box.box1 { --x: -260px; --y: 120px; left: 25px; top: 120px; animation-name: box-move1; }
+.box-assembly-loader .box.box1 div { animation-name: box-scale1; }
+.box-assembly-loader .box.box2 { --x: 120px; --y: -190px; left: 58px; top: 64px; animation-name: box-move2; }
+.box-assembly-loader .box.box2 div { animation-name: box-scale2; }
+.box-assembly-loader .box.box3 { --x: 280px; --y: -40px; left: 91px; top: 120px; animation-name: box-move3; }
+.box-assembly-loader .box.box3 div { animation-name: box-scale3; }
+.box-assembly-loader .box.box4 { --x: 60px; --y: 200px; left: 58px; top: 132px; animation-name: box-move4; }
+.box-assembly-loader .box.box4 div { animation-name: box-scale4; }
+.box-assembly-loader .box.box5 { --x: -220px; --y: -120px; left: 25px; top: 76px; animation-name: box-move5; }
+.box-assembly-loader .box.box5 div { animation-name: box-scale5; }
+.box-assembly-loader .box.box6 { --x: -260px; --y: 120px; left: 91px; top: 76px; animation-name: box-move6; }
+.box-assembly-loader .box.box6 div { animation-name: box-scale6; }
+.box-assembly-loader .box.box7 { --x: -240px; --y: 200px; left: 58px; top: 87px; animation-name: box-move7; }
+.box-assembly-loader .box.box7 div { animation-name: box-scale7; }
+
+@keyframes box-move0 { 12% { transform: translate(var(--x), var(--y)); } 25%, 52% { transform: translate(0, 0); } 80% { transform: translate(0, -32px); } 90%, 100% { transform: translate(0, 188px); } }
+@keyframes box-scale0 { 6% { transform: rotateY(-47deg) rotateX(-15deg) rotateZ(15deg) scale(0); } 14%, 100% { transform: rotateY(-47deg) rotateX(-15deg) rotateZ(15deg) scale(1); } }
+@keyframes box-move1 { 16% { transform: translate(var(--x), var(--y)); } 29%, 52% { transform: translate(0, 0); } 80% { transform: translate(0, -32px); } 90%, 100% { transform: translate(0, 188px); } }
+@keyframes box-scale1 { 10% { transform: rotateY(-47deg) rotateX(-15deg) rotateZ(15deg) scale(0); } 18%, 100% { transform: rotateY(-47deg) rotateX(-15deg) rotateZ(15deg) scale(1); } }
+@keyframes box-move2 { 20% { transform: translate(var(--x), var(--y)); } 33%, 52% { transform: translate(0, 0); } 80% { transform: translate(0, -32px); } 90%, 100% { transform: translate(0, 188px); } }
+@keyframes box-scale2 { 14% { transform: rotateY(-47deg) rotateX(-15deg) rotateZ(15deg) scale(0); } 22%, 100% { transform: rotateY(-47deg) rotateX(-15deg) rotateZ(15deg) scale(1); } }
+@keyframes box-move3 { 24% { transform: translate(var(--x), var(--y)); } 37%, 52% { transform: translate(0, 0); } 80% { transform: translate(0, -32px); } 90%, 100% { transform: translate(0, 188px); } }
+@keyframes box-scale3 { 18% { transform: rotateY(-47deg) rotateX(-15deg) rotateZ(15deg) scale(0); } 26%, 100% { transform: rotateY(-47deg) rotateX(-15deg) rotateZ(15deg) scale(1); } }
+@keyframes box-move4 { 28% { transform: translate(var(--x), var(--y)); } 41%, 52% { transform: translate(0, 0); } 80% { transform: translate(0, -32px); } 90%, 100% { transform: translate(0, 188px); } }
+@keyframes box-scale4 { 22% { transform: rotateY(-47deg) rotateX(-15deg) rotateZ(15deg) scale(0); } 30%, 100% { transform: rotateY(-47deg) rotateX(-15deg) rotateZ(15deg) scale(1); } }
+@keyframes box-move5 { 32% { transform: translate(var(--x), var(--y)); } 45%, 52% { transform: translate(0, 0); } 80% { transform: translate(0, -32px); } 90%, 100% { transform: translate(0, 188px); } }
+@keyframes box-scale5 { 26% { transform: rotateY(-47deg) rotateX(-15deg) rotateZ(15deg) scale(0); } 34%, 100% { transform: rotateY(-47deg) rotateX(-15deg) rotateZ(15deg) scale(1); } }
+@keyframes box-move6 { 36% { transform: translate(var(--x), var(--y)); } 49%, 52% { transform: translate(0, 0); } 80% { transform: translate(0, -32px); } 90%, 100% { transform: translate(0, 188px); } }
+@keyframes box-scale6 { 30% { transform: rotateY(-47deg) rotateX(-15deg) rotateZ(15deg) scale(0); } 38%, 100% { transform: rotateY(-47deg) rotateX(-15deg) rotateZ(15deg) scale(1); } }
+@keyframes box-move7 { 40% { transform: translate(var(--x), var(--y)); } 53%, 52% { transform: translate(0, 0); } 80% { transform: translate(0, -32px); } 90%, 100% { transform: translate(0, 188px); } }
+@keyframes box-scale7 { 34% { transform: rotateY(-47deg) rotateX(-15deg) rotateZ(15deg) scale(0); } 42%, 100% { transform: rotateY(-47deg) rotateX(-15deg) rotateZ(15deg) scale(1); } }
+
+@keyframes ground-box { 0%, 65% { transform: rotateX(90deg) rotateY(0deg) translate(-48px, -120px) translateZ(100px) scale(0); } 75%, 90% { transform: rotateX(90deg) rotateY(0deg) translate(-48px, -120px) translateZ(100px) scale(1); } 100% { transform: rotateX(90deg) rotateY(0deg) translate(-48px, -120px) translateZ(100px) scale(0); } }
+@keyframes ground-shine-box { 0%, 70% { opacity: 0; } 75%, 87% { opacity: 0.2; } 100% { opacity: 0; } }
+@keyframes mask-box { 0%, 65% { opacity: 0; } 66%, 100% { opacity: 1; } }
+
+/* LOADING Text Animation Styles */
+.loader-text {
+  --ANIMATION-DELAY-MULTIPLIER: 70ms;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  height: 3rem;
+}
+
+.loader-text span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 3rem;
+  transform: translateY(4rem);
+  animation: hideAndSeek 1s alternate infinite cubic-bezier(0.86, 0, 0.07, 1);
+}
+
+.loader-text .l { animation-delay: calc(var(--ANIMATION-DELAY-MULTIPLIER) * 0); }
+.loader-text .o { animation-delay: calc(var(--ANIMATION-DELAY-MULTIPLIER) * 1); }
+.loader-text .a { animation-delay: calc(var(--ANIMATION-DELAY-MULTIPLIER) * 2); }
+.loader-text .d { animation-delay: calc(var(--ANIMATION-DELAY-MULTIPLIER) * 3); }
+.loader-text .ispan { animation-delay: calc(var(--ANIMATION-DELAY-MULTIPLIER) * 4); margin-inline: 5px; }
+.loader-text .n { animation-delay: calc(var(--ANIMATION-DELAY-MULTIPLIER) * 5); }
+.loader-text .g { animation-delay: calc(var(--ANIMATION-DELAY-MULTIPLIER) * 6); }
+
+.loader-text .letter {
+  height: 2.5rem;
+  width: auto;
+}
+
+@keyframes hideAndSeek {
+  0% { transform: translateY(4rem); }
+  100% { transform: translateY(0rem); }
+}
+
 /* Status Card */
 .status-card {
   width: 330px;
@@ -206,178 +402,6 @@
 
 .theme-toggle-input:checked + .theme-toggle-slider:before {
   transform: translateX(30px);
-}
-
-/* Eva Robot Loader Styles */
-.modelViewPort {
-  perspective: 1000px;
-  width: 12rem;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: #000;
-  overflow: hidden;
-  margin-bottom: 2rem;
-}
-
-.eva {
-  --EVA-ROTATION-DURATION: 4s;
-  transform-style: preserve-3d;
-  animation: rotateRight var(--EVA-ROTATION-DURATION) linear infinite alternate;
-}
-
-.eva .head {
-  position: relative;
-  width: 6rem;
-  height: 4rem;
-  border-radius: 48% 53% 45% 55% / 79% 79% 20% 22%;
-  background: linear-gradient(to right, white 45%, gray);
-}
-
-.eva .eyeChamber {
-  width: 4.5rem;
-  height: 2.75rem;
-  position: relative;
-  left: 50%;
-  top: 55%;
-  border-radius: 45% 53% 45% 48% / 62% 59% 35% 34%;
-  background-color: #0c203c;
-  box-shadow: 0px 0px 2px 2px white, inset 0px 0px 0px 2px black;
-  transform: translate(-50%, -50%);
-  animation: moveRight var(--EVA-ROTATION-DURATION) linear infinite alternate;
-}
-
-.eva .eye {
-  width: 1.2rem;
-  height: 1.5rem;
-  position: absolute;
-  border-radius: 50%;
-}
-
-.eva .eye:first-child {
-  left: 12px;
-  top: 50%;
-  background: repeating-linear-gradient(65deg, #9bdaeb 0px, #9bdaeb 1px, white 2px);
-  box-shadow: inset 0px 0px 5px #04b8d5, 0px 0px 15px 1px #0bdaeb;
-  transform: translate(0, -50%) rotate(-65deg);
-}
-
-.eva .eye:nth-child(2) {
-  right: 12px;
-  top: 50%;
-  background: repeating-linear-gradient(-65deg, #9bdaeb 0px, #9bdaeb 1px, white 2px);
-  box-shadow: inset 0px 0px 5px #04b8d5, 0px 0px 15px 1px #0bdaeb;
-  transform: translate(0, -50%) rotate(65deg);
-}
-
-.eva .body {
-  width: 6rem;
-  height: 8rem;
-  position: relative;
-  margin-block-start: 0.25rem;
-  border-radius: 47% 53% 45% 55% / 12% 9% 90% 88%;
-  background: linear-gradient(to right, white 35%, gray);
-}
-
-.eva .hand {
-  position: absolute;
-  left: -1.5rem;
-  top: 0.75rem;
-  width: 2rem;
-  height: 5.5rem;
-  border-radius: 40%;
-  background: linear-gradient(to left, white 15%, gray);
-  box-shadow: 5px 0px 5px rgba(0, 0, 0, 0.25);
-  transform: rotateY(55deg) rotateZ(10deg);
-}
-
-.eva .hand:first-child {
-  animation: compensateRotation var(--EVA-ROTATION-DURATION) linear infinite alternate;
-}
-
-.eva .hand:nth-child(2) {
-  left: 92%;
-  background: linear-gradient(to right, white 15%, gray);
-  transform: rotateY(55deg) rotateZ(-10deg);
-  animation: compensateRotationRight var(--EVA-ROTATION-DURATION) linear infinite alternate;
-}
-
-.eva .scannerThing {
-  width: 0;
-  height: 0;
-  position: absolute;
-  left: 60%;
-  top: 10%;
-  border-top: 180px solid #9bdaeb;
-  border-left: 250px solid transparent;
-  border-right: 250px solid transparent;
-  transform-origin: top left;
-  mask: linear-gradient(to right, white, transparent 35%);
-  animation: glow-eva 2s cubic-bezier(0.86, 0, 0.07, 1) infinite;
-}
-
-.eva .scannerOrigin {
-  position: absolute;
-  width: 8px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  left: 60%;
-  top: 10%;
-  background: #9bdaeb;
-  box-shadow: inset 0px 0px 5px rgba(0, 0, 0, 0.5);
-  animation: moveRight var(--EVA-ROTATION-DURATION) linear infinite;
-}
-
-@keyframes rotateRight { from { transform: rotateY(0deg); } to { transform: rotateY(25deg); } }
-@keyframes moveRight { from { transform: translate(-50%, -50%); } to { transform: translate(-40%, -50%); } }
-@keyframes compensateRotation { from { transform: rotateY(55deg) rotateZ(10deg); } to { transform: rotatey(30deg) rotateZ(10deg); } }
-@keyframes compensateRotationRight { from { transform: rotateY(55deg) rotateZ(-10deg); } to { transform: rotateY(70deg) rotateZ(-10deg); } }
-@keyframes glow-eva {
-  from { opacity: 0; }
-  20% { opacity: 1; }
-  45% { transform: rotate(-25deg); }
-  75% { transform: rotate(5deg); }
-  100% { opacity: 0; }
-}
-
-/* LOADING Text Animation Styles */
-.loader-text {
-  --ANIMATION-DELAY-MULTIPLIER: 70ms;
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
-  align-items: center;
-  overflow: hidden;
-  height: 3rem;
-}
-
-.loader-text span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 3rem;
-  transform: translateY(4rem);
-  animation: hideAndSeek 1s alternate infinite cubic-bezier(0.86, 0, 0.07, 1);
-}
-
-.loader-text .l { animation-delay: calc(var(--ANIMATION-DELAY-MULTIPLIER) * 0); }
-.loader-text .o { animation-delay: calc(var(--ANIMATION-DELAY-MULTIPLIER) * 1); }
-.loader-text .a { animation-delay: calc(var(--ANIMATION-DELAY-MULTIPLIER) * 2); }
-.loader-text .d { animation-delay: calc(var(--ANIMATION-DELAY-MULTIPLIER) * 3); }
-.loader-text .ispan { animation-delay: calc(var(--ANIMATION-DELAY-MULTIPLIER) * 4); margin-inline: 5px; }
-.loader-text .n { animation-delay: calc(var(--ANIMATION-DELAY-MULTIPLIER) * 5); }
-.loader-text .g { animation-delay: calc(var(--ANIMATION-DELAY-MULTIPLIER) * 6); }
-
-.loader-text .letter {
-  height: 2.5rem;
-  width: auto;
-}
-
-@keyframes hideAndSeek {
-  0% { transform: translateY(4rem); }
-  100% { transform: translateY(0rem); }
 }
 
 /* Shared Card Utility */
