@@ -31,7 +31,7 @@ export function ChatBubble() {
         setTimeout(() => inputRef.current?.focus(), 100);
         // Add initial message if chat is empty
         if (messages.length === 0) {
-            setMessages([{ role: 'model', content: "Hi there! I'm the QuizletPro AI Tutor. How can I help you with your NEET prep?" }]);
+            setMessages([{ role: 'model', content: "Hi there! I'm the Vidhyaly AI Tutor. How can I help you with your NEET prep?" }]);
         }
     }
   }, [isOpen, messages.length]);
@@ -90,7 +90,7 @@ export function ChatBubble() {
           <CardHeader className="flex flex-row items-center justify-between p-4 border-b">
             <div className="flex items-center gap-2">
                 <Bot className="text-primary h-6 w-6" />
-                <CardTitle className="text-lg">AI Tutor</CardTitle>
+                <CardTitle className="text-lg">Vidhyaly AI</CardTitle>
             </div>
             <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)}>
               <X className="h-5 w-5" />

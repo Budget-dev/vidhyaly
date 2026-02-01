@@ -150,12 +150,12 @@ export default function FlashcardPlayerPage() {
   const handleFlip = useCallback(() => setIsFlipped(prev => !prev), []);
 
   const handleShareCard = useCallback(async (card: NEETFlashcard) => {
-    const shareText = `Check out this flashcard from QuizletPro!\n\nSubject: ${subject}\nChapter: ${chapter}\n\nFront: "${card.front}"`;
+    const shareText = `Check out this flashcard from Vidhyaly!\n\nSubject: ${subject}\nChapter: ${chapter}\n\nFront: "${card.front}"`;
     const shareUrl = window.location.href;
 
     try {
         if (navigator.share) {
-            await navigator.share({ title: 'QuizletPro Flashcard', text: shareText, url: shareUrl });
+            await navigator.share({ title: 'Vidhyaly Flashcard', text: shareText, url: shareUrl });
         } else {
             throw new Error('Fallback to clipboard');
         }

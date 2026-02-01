@@ -30,7 +30,7 @@ export function Differentiators() {
       <div className="container mx-auto max-w-7xl px-4">
         <div className="mb-12 text-center">
           <h2 className="font-headline text-4xl font-extrabold tracking-tighter text-primary sm:text-5xl">
-            Why <span className="text-gradient">QuizPro</span> is Different
+            Why <span className="text-gradient">Vidhyaly</span> is Different
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
             We've built a smarter way to learn, not just memorize.

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -68,7 +67,7 @@ export function Hero() {
             
             <Link href="/features" scroll={false} className="cta-underline group">
               <span className="hover-underline-animation">
-                See How It Works
+                See How Vidhyaly Works
               </span>
               <svg id="arrow-horizontal" xmlns="http://www.w3.org/2000/svg" width="30" height="10" viewBox="0 0 46 16">
                 <path id="Path_10" data-name="Path 10" d="M8,0,6.545,1.455l5.506,5.506H-30V9.039H12.052L6.545,14.545,8,16l8-8Z" transform="translate(30)" fill="currentColor" />
@@ -87,7 +86,7 @@ export function Hero() {
                         <Bot size={52} strokeWidth={1.5} className="text-primary" />
                         <BrainCircuit size={24} className="text-accent/80" />
                     </div>
-                    <p className="font-accent font-bold text-lg mt-2">AI Tutor</p>
+                    <p className="font-accent font-bold text-lg mt-2">Vidhyaly AI</p>
                     <p className="text-xs text-muted-foreground">Get NEET concepts explained</p>
                 </div>
             </div>

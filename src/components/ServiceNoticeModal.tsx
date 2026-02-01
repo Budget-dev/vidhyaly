@@ -43,7 +43,7 @@ export function ServiceNoticeModal() {
             Study Assistant Status
           </DialogTitle>
           <DialogDescription className="pt-4 text-base leading-relaxed">
-            Welcome to QuizletPro! We are currently operating in a limited beta phase. 
+            Welcome to Vidhyaly! We are currently operating in a limited beta phase. 
             To ensure high-quality support for all students while managing our AI infrastructure costs, 
             some advanced features like the AI Tutor and Live Teacher may have usage limits or occasional downtime.
           </DialogDescription>

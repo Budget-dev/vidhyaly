@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
@@ -159,7 +158,7 @@ export default function AiTutorPage() {
           <div className="flex items-center justify-between mb-1">
             <h2 className="text-xs font-black flex items-center gap-2 tracking-tight uppercase text-slate-900">
               <Bot className="h-4 w-4 text-[#8B5CF6]" />
-              AI Study Assistant
+              Vidhyaly AI Tutor
             </h2>
             {aiConfig && (
               <Badge variant="outline" className="text-[9px] h-5 border-slate-200 bg-white px-2">

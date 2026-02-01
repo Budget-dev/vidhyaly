@@ -10,7 +10,7 @@ import { ServiceNoticeModal } from '@/components/ServiceNoticeModal';
 import { AIStatusBanner } from '@/components/AIStatusBanner';
 
 export const metadata: Metadata = {
-  title: 'QuizletPro - LEARN WITH FUN',
+  title: 'Vidhyaly - LEARN WITH FUN',
   description: 'The intelligent study platform built for ambitious learners who demand more than memorization.',
 };
 

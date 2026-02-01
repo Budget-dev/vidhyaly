@@ -141,7 +141,7 @@ export default function SignUpPage() {
         <Card>
           <CardHeader className="text-center">
             <CardTitle className="text-3xl font-bold">Create Your Account</CardTitle>
-            <CardDescription>Join QuizletPro and start your journey to success.</CardDescription>
+            <CardDescription>Join Vidhyaly and start your journey to success.</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-6">

@@ -75,7 +75,7 @@ export function Footer() {
       <div className="container mx-auto mt-12 max-w-7xl border-t border-border/20 px-4 pt-8">
         <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
           <p className="text-center text-xs text-muted-foreground">
-            © {year} QuizletPro. All rights reserved.
+            © {year} Vidhyaly. All rights reserved.
           </p>
           <div className="flex gap-6">
             <Link href="#" className="text-xs text-muted-foreground hover:text-primary transition-colors">Privacy Policy</Link>

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,7 +17,7 @@ export default function AboutPage() {
           Our <span className="text-gradient">Mission</span>
         </h1>
         <p className="mt-6 text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-          QuizletPro was founded on a simple principle: <strong>memorization is not mastery.</strong> 
+          Vidhyaly was founded on a simple principle: <strong>memorization is not mastery.</strong> 
           We use generative AI to bridge the gap between reading information and understanding it deeply.
         </p>
       </div>
@@ -47,7 +46,7 @@ export default function AboutPage() {
           <div className="prose prose-slate max-w-none text-muted-foreground">
             <p>
               Built on the backbone of <strong>Google Cloud Platform (GCP)</strong> and <strong>Firebase</strong>, 
-              QuizletPro is architected to support millions of concurrent learners. Unlike traditional 
+              Vidhyaly is architected to support millions of concurrent learners. Unlike traditional 
               educational tools, our infrastructure scales elastically.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-8">

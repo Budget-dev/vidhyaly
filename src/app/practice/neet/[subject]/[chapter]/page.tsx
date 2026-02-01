@@ -189,10 +189,10 @@ export default function MCQPracticePage() {
     const isPerfectScore = accuracy === 100 && shuffledMCQs.length >= 10;
     
     const handleShareAchievement = async () => {
-        const shareText = `I got a perfect score on the ${chapter} quiz on QuizletPro! 🏆`;
+        const shareText = `I got a perfect score on the ${chapter} quiz on Vidhyaly! 🏆`;
         const shareUrl = window.location.href;
         const shareData = {
-            title: 'QuizletPro Achievement!',
+            title: 'Vidhyaly Achievement!',
             text: shareText,
             url: shareUrl,
         };

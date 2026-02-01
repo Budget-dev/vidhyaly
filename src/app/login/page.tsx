@@ -116,7 +116,7 @@ export default function LoginPage() {
           <Card>
             <CardHeader className="text-center">
               <CardTitle className="text-3xl font-bold">Welcome Back!</CardTitle>
-              <CardDescription>Log in to your QuizletPro account to continue learning.</CardDescription>
+              <CardDescription>Log in to your Vidhyaly account to continue learning.</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-6">

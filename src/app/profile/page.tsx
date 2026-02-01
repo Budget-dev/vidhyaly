@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -124,9 +123,9 @@ export default function ProfilePage() {
 
     const handleShare = async () => {
         const url = window.location.href;
-        const text = `Check out my learning progress on QuizletPro! I've earned ${achievements.length} achievements and my current streak is ${analytics?.currentStreak || 0} days.`;
+        const text = `Check out my learning progress on Vidhyaly! I've earned ${achievements.length} achievements and my current streak is ${analytics?.currentStreak || 0} days.`;
         const shareData = {
-            title: `${userProfile?.username}'s QuizletPro Profile`,
+            title: `${userProfile?.username}'s Vidhyaly Profile`,
             text: text,
             url: url,
         };

@@ -10,7 +10,7 @@ export function Cta() {
             Ready to <span className="text-gradient">Elevate</span> Your Learning?
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
-            Join millions of students and professionals who are already studying smarter with QuizPro.
+            Join millions of students and professionals who are already studying smarter with Vidhyaly.
           </p>
           <div className="mt-8 flex justify-center">
             <AnimatedButton href="/signup">

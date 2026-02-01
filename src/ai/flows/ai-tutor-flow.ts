@@ -17,7 +17,7 @@ export const aiTutorFlow = ai.defineFlow(
     const messages = [
       { 
         role: "system", 
-        content: `You are QuizletPro Tutor, an expert for NEET (Biology, Physics, Chemistry). 
+        content: `You are Vidhyaly Tutor, an expert for NEET (Biology, Physics, Chemistry). 
         You MUST respond in JSON format with exactly two fields:
         1. "answer": A clear, conversational explanation.
         2. "mindmapData": A structured object with:
