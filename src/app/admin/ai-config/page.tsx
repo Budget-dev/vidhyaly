@@ -141,13 +141,21 @@ export default function AIConfigPage() {
       // 1. Seed Flashcards
       flashcards.forEach((card) => {
         const cardRef = doc(collection(firestore, 'flashcards'));
-        batch.set(cardRef, { ...card, createdAt: serverTimestamp() });
+        batch.set(cardRef, { 
+          ...card, 
+          status: 'published',
+          createdAt: serverTimestamp() 
+        });
       });
 
       // 2. Seed MCQs
       mcqs.forEach((mcq) => {
         const mcqRef = doc(collection(firestore, 'mcqs'));
-        batch.set(mcqRef, { ...mcq, createdAt: serverTimestamp() });
+        batch.set(mcqRef, { 
+          ...mcq, 
+          status: 'published',
+          createdAt: serverTimestamp() 
+        });
       });
 
       // 3. Create Chapter Metadata for discovery

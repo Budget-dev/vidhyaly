@@ -34,18 +34,18 @@ service cloud.firestore {
     }
     
     // Content banks
+    // Allow public read for educational content to prevent crashes during study sessions
     match /flashcards/{id} {
-      allow read: if (resource == null || resource.data.status == 'published' || isAdmin());
+      allow read: if true;
       allow write: if isAdmin();
     }
     
     match /mcqs/{id} {
-      allow read: if (resource == null || resource.data.status == 'published' || isAdmin());
+      allow read: if true;
       allow write: if isAdmin();
     }
 
     // AI-Generated Lessons (Whiteboard)
-    // ALLOW: Everyone to read, and any student to "create" a lesson (to populate the cache)
     match /lessons/{lessonId} {
       allow read: if true;
       allow create: if request.auth != null;
