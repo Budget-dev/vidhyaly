@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useCallback } from "react";
@@ -18,6 +17,7 @@ import {
 import { 
   Sheet, 
   SheetContent, 
+  SheetDescription,
   SheetHeader, 
   SheetTitle, 
   SheetTrigger 
@@ -173,7 +173,12 @@ export function Header() {
               </SheetTrigger>
               <SheetContent side="left" className="w-[280px] p-0">
                 <SheetHeader className="p-6 border-b text-left">
-                  <Logo />
+                  <SheetTitle>
+                    <Logo />
+                  </SheetTitle>
+                  <SheetDescription className="sr-only">
+                    Access Vidhyaly's study tools and subject areas.
+                  </SheetDescription>
                 </SheetHeader>
                 <div className="flex flex-col p-4 space-y-6 overflow-y-auto h-[calc(100vh-80px)]">
                   <div>
