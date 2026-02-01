@@ -25,7 +25,7 @@ export function Hero() {
   const conversionLink = user ? "/practice-tests" : "/signup";
 
   return (
-    <section className="relative flex min-h-[calc(100vh-64px)] w-full items-center justify-center overflow-hidden py-12 md:py-20 lg:py-0">
+    <section className="relative flex min-h-[calc(100vh-64px)] w-full items-center justify-center overflow-hidden py-8 md:py-12 lg:py-0">
       <div className="absolute inset-0 h-full w-full animated-gradient" />
       <div className="absolute inset-0 bg-background/80" />
 
@@ -43,7 +43,7 @@ export function Hero() {
       <HeroBackgroundIcons />
 
       <div className="relative z-10 mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 md:grid-cols-2">
-        <div className="flex flex-col items-start gap-6 animate-fade-in-up">
+        <div className="flex flex-col items-start gap-5 animate-fade-in-up md:-mt-8">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2 rounded-full border border-border bg-secondary/50 px-4 py-1.5 shadow-sm">
                 <span className="relative flex h-2 w-2">
@@ -61,7 +61,7 @@ export function Hero() {
           <p className="max-w-md text-lg text-muted-foreground font-medium leading-relaxed">
             The intelligent study platform built for ambitious learners who demand more than memorization.
           </p>
-          <div className="flex w-full flex-col gap-6 sm:w-auto sm:flex-row sm:items-center mt-4">
+          <div className="flex w-full flex-col gap-5 sm:w-auto sm:flex-row sm:items-center mt-2">
             <AnimatedButton href={conversionLink}>
               {user ? "Continue Studying" : "Start Learning Free"}
             </AnimatedButton>
@@ -76,9 +76,9 @@ export function Hero() {
             </Link>
           </div>
         </div>
-        <div className="relative hidden h-[600px] w-full md:block animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
+        <div className="relative hidden h-[550px] w-full md:block animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
             {/* AI Tutor Card */}
-            <div className="absolute top-10 right-0 h-48 w-60 rounded-2xl bg-white/10 p-4 shadow-soft backdrop-blur-lg border border-white/20 transform -rotate-12 transition-transform hover:scale-110 hover:rotate-0 z-20">
+            <div className="absolute top-4 right-0 h-48 w-60 rounded-2xl bg-white/10 p-4 shadow-soft backdrop-blur-lg border border-white/20 transform -rotate-12 transition-transform hover:scale-110 hover:rotate-0 z-20">
                 <div className="flex flex-col h-full items-center justify-center text-center text-foreground">
                     <div className="flex items-end gap-2">
                         <svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -93,7 +93,7 @@ export function Hero() {
             </div>
 
             {/* Flashcards Card */}
-            <div className="absolute top-1/3 left-0 h-64 w-64 rounded-3xl bg-white/10 p-4 shadow-soft backdrop-blur-lg border border-white/20 transform rotate-6 transition-transform hover:scale-110 hover:rotate-0 z-10">
+            <div className="absolute top-[25%] left-0 h-64 w-64 rounded-3xl bg-white/10 p-4 shadow-soft backdrop-blur-lg border border-white/20 transform rotate-6 transition-transform hover:scale-110 hover:rotate-0 z-10">
                  <div className="h-full w-full relative">
                     <div className="absolute top-0 left-0 w-full h-full p-4 border rounded-2xl bg-secondary/50 transform -rotate-6">
                         <p className="font-accent text-primary text-sm font-bold opacity-40">Mitochondria</p>
@@ -114,7 +114,7 @@ export function Hero() {
             </div>
 
             {/* Practice Tests Card */}
-            <div className="absolute bottom-10 right-10 h-44 w-56 rounded-2xl bg-white/10 p-5 shadow-soft backdrop-blur-lg border border-white/20 transform rotate-12 transition-transform hover:scale-110 hover:rotate-0 z-20">
+            <div className="absolute bottom-4 right-10 h-44 w-56 rounded-2xl bg-white/10 p-5 shadow-soft backdrop-blur-lg border border-white/20 transform rotate-12 transition-transform hover:scale-110 hover:rotate-0 z-20">
                 <div className="flex flex-col h-full justify-center text-foreground">
                     <div className="flex items-center gap-2">
                         <CheckCircle size={16} className="text-green-500" />

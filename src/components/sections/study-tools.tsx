@@ -1,3 +1,4 @@
+
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ArrowRight, Book, BrainCircuit, Users, ShieldCheck, Sparkle, StickyNote } from 'lucide-react';
@@ -78,8 +79,8 @@ const ToolCard = ({ tool }: { tool: (typeof tools)[0] }) => {
 
 export function StudyTools() {
   return (
-    <section className="container mx-auto max-w-7xl py-24 px-4 sm:py-32">
-      <div className="mb-12 text-center">
+    <section className="container mx-auto max-w-7xl py-16 px-4 sm:py-20">
+      <div className="mb-10 text-center">
         <h2 className="font-headline text-4xl font-extrabold tracking-tighter text-primary sm:text-5xl">
           The Ultimate <span className="text-gradient">Study Toolkit</span>
         </h2>

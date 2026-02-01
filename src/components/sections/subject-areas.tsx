@@ -1,3 +1,4 @@
+
 'use client';
 
 import Image from 'next/image';
@@ -34,8 +35,8 @@ const exams = [
 
 export function SubjectAreas() {
   return (
-    <section className="container mx-auto max-w-7xl py-24 px-4 sm:py-32">
-      <div className="mb-12">
+    <section className="container mx-auto max-w-7xl py-16 px-4 sm:py-20">
+      <div className="mb-10">
         <h2 className="font-headline text-4xl font-extrabold tracking-tighter text-primary sm:text-5xl">
           Explore <span className="text-gradient">Our Exams</span>
         </h2>
@@ -43,7 +44,7 @@ export function SubjectAreas() {
           Specialized study paths for India&apos;s toughest competitive exams.
         </p>
       </div>
-      <div className="grid h-auto md:h-[600px] grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid h-auto md:h-[550px] grid-cols-1 md:grid-cols-3 gap-6">
         {exams.map((exam, index) => {
           const examImage = placeHolderImages.find(img => img.imageHint === exam.hint);
           let gridClass = '';
@@ -58,7 +59,7 @@ export function SubjectAreas() {
             <Link 
               href={exam.href} 
               key={exam.id} 
-              className={`group relative overflow-hidden rounded-lg shadow-soft min-h-[300px] md:min-h-0 ${gridClass} ${exam.isComingSoon ? 'cursor-default grayscale opacity-80' : 'hover:shadow-lg'}`}
+              className={`group relative overflow-hidden rounded-lg shadow-soft min-h-[280px] md:min-h-0 ${gridClass} ${exam.isComingSoon ? 'cursor-default grayscale opacity-80' : 'hover:shadow-lg'}`}
               onClick={(e) => exam.isComingSoon && e.preventDefault()}
             >
               {examImage && (

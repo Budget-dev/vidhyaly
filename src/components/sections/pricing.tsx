@@ -1,3 +1,4 @@
+
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
@@ -51,8 +52,8 @@ const tiers = [
 
 export function Pricing() {
   return (
-    <section className="container mx-auto max-w-7xl py-24 px-4 sm:py-32">
-      <div className="mb-16 text-center">
+    <section className="container mx-auto max-w-7xl py-16 px-4 sm:py-20">
+      <div className="mb-12 text-center">
         <h2 className="font-headline text-4xl font-extrabold tracking-tighter text-primary sm:text-5xl">
           Choose Your <span className="text-gradient">Success Plan</span>
         </h2>
@@ -67,7 +68,7 @@ export function Pricing() {
             key={tier.name} 
             className="bg-white p-2.5 rounded-[16px] shadow-[0_30px_30px_-25px_rgba(0,38,255,0.2)] max-w-[320px] w-full border border-border/50 transition-transform hover:scale-[1.02]"
           >
-            <div className="bg-[#ecf0ff] p-6 pt-12 rounded-[12px] relative flex flex-col h-full min-h-[520px]">
+            <div className="bg-[#ecf0ff] p-6 pt-12 rounded-[12px] relative flex flex-col h-full min-h-[500px]">
               {/* Floating Pricing Badge */}
               <span className="absolute top-0 right-0 bg-[#bed6fb] rounded-l-full py-2.5 px-4 flex items-center font-bold text-[#425475] text-xl shadow-sm">
                 <span>
@@ -106,7 +107,7 @@ export function Pricing() {
               </ul>
               
               {/* Action Button */}
-              <div className="mt-10">
+              <div className="mt-8">
                 <Link 
                   className={cn(
                     "block text-center py-3.5 px-4 rounded-lg w-full font-bold transition-all duration-200 text-white shadow-md",
@@ -124,7 +125,7 @@ export function Pricing() {
         ))}
       </div>
       
-      <div className="mt-16 text-center">
+      <div className="mt-12 text-center">
         <p className="text-sm text-muted-foreground">
           All plans include access to our public NEET question bank.
         </p>

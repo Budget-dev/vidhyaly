@@ -1,3 +1,4 @@
+
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BarChart, Brain, Share2 } from 'lucide-react';
 import Image from 'next/image';
@@ -26,9 +27,9 @@ const features = [
 
 export function Differentiators() {
   return (
-    <section className="bg-secondary/20 py-24 sm:py-32">
+    <section className="bg-secondary/20 py-16 sm:py-20">
       <div className="container mx-auto max-w-7xl px-4">
-        <div className="mb-12 text-center">
+        <div className="mb-10 text-center">
           <h2 className="font-headline text-4xl font-extrabold tracking-tighter text-primary sm:text-5xl">
             Why <span className="text-gradient">Vidhyaly</span> is Different
           </h2>
