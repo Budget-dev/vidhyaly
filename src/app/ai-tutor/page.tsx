@@ -7,13 +7,14 @@ import { type AITutorInput, type MindmapData } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Bot, Loader2, Send, Mic, Square, ShieldCheck, Globe, BrainCircuit, Zap, ChevronRight, Layers } from 'lucide-react';
+import { Bot, Loader2, Send, Mic, Square, ShieldCheck, Globe, BrainCircuit, Zap, ChevronRight, Layers, LogOut } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/firebase/auth/use-user';
 import { useToast } from '@/hooks/use-toast';
 import { LoadingAnimation } from '@/components/ui/loading-animation';
 import ChatMessage from '@/components/ai/chat-message';
 import { Badge } from '@/components/ui/badge';
+import Link from 'next/link';
 
 interface Message {
   role: 'user' | 'model';
@@ -43,10 +44,12 @@ export default function AiTutorPage() {
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null);
 
+  // Critical Cleanup: Stop all audio when leaving
   useEffect(() => {
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = 'auto';
+      window.speechSynthesis.cancel();
     };
   }, []);
 
@@ -154,20 +157,24 @@ export default function AiTutorPage() {
       {/* LEFT PANEL: Chat (Independent Scroll) */}
       <div className="w-full lg:w-[40%] flex flex-col border-r bg-slate-50/50 overflow-hidden relative h-full">
         {/* Fixed Chat Header */}
-        <div className="flex-shrink-0 py-4 px-6 border-b bg-white/80 backdrop-blur-md flex flex-col justify-center min-h-[80px] z-20">
-          <div className="flex items-center justify-between mb-1">
-            <h2 className="text-xs font-black flex items-center gap-2 tracking-tight uppercase text-slate-900">
-              <Bot className="h-4 w-4 text-[#8B5CF6]" />
-              Vidhyaly AI Tutor
-            </h2>
-            {aiConfig && (
-              <Badge variant="outline" className="text-[9px] h-5 border-slate-200 bg-white px-2">
-                {aiConfig.exists ? <ShieldCheck className="h-2.5 w-2.5 mr-1 text-green-600" /> : <Globe className="h-2.5 w-2.5 mr-1" />}
-                {aiConfig.exists ? 'Workspace' : 'Standard'}
-              </Badge>
-            )}
+        <div className="flex-shrink-0 py-4 px-6 border-b bg-white/80 backdrop-blur-md flex items-center justify-between min-h-[80px] z-20">
+          <div className="flex flex-col">
+            <div className="flex items-center gap-2 mb-1">
+              <h2 className="text-xs font-black tracking-tight uppercase text-slate-900">
+                Vidhyaly AI Tutor
+              </h2>
+              {aiConfig && (
+                <Badge variant="outline" className="text-[9px] h-5 border-slate-200 bg-white px-2">
+                  {aiConfig.exists ? <ShieldCheck className="h-2.5 w-2.5 mr-1 text-green-600" /> : <Globe className="h-2.5 w-2.5 mr-1" />}
+                  {aiConfig.exists ? 'Workspace' : 'Standard'}
+                </Badge>
+              )}
+            </div>
+            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-[0.2em]">Active Mastery Protocol</p>
           </div>
-          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-[0.2em]">Mastery Protocol v2.0</p>
+          <Button variant="ghost" size="sm" asChild className="hover:bg-red-50 hover:text-red-600 font-bold text-[10px] uppercase">
+            <Link href="/"><LogOut className="h-3 w-3 mr-2" /> Exit</Link>
+          </Button>
         </div>
 
         {/* Scrollable Message List */}
@@ -198,6 +205,7 @@ export default function AiTutorPage() {
                 avatarIcon="👨‍🔬"
                 userInitials={userInitials}
                 onSpeak={(text) => {
+                  window.speechSynthesis.cancel(); // Stop overlap
                   const ut = new SpeechSynthesisUtterance(text);
                   window.speechSynthesis.speak(ut);
                 }}

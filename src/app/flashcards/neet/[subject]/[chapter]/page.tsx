@@ -16,8 +16,10 @@ import { isToday, isYesterday } from 'date-fns';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { useToast } from '@/hooks/use-toast';
+import { ChevronLeft } from 'lucide-react';
 
-const shuffleArray = <T,>(array: T[]): T[] => {
+const shuffleArray = <T,>(array: T[] | null | undefined): T[] => {
+  if (!array) return [];
   const newArray = [...array];
   for (let i = newArray.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -60,7 +62,7 @@ export default function FlashcardPlayerPage() {
   const { data: originalFlashcards, isLoading, error } = useCollection<NEETFlashcard>(flashcardsQuery);
 
   const cards = useMemo(() => {
-    if (!originalFlashcards) return [];
+    if (!originalFlashcards || originalFlashcards.length === 0) return [];
     return shuffleArray(originalFlashcards);
   }, [originalFlashcards]);
   
@@ -83,7 +85,6 @@ export default function FlashcardPlayerPage() {
   const updateStreak = useCallback((userId: string, cardIndex: number) => {
     if (!firestore) return;
 
-    // Use functional update to avoid re-triggering effects that depend on updateStreak
     setStudiedInSession(prev => {
       if (prev.has(cardIndex)) return prev;
       
@@ -195,6 +196,17 @@ export default function FlashcardPlayerPage() {
 
   return (
     <div className="container mx-auto flex flex-col items-center justify-center min-h-screen py-8 px-4">
+      <div className="w-full max-w-lg mb-6 flex items-center justify-between">
+        <Button variant="ghost" size="sm" asChild>
+          <Link href={`/flashcards/neet/${subject}`} className="flex items-center gap-2">
+            <ChevronLeft className="h-4 w-4" /> Back to Curriculum
+          </Link>
+        </Button>
+        <p className="text-sm text-muted-foreground font-black uppercase tracking-widest">
+          {count > 0 ? `Card ${current} / ${count}` : ''}
+        </p>
+      </div>
+
       <Carousel setApi={setApi} className="w-full max-w-lg">
         <CarouselContent>
           {cards.map((card, index) => (
@@ -213,30 +225,16 @@ export default function FlashcardPlayerPage() {
           ))}
         </CarouselContent>
       </Carousel>
-
-      <div className="text-center my-6">
-        <p className="text-sm text-muted-foreground font-semibold">
-          {count > 0 ? `Card ${current} of ${count}` : ''}
-        </p>
-      </div>
       
-      <div className="flex w-full max-w-xs sm:max-w-sm items-center justify-center gap-4">
+      <div className="flex w-full max-w-xs sm:max-w-sm items-center justify-center gap-4 mt-8">
         <Button variant="outline" size="lg" onClick={() => api?.scrollPrev()} disabled={!api?.canScrollPrev()}>
           Previous
         </Button>
-        <Button variant="secondary" size="lg" onClick={handleFlip} className="w-full">
-          Flip
+        <Button variant="secondary" size="lg" onClick={handleFlip} className="w-full font-bold">
+          Flip Card
         </Button>
         <Button variant="outline" size="lg" onClick={() => api?.scrollNext()} disabled={!api?.canScrollNext()}>
           Next
-        </Button>
-      </div>
-       
-      <div className="mt-12 text-center">
-        <Button variant="ghost" asChild>
-          <Link href={`/flashcards/neet/${encodeURIComponent(subject)}`}>
-            Back to Chapters
-          </Link>
         </Button>
       </div>
     </div>

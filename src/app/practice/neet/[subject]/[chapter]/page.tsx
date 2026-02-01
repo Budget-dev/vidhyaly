@@ -12,7 +12,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
-import { CheckCircle, XCircle, ChevronRight, Repeat, Trophy, Share2 } from 'lucide-react';
+import { CheckCircle, XCircle, ChevronRight, Repeat, Trophy, Share2, ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { isToday, isYesterday } from 'date-fns';
@@ -20,7 +20,8 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { useToast } from '@/hooks/use-toast';
 
-const shuffleArray = <T,>(array: T[]): T[] => {
+const shuffleArray = <T,>(array: T[] | null | undefined): T[] => {
+  if (!array) return [];
   const newArray = [...array];
   for (let i = newArray.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -63,7 +64,7 @@ export default function MCQPracticePage() {
   const { data: mcqs, isLoading, error } = useCollection<NEETMCQ>(mcqsQuery);
 
   const shuffledMCQs = useMemo(() => {
-    if (!mcqs) return [];
+    if (!mcqs || mcqs.length === 0) return [];
     return shuffleArray(mcqs);
   }, [mcqs]);
 
@@ -154,7 +155,7 @@ export default function MCQPracticePage() {
   };
 
 
-  if (isLoading || (mcqs && shuffledMCQs.length === 0)) {
+  if (isLoading) {
     return (
       <div className="container mx-auto max-w-2xl py-12 px-4 sm:py-16">
         <Skeleton className="h-8 w-3/4 mb-4" />
@@ -256,18 +257,22 @@ export default function MCQPracticePage() {
   return (
     <div className="container mx-auto max-w-2xl min-h-[calc(100vh-150px)] py-8 px-4">
         <div className="w-full mb-6">
-            <div className="flex justify-between items-center mb-2">
-                <h1 className="text-sm font-semibold text-primary">{chapter}</h1>
-                <p className="text-sm font-semibold text-muted-foreground">
-                    Question {currentQuestionIndex + 1} of {shuffledMCQs.length}
+            <div className="flex justify-between items-center mb-4">
+                <Button variant="ghost" size="sm" asChild>
+                  <Link href={`/practice/neet/${subject}`} className="flex items-center gap-2">
+                    <ChevronLeft className="h-4 w-4" /> Exit Practice
+                  </Link>
+                </Button>
+                <p className="text-sm font-black uppercase tracking-widest text-muted-foreground">
+                    Q {currentQuestionIndex + 1} / {shuffledMCQs.length}
                 </p>
             </div>
             <Progress value={progress} className="w-full" />
         </div>
 
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden shadow-soft">
             <CardHeader>
-                <CardTitle className="text-lg md:text-xl leading-relaxed">{currentQuestion.question}</CardTitle>
+                <CardTitle className="text-lg md:text-xl leading-relaxed font-bold">{currentQuestion.question}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
                 {currentQuestion.options.map((option, index) => {
@@ -293,7 +298,7 @@ export default function MCQPracticePage() {
                             disabled={isAnswered}
                             className={cn(
                                 "flex items-center w-full h-auto justify-start text-left text-base p-4 whitespace-normal rounded-lg border-2 transition-all duration-300",
-                                "disabled:opacity-100 disabled:cursor-default",
+                                "disabled:opacity-100 disabled:cursor-default font-bold",
                                 stateClass
                             )}
                         >
@@ -319,9 +324,9 @@ export default function MCQPracticePage() {
         {isAnswered && (
             <>
                 <Separator className="my-6" />
-                <div className="p-4 bg-secondary rounded-lg">
-                    <h3 className="font-bold text-lg text-primary mb-2">Explanation</h3>
-                    <p className="text-muted-foreground">{currentQuestion.explanation}</p>
+                <div className="p-6 bg-secondary/50 rounded-xl border-2 border-dashed border-secondary">
+                    <h3 className="font-black text-xs uppercase tracking-widest text-primary mb-3">Concept Mastery</h3>
+                    <p className="text-muted-foreground text-sm leading-relaxed">{currentQuestion.explanation}</p>
                 </div>
             </>
         )}
@@ -331,17 +336,11 @@ export default function MCQPracticePage() {
                 size="lg"
                 onClick={handleNextQuestion}
                 disabled={!isAnswered}
-                className="w-full sm:w-auto"
+                className="w-full sm:w-auto font-bold h-12 px-8"
             >
                 {currentQuestionIndex === shuffledMCQs.length - 1 ? 'Finish Quiz' : 'Next Question'}
                 <ChevronRight className="ml-2 h-5 w-5" />
             </Button>
-        </div>
-        
-        <div className="text-center mt-12">
-            <p className="text-sm text-muted-foreground">
-                Note: These questions are for NEET practice based on NCERT syllabus.
-            </p>
         </div>
     </div>
   );
