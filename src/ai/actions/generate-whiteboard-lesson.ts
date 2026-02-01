@@ -1,16 +1,13 @@
 'use server';
 /**
  * @fileOverview An AI agent that generates a step-by-step whiteboard lesson.
- * Returns the generated data to the client for caching/saving.
+ * Handles generation and server-side caching to avoid client-side permission issues.
  */
-import { ai } from '@/ai/genkit';
 import {
-  WhiteboardLessonInputSchema,
-  WhiteboardLessonOutputSchema,
   type WhiteboardLessonOutput,
 } from '@/lib/types';
 import { getFirebaseServices } from '@/firebase/config';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { callOpenRouter } from '../lib/ai-provider';
 
 const systemPrompt = `You are a professional classroom teacher teaching students using a large, clean whiteboard.
@@ -39,7 +36,6 @@ TECHNICAL OUTPUT REQUIREMENTS:
 
 JSON Structure:
 {
-  "lessonId": "string_id",
   "steps": [
     {
       "step": 1,
@@ -52,7 +48,7 @@ JSON Structure:
 }
 `;
 
-export async function generateWhiteboardLesson(input: { subject: string; chapter: string; topic: string; userId?: string }): Promise<{ lesson: WhiteboardLessonOutput; isNew: boolean }> {
+export async function generateWhiteboardLesson(input: { subject: string; chapter: string; topic: string; userId?: string }): Promise<WhiteboardLessonOutput> {
   const { firestore } = getFirebaseServices();
   const lessonId = `${input.subject}_${input.chapter}_${input.topic}`.toLowerCase().replace(/\s+/g, '_');
   const lessonRef = doc(firestore, 'lessons', lessonId);
@@ -62,13 +58,10 @@ export async function generateWhiteboardLesson(input: { subject: string; chapter
   if (lessonSnap.exists()) {
     const data = lessonSnap.data();
     return {
-      lesson: {
-        ...data,
-        lessonId: lessonId,
-        createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : (data.createdAt || new Date().toISOString()),
-      } as WhiteboardLessonOutput,
-      isNew: false
-    };
+      ...data,
+      lessonId: lessonId,
+      createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : (data.createdAt || new Date().toISOString()),
+    } as WhiteboardLessonOutput;
   }
 
   // 2. If not found, generate the lesson using OpenRouter bridge
@@ -86,8 +79,15 @@ export async function generateWhiteboardLesson(input: { subject: string; chapter
   const generatedData = {
     ...result,
     lessonId: lessonId,
-    createdAt: new Date().toISOString(), // Use string for POJO safety
-  } as WhiteboardLessonOutput;
+    createdAt: serverTimestamp(),
+  };
 
-  return { lesson: generatedData, isNew: true };
+  // 3. Save to Firestore on the server to ensure atomic caching
+  await setDoc(lessonRef, generatedData);
+
+  return {
+    ...result,
+    lessonId: lessonId,
+    createdAt: new Date().toISOString(),
+  } as WhiteboardLessonOutput;
 }

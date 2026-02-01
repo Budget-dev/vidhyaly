@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -17,10 +16,6 @@ import { useUser } from '@/firebase/auth/use-user';
 import Link from 'next/link';
 import type { WhiteboardLessonOutput } from '@/lib/types';
 import { LoadingAnimation } from '@/components/ui/loading-animation';
-import { getFirebaseServices } from '@/firebase/config';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
 import { Badge } from '@/components/ui/badge';
 
 const lessonFormSchema = z.object({
@@ -59,62 +54,24 @@ export default function LiveTeacherPage() {
     setGeneratedLesson(null);
     
     try {
-      // Step 1: Call Server Action to generate or fetch cached lesson
-      const { lesson, isNew } = await generateWhiteboardLesson({
+      // The server action now handles both generation and caching securely.
+      const lesson = await generateWhiteboardLesson({
         ...data,
         userId: user.uid
       });
       
-      if (isNew) {
-        const { firestore } = getFirebaseServices();
-        const lessonRef = doc(firestore, 'lessons', lesson.lessonId);
-        const firestoreData = {
-          ...lesson,
-          createdAt: serverTimestamp(),
-        };
-        
-        // Step 2: Write newly generated lesson to client (to pass Auth context to Security Rules)
-        // Note: Mutation is NOT awaited to leverage optimistic updates and background sync.
-        setDoc(lessonRef, firestoreData)
-          .then(() => {
-            setGeneratedLesson(lesson);
-            toast({
-              title: 'Lesson Ready!',
-              description: `Your lesson on "${data.topic}" is ready to view.`,
-            });
-          })
-          .catch(async (serverError) => {
-            // Construct and emit contextual Permission Error for the write operation
-            const permissionError = new FirestorePermissionError({
-              path: lessonRef.path,
-              operation: 'create',
-              requestResourceData: firestoreData
-            });
-            errorEmitter.emit('permission-error', permissionError);
-          });
-      } else {
-        setGeneratedLesson(lesson);
-        toast({
-          title: 'Lesson Ready!',
-          description: `Your lesson on "${data.topic}" is ready to view.`,
-        });
-      }
+      setGeneratedLesson(lesson);
+      toast({
+        title: 'Lesson Ready!',
+        description: `Your lesson on "${data.topic}" is ready to view.`,
+      });
 
     } catch (error: any) {
-      // Handle standard permission errors that might be thrown from the Server Action call
-      if (error.code === 'permission-denied' || error.message?.toLowerCase().includes('permission')) {
-        const permissionError = new FirestorePermissionError({
-          path: `lessons/${data.subject}_${data.chapter}_${data.topic}`.toLowerCase().replace(/\s+/g, '_'),
-          operation: 'get'
-        });
-        errorEmitter.emit('permission-error', permissionError);
-      } else {
-        toast({
-          variant: 'destructive',
-          title: 'Generation Failed',
-          description: error.message || 'An error occurred while generating the lesson. Please try again.',
-        });
-      }
+      toast({
+        variant: 'destructive',
+        title: 'Generation Failed',
+        description: error.message || 'An error occurred while generating the lesson. Please try again.',
+      });
     } finally {
         setIsLoading(false);
     }
@@ -127,10 +84,10 @@ export default function LiveTeacherPage() {
   if (!user) {
     return (
        <div className="container mx-auto text-center py-16">
-            <h2 className="text-2xl font-bold">Please Log In</h2>
-            <p className="text-muted-foreground mt-2">You need to be logged in to use the AI Teacher.</p>
-            <Button asChild className="mt-4">
-                <Link href="/login">Log In</Link>
+            <h2 className="text-2xl font-bold text-primary">Access Restricted</h2>
+            <p className="text-muted-foreground mt-2">Log in to Vidhyaly to start interactive whiteboard lessons.</p>
+            <Button asChild className="mt-6 font-bold bg-primary h-12 shadow-lg">
+                <Link href="/login">Authenticate to Continue</Link>
             </Button>
        </div>
     );
@@ -155,11 +112,11 @@ export default function LiveTeacherPage() {
         )}
       </div>
 
-      <Card>
+      <Card className="shadow-soft border-slate-100">
         <CardHeader>
-          <CardTitle>Create a New Lesson</CardTitle>
+          <CardTitle className="text-lg">Create a New Lesson</CardTitle>
           <CardDescription>
-            Tell the AI what you want to learn. If a lesson already exists, it will be loaded instantly.
+            Tell Vidhyaly what you want to learn. Lessons are cached for instant access once generated.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -170,47 +127,49 @@ export default function LiveTeacherPage() {
                 name="subject"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Subject</FormLabel>
+                    <FormLabel className="text-xs font-bold uppercase text-slate-500">Subject</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g., Physics" {...field} />
+                      <Input placeholder="e.g., Physics" {...field} className="h-12 focus-visible:ring-[#8B5CF6]" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-              <FormField
-                control={form.control}
-                name="chapter"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Chapter</FormLabel>
-                    <FormControl>
-                      <Input placeholder="e.g., Electrostatics" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="topic"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Topic</FormLabel>
-                    <FormControl>
-                      <Input placeholder="e.g., Capacitance" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <Button type="submit" size="lg" className="w-full font-bold" disabled={isLoading}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <FormField
+                    control={form.control}
+                    name="chapter"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel className="text-xs font-bold uppercase text-slate-500">Chapter</FormLabel>
+                        <FormControl>
+                        <Input placeholder="e.g., Electrostatics" {...field} className="h-12 focus-visible:ring-[#8B5CF6]" />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                <FormField
+                    control={form.control}
+                    name="topic"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel className="text-xs font-bold uppercase text-slate-500">Topic</FormLabel>
+                        <FormControl>
+                        <Input placeholder="e.g., Capacitance" {...field} className="h-12 focus-visible:ring-[#8B5CF6]" />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+              </div>
+              <Button type="submit" size="lg" className="w-full font-bold h-12 bg-[#8B5CF6] hover:bg-[#7C3AED] shadow-xl shadow-[#8B5CF6]/20 transition-all active:scale-[0.98]" disabled={isLoading}>
                 {isLoading ? (
                   <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                 ) : (
                   <Wand2 className="mr-2 h-5 w-5" />
                 )}
-                Generate Lesson
+                Generate Interactive Lesson
               </Button>
             </form>
           </Form>
@@ -218,21 +177,21 @@ export default function LiveTeacherPage() {
       </Card>
 
       {generatedLesson && (
-        <Card className="mt-8 bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800">
+        <Card className="mt-8 bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800 animate-in fade-in slide-in-from-bottom-4 duration-500">
             <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-green-700 dark:text-green-300">
                     <CheckCircle className="h-6 w-6" />
                     Lesson Ready!
                 </CardTitle>
-                <CardDescription className="text-green-600 dark:text-green-400">
-                    Your lesson has been generated and saved. You can start learning now or come back to it later.
+                <CardDescription className="text-green-600 dark:text-green-400 font-medium">
+                    The AI Teacher has prepared your lecture on "{form.getValues('topic')}".
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <Button asChild className="w-full font-bold">
+                <Button asChild className="w-full font-bold h-12 bg-green-600 hover:bg-green-700 text-white shadow-lg">
                     <Link href={`/live/whiteboard/${generatedLesson.lessonId}`}>
                         <Play className="mr-2 h-5 w-5" />
-                        Start Lesson
+                        Enter Classroom
                     </Link>
                 </Button>
             </CardContent>
