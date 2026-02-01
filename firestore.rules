@@ -12,29 +12,17 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
-    // --- ADMINISTRATIVE COLLECTIONS ---
-    // Syllabus hierarchy and content management
-    match /syllabus_subjects/{id} {
-      allow read: if true;
-      allow write: if isAdmin();
+    // Helper: Is Authenticated
+    function isAuthed() {
+      return request.auth != null;
     }
-    match /syllabus_units/{id} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-    match /syllabus_lessons/{id} {
+
+    // --- CURRICULUM DATA (Publicly Readable to prevent onboarding crashes) ---
+    match /chapters/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }
     
-    // Chapters metadata for curriculum navigation
-    match /chapters/{chapterId} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-    
-    // Content banks
-    // Allow public read for educational content to prevent crashes during study sessions
     match /flashcards/{id} {
       allow read: if true;
       allow write: if isAdmin();
@@ -45,19 +33,18 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // AI-Generated Lessons (Whiteboard)
-    match /lessons/{lessonId} {
+    match /lessons/{id} {
       allow read: if true;
-      allow create: if request.auth != null;
+      // Allow any authed user to "seed" a lesson, but only admin can edit/delete
+      allow create: if isAuthed();
       allow update, delete: if isAdmin();
     }
 
-    // --- USER COLLECTIONS ---
+    // --- USER DATA (Strictly Scoped to Owner) ---
     match /users/{userId} {
-      allow read: if true; 
+      allow read: if isAuthed(); // Allow profile lookup for groups
       allow write: if isOwner(userId);
       
-      // User-specific progress for lessons
       match /progress/{lessonId} {
         allow read, write: if isOwner(userId);
       }
@@ -67,15 +54,21 @@ service cloud.firestore {
       allow read, write: if isOwner(userId);
     }
     
+    // --- COLLABORATION ---
     match /group-messages/{messageId} {
-        allow read: if request.auth != null;
-        allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-        allow update, delete: if false;
+        allow read: if isAuthed();
+        allow create: if isAuthed() && request.resource.data.userId == request.auth.uid;
+        allow update, delete: if false; // Messages are immutable for now
     }
 
     match /settings/{settingId} {
       allow read: if true;
       allow write: if isAdmin();
     }
+    
+    // Legacy support for syllabus paths
+    match /syllabus_subjects/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /syllabus_units/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /syllabus_lessons/{id} { allow read: if true; allow write: if isAdmin(); }
   }
 }
