@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { LogOut, User as UserIcon, LayoutDashboard } from 'lucide-react';
+import { LogOut, User as UserIcon, LayoutDashboard, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 
@@ -56,33 +56,37 @@ export function UserMenu({ user }: UserMenuProps) {
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger>
-        <Avatar>
+        <Avatar className="cursor-pointer border-2 border-transparent hover:border-primary/20 transition-all">
           {user.photoURL ? (
             <AvatarImage src={user.photoURL} alt={user.displayName || 'User'} />
           ) : null}
-          <AvatarFallback>{getInitials(user.displayName)}</AvatarFallback>
+          <AvatarFallback className="bg-primary text-primary-foreground font-bold">{getInitials(user.displayName)}</AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="end" className="w-56 shadow-soft border-slate-200">
         <DropdownMenuLabel>
             <div className="flex flex-col space-y-1">
-                <p className="text-sm font-medium leading-none">{user.displayName || 'User'}</p>
-                <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
+                <p className="text-sm font-bold leading-none">{user.displayName || 'User'}</p>
+                <p className="text-xs leading-none text-muted-foreground truncate">{user.email}</p>
             </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => router.push('/practice-tests', { scroll: false })} className="cursor-pointer">
-          <LayoutDashboard className="mr-2 h-4 w-4" />
-          <span>Dashboard</span>
+        <DropdownMenuItem onSelect={() => router.push('/practice-tests', { scroll: false })} className="cursor-pointer py-2">
+          <LayoutDashboard className="mr-2 h-4 w-4 text-slate-500" />
+          <span className="font-medium">Dashboard</span>
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => router.push('/profile', { scroll: false })} className="cursor-pointer">
-          <UserIcon className="mr-2 h-4 w-4" />
-          <span>Profile</span>
+        <DropdownMenuItem onSelect={() => router.push('/profile', { scroll: false })} className="cursor-pointer py-2">
+          <UserIcon className="mr-2 h-4 w-4 text-slate-500" />
+          <span className="font-medium">Profile</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => router.push('/settings/ai', { scroll: false })} className="cursor-pointer py-2">
+          <Sparkles className="mr-2 h-4 w-4 text-[#8B5CF6]" />
+          <span className="font-medium">AI Workspace</span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={handleLogout} className="cursor-pointer text-red-500 focus:text-red-500">
+        <DropdownMenuItem onSelect={handleLogout} className="cursor-pointer text-red-500 focus:text-red-500 py-2">
           <LogOut className="mr-2 h-4 w-4" />
-          <span>Log Out</span>
+          <span className="font-bold uppercase tracking-wider text-[10px]">Log Out</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
