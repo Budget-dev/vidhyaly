@@ -40,6 +40,7 @@ export function useCollection<T = any>(
   const [error, setError] = useState<FirestoreError | Error | null>(null);
 
   useEffect(() => {
+    // Reset state when the query changes to prevent showing stale data from previous subjects/chapters
     if (!memoizedTargetRefOrQuery) {
       setData(null);
       setError(null);
@@ -63,8 +64,9 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       async (err: FirestoreError) => {
-        const path = 'path' in memoizedTargetRefOrQuery 
-          ? (memoizedTargetRefOrQuery as CollectionReference).path 
+        // Defensive: Check for path availability in Query vs Collection
+        const path = 'path' in (memoizedTargetRefOrQuery as any) 
+          ? (memoizedTargetRefOrQuery as any).path 
           : 'query';
           
         const contextualError = new FirestorePermissionError({
@@ -76,7 +78,7 @@ export function useCollection<T = any>(
         setData(null);
         setIsLoading(false);
 
-        // Emit the error to the global listener
+        // Emit the error to the global listener for production monitoring
         errorEmitter.emit('permission-error', contextualError);
       }
     );

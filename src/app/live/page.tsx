@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Loader2, Wand2, Play, CheckCircle, ShieldCheck, Globe } from 'lucide-react';
+import { Loader2, Wand2, Play, CheckCircle, ShieldCheck, Globe, Info } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { generateWhiteboardLesson } from '@/ai/actions/generate-whiteboard-lesson';
 import { getUserAIConfig } from '@/ai/actions/admin-actions';
@@ -54,23 +54,27 @@ export default function LiveTeacherPage() {
     setGeneratedLesson(null);
     
     try {
-      // The server action now handles both generation and caching securely.
       const lesson = await generateWhiteboardLesson({
         ...data,
         userId: user.uid
       });
       
+      if (!lesson || !lesson.steps || lesson.steps.length === 0) {
+          throw new Error("The AI Teacher couldn't structure this topic. Try rephrasing the topic or selecting a standard NEET subject.");
+      }
+
       setGeneratedLesson(lesson);
       toast({
         title: 'Lesson Ready!',
-        description: `Your lesson on "${data.topic}" is ready to view.`,
+        description: `The AI Teacher has prepared your lecture on "${data.topic}".`,
       });
 
     } catch (error: any) {
+      console.error("Generation Failed:", error);
       toast({
         variant: 'destructive',
-        title: 'Generation Failed',
-        description: error.message || 'An error occurred while generating the lesson. Please try again.',
+        title: 'Academic Sync Failed',
+        description: error.message || 'The AI service is currently at capacity. Please try again in a few minutes or switch models in your AI Workspace.',
       });
     } finally {
         setIsLoading(false);
@@ -78,15 +82,18 @@ export default function LiveTeacherPage() {
   };
   
   if (isUserLoading) {
-     return <div className="container mx-auto flex justify-center items-center h-screen"><LoadingAnimation /></div>;
+     return <div className="container mx-auto flex justify-center items-center min-h-[80vh]"><LoadingAnimation /></div>;
   }
   
   if (!user) {
     return (
-       <div className="container mx-auto text-center py-16">
-            <h2 className="text-2xl font-bold text-primary">Access Restricted</h2>
-            <p className="text-muted-foreground mt-2">Log in to Vidhyaly to start interactive whiteboard lessons.</p>
-            <Button asChild className="mt-6 font-bold bg-primary h-12 shadow-lg">
+       <div className="container mx-auto text-center py-24 px-4">
+            <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
+                <ShieldCheck className="h-10 w-10 text-primary" />
+            </div>
+            <h2 className="text-3xl font-black text-primary uppercase tracking-tighter">Access Restricted</h2>
+            <p className="text-muted-foreground mt-2 max-w-sm mx-auto font-medium">Log in to Vidhyaly to start interactive whiteboard lessons powered by AI.</p>
+            <Button asChild className="mt-8 font-black uppercase tracking-widest text-xs h-14 px-12 rounded-xl shadow-xl bg-primary active:scale-95 transition-all">
                 <Link href="/login">Authenticate to Continue</Link>
             </Button>
        </div>
@@ -94,32 +101,33 @@ export default function LiveTeacherPage() {
   }
 
   return (
-    <div className="container mx-auto max-w-xl py-12 px-4">
-      <div className="text-center mb-10">
-        <h1 className="font-headline text-5xl font-extrabold tracking-tighter text-primary">
+    <div className="container mx-auto max-w-xl py-12 px-4 md:py-20">
+      <div className="text-center mb-12 animate-in fade-in slide-in-from-top-4 duration-700">
+        <h1 className="font-headline text-5xl font-black tracking-tighter text-primary uppercase">
           Live AI Teacher
         </h1>
-        <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto">
-          Enter a topic, and our AI will generate a step-by-step whiteboard lesson for you to watch.
+        <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto font-medium leading-relaxed">
+          The ultimate interactive classroom. Enter any NEET topic and watch the AI explain it step-by-step.
         </p>
         {aiConfig && (
-          <div className="flex justify-center mt-4">
-            <Badge variant="outline" className="text-[10px] border-primary/20 bg-primary/5">
-              {aiConfig.exists ? <ShieldCheck className="h-3 w-3 mr-1 text-green-600" /> : <Globe className="h-3 w-3 mr-1" />}
-              AI Bridge: {aiConfig.exists ? 'Personal Workspace' : 'System Default'}
+          <div className="flex justify-center mt-6">
+            <Badge variant="outline" className="text-[10px] font-black uppercase tracking-widest border-primary/20 bg-primary/5 px-4 py-1.5 rounded-lg">
+              {aiConfig.exists ? <ShieldCheck className="h-3 w-3 mr-2 text-green-600" /> : <Globe className="h-3 w-3 mr-2 text-primary" />}
+              Bridge: {aiConfig.exists ? 'Personal Workspace' : 'System Default'}
             </Badge>
           </div>
         )}
       </div>
 
-      <Card className="shadow-soft border-slate-100">
-        <CardHeader>
-          <CardTitle className="text-lg">Create a New Lesson</CardTitle>
-          <CardDescription>
-            Tell Vidhyaly what you want to learn. Lessons are cached for instant access once generated.
+      <Card className="shadow-soft border-slate-100 overflow-hidden relative">
+        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary via-accent to-primary" />
+        <CardHeader className="bg-slate-50/50 pb-8">
+          <CardTitle className="text-lg font-black uppercase tracking-tight">Lesson Architect</CardTitle>
+          <CardDescription className="font-medium">
+            Lessons are generated once and cached for the global community.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-8">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <FormField
@@ -127,9 +135,9 @@ export default function LiveTeacherPage() {
                 name="subject"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs font-bold uppercase text-slate-500">Subject</FormLabel>
+                    <FormLabel className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Subject Area</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g., Physics" {...field} className="h-12 focus-visible:ring-[#8B5CF6]" />
+                      <Input placeholder="e.g., Physics" {...field} className="h-14 font-bold rounded-xl border-2 focus-visible:ring-primary" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -141,9 +149,9 @@ export default function LiveTeacherPage() {
                     name="chapter"
                     render={({ field }) => (
                     <FormItem>
-                        <FormLabel className="text-xs font-bold uppercase text-slate-500">Chapter</FormLabel>
+                        <FormLabel className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Chapter</FormLabel>
                         <FormControl>
-                        <Input placeholder="e.g., Electrostatics" {...field} className="h-12 focus-visible:ring-[#8B5CF6]" />
+                        <Input placeholder="e.g., Electrostatics" {...field} className="h-14 font-bold rounded-xl border-2 focus-visible:ring-primary" />
                         </FormControl>
                         <FormMessage />
                     </FormItem>
@@ -154,22 +162,28 @@ export default function LiveTeacherPage() {
                     name="topic"
                     render={({ field }) => (
                     <FormItem>
-                        <FormLabel className="text-xs font-bold uppercase text-slate-500">Topic</FormLabel>
+                        <FormLabel className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Specific Topic</FormLabel>
                         <FormControl>
-                        <Input placeholder="e.g., Capacitance" {...field} className="h-12 focus-visible:ring-[#8B5CF6]" />
+                        <Input placeholder="e.g., Capacitance" {...field} className="h-14 font-bold rounded-xl border-2 focus-visible:ring-primary" />
                         </FormControl>
                         <FormMessage />
                     </FormItem>
                     )}
                 />
               </div>
-              <Button type="submit" size="lg" className="w-full font-bold h-12 bg-[#8B5CF6] hover:bg-[#7C3AED] shadow-xl shadow-[#8B5CF6]/20 transition-all active:scale-[0.98]" disabled={isLoading}>
+              <div className="bg-secondary/50 p-4 rounded-xl border-2 border-dashed flex items-start gap-3 my-2">
+                <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                <p className="text-[10px] text-muted-foreground font-bold leading-relaxed">
+                    Note: Complex formulas and diagrams may take up to 30 seconds to generate. Ensure you have a stable connection.
+                </p>
+              </div>
+              <Button type="submit" size="lg" className="w-full font-black uppercase tracking-widest text-xs h-14 bg-primary shadow-xl hover:shadow-2xl transition-all active:scale-[0.98]" disabled={isLoading}>
                 {isLoading ? (
                   <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                 ) : (
                   <Wand2 className="mr-2 h-5 w-5" />
                 )}
-                Generate Interactive Lesson
+                Generate Session
               </Button>
             </form>
           </Form>
@@ -177,21 +191,21 @@ export default function LiveTeacherPage() {
       </Card>
 
       {generatedLesson && (
-        <Card className="mt-8 bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <Card className="mt-8 bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800 animate-in zoom-in-95 duration-500">
             <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-green-700 dark:text-green-300">
+                <CardTitle className="flex items-center gap-3 text-green-800 dark:text-green-300 font-black tracking-tight">
                     <CheckCircle className="h-6 w-6" />
-                    Lesson Ready!
+                    Lecture Prepared!
                 </CardTitle>
-                <CardDescription className="text-green-600 dark:text-green-400 font-medium">
-                    The AI Teacher has prepared your lecture on "{form.getValues('topic')}".
+                <CardDescription className="text-green-700 dark:text-green-400 font-bold">
+                    The AI Teacher has indexed your lesson on "{form.getValues('topic')}".
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <Button asChild className="w-full font-bold h-12 bg-green-600 hover:bg-green-700 text-white shadow-lg">
+                <Button asChild className="w-full font-black uppercase tracking-widest text-xs h-14 bg-green-600 hover:bg-green-700 text-white shadow-xl">
                     <Link href={`/live/whiteboard/${generatedLesson.lessonId}`}>
-                        <Play className="mr-2 h-5 w-5" />
-                        Enter Classroom
+                        <Play className="mr-2 h-5 w-5 fill-current" />
+                        Enter Digital Classroom
                     </Link>
                 </Button>
             </CardContent>

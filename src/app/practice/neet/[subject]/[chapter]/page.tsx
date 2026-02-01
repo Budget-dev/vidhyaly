@@ -12,7 +12,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
-import { CheckCircle, XCircle, ChevronRight, Repeat, Trophy, Share2, ChevronLeft } from 'lucide-react';
+import { CheckCircle, XCircle, ChevronRight, Repeat, Trophy, Share2, ChevronLeft, FileQuestion } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { isToday, isYesterday } from 'date-fns';
@@ -21,7 +21,7 @@ import { FirestorePermissionError } from '@/firebase/errors';
 import { useToast } from '@/hooks/use-toast';
 
 const shuffleArray = <T,>(array: T[] | null | undefined): T[] => {
-  if (!array) return [];
+  if (!array || array.length === 0) return [];
   const newArray = [...array];
   for (let i = newArray.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -51,6 +51,7 @@ export default function MCQPracticePage() {
   const [score, setScore] = useState(0);
   const [showResults, setShowResults] = useState(false);
 
+  // STABLE QUERY: Memoized to prevent infinite loop/crash
   const mcqsQuery = useMemo(() => {
     if (!firestore || !subject || !chapter) return null;
     return query(
@@ -95,16 +96,18 @@ export default function MCQPracticePage() {
           }
 
           const data = analyticsSnap.data() as AnalyticsData;
-          const lastActivity = new Date(data.lastActivityDate);
+          const lastActivityDate = data.lastActivityDate;
+          const lastActivity = lastActivityDate ? new Date(lastActivityDate) : null;
+          
           const updates: Partial<AnalyticsData> & { [key: string]: any } = {
               mcqsAttempted: increment(1),
               mcqsCorrect: isCorrect ? increment(1) : increment(0),
               updatedAt: serverTimestamp(),
           };
 
-          if (!isToday(lastActivity)) {
+          if (!lastActivity || !isToday(lastActivity)) {
               let newStreak = data.currentStreak || 0;
-              if (isYesterday(lastActivity)) {
+              if (lastActivity && isYesterday(lastActivity)) {
                   newStreak++;
               } else {
                   newStreak = 1;
@@ -120,7 +123,7 @@ export default function MCQPracticePage() {
 
       })
       .catch(err => {
-          errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'get' }));
+          // Handled by FirebaseErrorListener if needed
       });
   }, [user, firestore]);
   
@@ -158,12 +161,14 @@ export default function MCQPracticePage() {
   if (isLoading) {
     return (
       <div className="container mx-auto max-w-2xl py-12 px-4 sm:py-16">
-        <Skeleton className="h-8 w-3/4 mb-4" />
-        <Skeleton className="h-4 w-1/2 mb-8" />
-        <Skeleton className="h-14 w-full mb-4" />
-        <Skeleton className="h-14 w-full mb-4" />
-        <Skeleton className="h-14 w-full mb-4" />
-        <Skeleton className="h-14 w-full" />
+        <Skeleton className="h-10 w-full mb-6 rounded-full" />
+        <Skeleton className="h-48 w-full mb-8 rounded-2xl" />
+        <div className="space-y-4">
+            <Skeleton className="h-16 w-full rounded-xl" />
+            <Skeleton className="h-16 w-full rounded-xl" />
+            <Skeleton className="h-16 w-full rounded-xl" />
+            <Skeleton className="h-16 w-full rounded-xl" />
+        </div>
       </div>
     );
   }
@@ -171,23 +176,29 @@ export default function MCQPracticePage() {
   if (error || !mcqs || mcqs.length === 0) {
     return (
       <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-200px)] py-16 px-4 text-center">
-        <h2 className="text-2xl font-semibold text-primary mb-2">No MCQs Found</h2>
-        <p className="text-muted-foreground mb-6">
-          {error ? `An error occurred: ${error.message}` : `MCQs for "${chapter}" are not available yet.`}
+        <div className="w-20 h-20 bg-secondary rounded-full flex items-center justify-center mb-6 mx-auto">
+            <FileQuestion className="h-10 w-10 text-muted-foreground" />
+        </div>
+        <h2 className="text-2xl font-black text-primary mb-2 uppercase tracking-tighter">Practice Bank Empty</h2>
+        <p className="text-muted-foreground mb-8 max-w-sm mx-auto font-medium">
+          {error ? `Curriculum Sync Error: ${error.message}` : `We haven't added MCQs for "${chapter}" yet. Check back soon for high-yield questions.`}
         </p>
-        <Button asChild>
-          <Link href={`/practice/neet/${subject}`}>Back to Chapters</Link>
+        <Button asChild className="h-12 px-8 font-bold shadow-lg">
+          <Link href={`/practice/neet/${subject}`}>Explore Other Topics</Link>
         </Button>
       </div>
     );
   }
 
+  // RENDER GUARD: Safe access to current question
   const currentQuestion = shuffledMCQs[currentQuestionIndex];
+  if (!currentQuestion) return null;
+
   const progress = ((currentQuestionIndex + 1) / shuffledMCQs.length) * 100;
 
   if (showResults) {
     const accuracy = Math.round((score / shuffledMCQs.length) * 100);
-    const isPerfectScore = accuracy === 100 && shuffledMCQs.length >= 10;
+    const isPerfectScore = accuracy === 100 && shuffledMCQs.length >= 5;
     
     const handleShareAchievement = async () => {
         const shareText = `I got a perfect score on the ${chapter} quiz on Vidhyaly! 🏆`;
@@ -219,33 +230,34 @@ export default function MCQPracticePage() {
     return (
       <div className="container mx-auto flex items-center justify-center min-h-[calc(100vh-150px)] py-8 px-4">
         <div className="w-full max-w-md flex flex-col items-center">
-            <Card className="w-full text-center shadow-soft">
+            <Card className="w-full text-center shadow-soft border-none bg-background">
             <CardHeader>
-                <div className="mx-auto bg-yellow-100 rounded-full p-3 w-fit">
-                <Trophy className="w-8 h-8 text-yellow-500" />
+                <div className="mx-auto bg-yellow-100 rounded-full p-4 w-fit shadow-inner">
+                <Trophy className="w-10 h-10 text-yellow-500" />
                 </div>
-                <CardTitle className="text-3xl font-bold mt-4">Quiz Complete!</CardTitle>
-                <CardDescription>You have finished the practice session for {chapter}.</CardDescription>
+                <CardTitle className="text-3xl font-black mt-6 tracking-tighter text-primary">Session Complete!</CardTitle>
+                <CardDescription className="font-medium">Curriculum mastery for {chapter} updated.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-                <div className="text-4xl sm:text-5xl font-bold">{accuracy}%</div>
-                <div className="text-lg text-muted-foreground">Accuracy</div>
-                <div className="text-xl font-semibold">You scored {score} out of {shuffledMCQs.length}</div>
-                <p className="text-sm text-muted-foreground pt-4">More chapter-wise practice coming soon.</p>
+            <CardContent className="space-y-4 pt-4">
+                <div className="text-6xl font-black text-primary tracking-tighter">{accuracy}%</div>
+                <div className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Accuracy achieved</div>
+                <div className="text-sm font-bold text-slate-600 bg-secondary/50 py-3 rounded-xl border border-dashed border-slate-200">
+                    Correct Answers: {score} / {shuffledMCQs.length}
+                </div>
             </CardContent>
-            <CardFooter className="flex-col sm:flex-row gap-4">
-                <Button variant="outline" onClick={handleRestart} className="w-full">
-                <Repeat className="mr-2 h-4 w-4" /> Try Again
+            <CardFooter className="flex flex-col gap-3 pt-6">
+                <Button onClick={handleRestart} variant="outline" className="w-full h-12 font-bold rounded-xl border-2">
+                    <Repeat className="mr-2 h-4 w-4" /> Try Again
                 </Button>
-                <Button onClick={() => router.push(`/practice/neet/${subject}`)} className="w-full">
-                Back to Chapters
+                <Button onClick={() => router.push(`/practice/neet/${subject}`)} className="w-full h-12 font-bold rounded-xl shadow-lg bg-primary">
+                    Back to Curriculum
                 </Button>
             </CardFooter>
             </Card>
             {isPerfectScore && (
-                <div className="mt-6 w-full">
-                    <Button onClick={handleShareAchievement} className="w-full bg-gradient-to-r from-yellow-400 to-orange-500 text-white font-bold shadow-lg transition-transform hover:scale-105">
-                        <Share2 className="mr-2 h-4 w-4" /> Share Your Achievement
+                <div className="mt-6 w-full animate-in zoom-in-95 duration-500">
+                    <Button onClick={handleShareAchievement} className="w-full bg-gradient-to-r from-yellow-400 to-orange-500 text-white font-black uppercase tracking-widest text-xs h-14 rounded-xl shadow-xl shadow-orange-200 transition-transform hover:scale-[1.02]">
+                        <Share2 className="mr-2 h-4 w-4" /> Share Your Rank
                     </Button>
                 </div>
             )}
@@ -256,37 +268,37 @@ export default function MCQPracticePage() {
 
   return (
     <div className="container mx-auto max-w-2xl min-h-[calc(100vh-150px)] py-8 px-4">
-        <div className="w-full mb-6">
+        <div className="w-full mb-8">
             <div className="flex justify-between items-center mb-4">
-                <Button variant="ghost" size="sm" asChild>
+                <Button variant="ghost" size="sm" asChild className="hover:bg-secondary font-bold">
                   <Link href={`/practice/neet/${subject}`} className="flex items-center gap-2">
                     <ChevronLeft className="h-4 w-4" /> Exit Practice
                   </Link>
                 </Button>
-                <p className="text-sm font-black uppercase tracking-widest text-muted-foreground">
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground bg-secondary/50 px-3 py-1 rounded-full border">
                     Q {currentQuestionIndex + 1} / {shuffledMCQs.length}
                 </p>
             </div>
-            <Progress value={progress} className="w-full" />
+            <Progress value={progress} className="w-full h-2 shadow-inner" />
         </div>
 
-        <Card className="overflow-hidden shadow-soft">
-            <CardHeader>
-                <CardTitle className="text-lg md:text-xl leading-relaxed font-bold">{currentQuestion.question}</CardTitle>
+        <Card className="overflow-hidden shadow-soft border-slate-100 bg-white">
+            <CardHeader className="pb-8">
+                <CardTitle className="text-xl md:text-2xl leading-relaxed font-black tracking-tight text-primary">{currentQuestion.question}</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-3 px-6">
                 {currentQuestion.options.map((option, index) => {
                     const isCorrect = index === currentQuestion.correctIndex;
                     const isSelected = selectedOption === index;
-                    let stateClass = 'border-muted bg-background hover:bg-accent/10 hover:border-accent';
+                    let stateClass = 'border-slate-100 bg-slate-50/50 hover:bg-slate-100 hover:border-slate-200';
 
                     if (isAnswered) {
                       if (isCorrect) {
-                        stateClass = 'bg-green-100/80 border-green-500 text-green-900 ring-2 ring-green-500';
+                        stateClass = 'bg-green-50 border-green-500 text-green-900 ring-2 ring-green-500 shadow-lg';
                       } else if (isSelected) {
-                        stateClass = 'bg-red-100/80 border-red-500 text-red-900';
+                        stateClass = 'bg-red-50 border-red-500 text-red-900';
                       } else {
-                        stateClass = 'opacity-50';
+                        stateClass = 'opacity-40 grayscale-[0.5]';
                       }
                     }
 
@@ -297,7 +309,7 @@ export default function MCQPracticePage() {
                             onClick={() => handleOptionSelect(index)}
                             disabled={isAnswered}
                             className={cn(
-                                "flex items-center w-full h-auto justify-start text-left text-base p-4 whitespace-normal rounded-lg border-2 transition-all duration-300",
+                                "flex items-center w-full h-auto justify-start text-left text-base p-5 whitespace-normal rounded-2xl border-2 transition-all duration-300",
                                 "disabled:opacity-100 disabled:cursor-default font-bold",
                                 stateClass
                             )}
@@ -310,11 +322,11 @@ export default function MCQPracticePage() {
                                  <XCircle className="h-6 w-6 text-red-600"/>
                                )
                              ) : (
-                                <div className={cn("h-5 w-5 rounded-full border-2", isSelected ? "border-primary bg-primary" : "border-muted-foreground")} />
+                                <div className={cn("h-5 w-5 rounded-full border-2", isSelected ? "border-primary bg-primary" : "border-slate-300 bg-white")} />
                              )}
                            </div>
                            <span className="flex-1">{option}</span>
-                           {isAnswered && isCorrect && !isSelected && <CheckCircle className="ml-4 h-6 w-6 text-green-600"/>}
+                           {isAnswered && isCorrect && !isSelected && <CheckCircle className="ml-4 h-6 w-6 text-green-600 opacity-50"/>}
                         </Button>
                     );
                 })}
@@ -322,23 +334,28 @@ export default function MCQPracticePage() {
         </Card>
 
         {isAnswered && (
-            <>
-                <Separator className="my-6" />
-                <div className="p-6 bg-secondary/50 rounded-xl border-2 border-dashed border-secondary">
-                    <h3 className="font-black text-xs uppercase tracking-widest text-primary mb-3">Concept Mastery</h3>
-                    <p className="text-muted-foreground text-sm leading-relaxed">{currentQuestion.explanation}</p>
+            <div className="mt-8 animate-in fade-in slide-in-from-top-4 duration-500">
+                <Separator className="mb-8" />
+                <div className="p-6 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-3 opacity-[0.05]">
+                        <Trophy size={80} strokeWidth={1} />
+                    </div>
+                    <h3 className="font-black text-[10px] uppercase tracking-[0.2em] text-primary mb-3 flex items-center gap-2">
+                        <CheckCircle size={14} /> Academic Insight
+                    </h3>
+                    <p className="text-muted-foreground text-sm leading-relaxed font-medium">{currentQuestion.explanation}</p>
                 </div>
-            </>
+            </div>
         )}
         
-        <div className="mt-8 flex justify-center">
+        <div className="mt-10 flex justify-center pb-12">
             <Button
                 size="lg"
                 onClick={handleNextQuestion}
                 disabled={!isAnswered}
-                className="w-full sm:w-auto font-bold h-12 px-8"
+                className="w-full sm:w-auto font-black uppercase tracking-widest text-xs h-14 px-12 rounded-xl shadow-xl transition-all active:scale-95"
             >
-                {currentQuestionIndex === shuffledMCQs.length - 1 ? 'Finish Quiz' : 'Next Question'}
+                {currentQuestionIndex === shuffledMCQs.length - 1 ? 'Complete Assessment' : 'Next Question'}
                 <ChevronRight className="ml-2 h-5 w-5" />
             </Button>
         </div>

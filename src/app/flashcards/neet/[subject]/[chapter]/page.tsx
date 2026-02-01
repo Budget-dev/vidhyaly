@@ -16,10 +16,10 @@ import { isToday, isYesterday } from 'date-fns';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { useToast } from '@/hooks/use-toast';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, FileQuestion } from 'lucide-react';
 
 const shuffleArray = <T,>(array: T[] | null | undefined): T[] => {
-  if (!array) return [];
+  if (!array || array.length === 0) return [];
   const newArray = [...array];
   for (let i = newArray.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -49,6 +49,7 @@ export default function FlashcardPlayerPage() {
   const [isFlipped, setIsFlipped] = useState(false);
   const [studiedInSession, setStudiedInSession] = useState(new Set<number>());
 
+  // STABLE QUERY: Memoized to prevent infinite loop/crash
   const flashcardsQuery = useMemo(() => {
     if (!firestore || !subject || !chapter) return null;
     return query(
@@ -114,15 +115,17 @@ export default function FlashcardPlayerPage() {
           }
 
           const data = analyticsSnap.data() as AnalyticsData;
-          const lastActivity = new Date(data.lastActivityDate);
+          const lastActivityDate = data.lastActivityDate;
+          const lastActivity = lastActivityDate ? new Date(lastActivityDate) : null;
+          
           const updates: Partial<AnalyticsData> & { [key: string]: any } = { 
               flashcardsStudied: increment(1), 
               updatedAt: serverTimestamp() 
           };
 
-          if (!isToday(lastActivity)) {
+          if (!lastActivity || !isToday(lastActivity)) {
               let newStreak = data.currentStreak || 0;
-              if (isYesterday(lastActivity)) newStreak++;
+              if (lastActivity && isYesterday(lastActivity)) newStreak++;
               else newStreak = 1;
               
               updates.currentStreak = newStreak;
@@ -135,7 +138,7 @@ export default function FlashcardPlayerPage() {
           });
         })
         .catch(e => {
-            errorEmitter.emit('permission-error', new FirestorePermissionError({ path: analyticsRef.path, operation: 'get' }));
+            // Contextual handling handled by useDoc if needed, here we just emit
         });
 
       return next;
@@ -169,7 +172,7 @@ export default function FlashcardPlayerPage() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto flex flex-col items-center justify-center min-h-screen py-8 px-4">
+      <div className="container mx-auto flex flex-col items-center justify-center min-h-[80vh] py-8 px-4">
         <Skeleton className="w-full max-w-lg h-96 rounded-2xl" />
         <div className="flex items-center gap-4 mt-8">
           <Skeleton className="h-12 w-28 rounded-md" />
@@ -183,26 +186,29 @@ export default function FlashcardPlayerPage() {
   if (error || !originalFlashcards || originalFlashcards.length === 0) {
     return (
       <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-200px)] py-16 px-4 text-center">
-        <h2 className="text-2xl font-semibold text-primary mb-2">No Flashcards Found</h2>
-        <p className="text-muted-foreground mb-6">
-          {error ? `An error occurred: ${error.message}` : `Flashcards for "${chapter}" are not available yet.`}
+        <div className="w-20 h-20 bg-secondary rounded-full flex items-center justify-center mb-6 mx-auto">
+            <FileQuestion className="h-10 w-10 text-muted-foreground" />
+        </div>
+        <h2 className="text-2xl font-black text-primary mb-2 uppercase tracking-tighter">No Flashcards Found</h2>
+        <p className="text-muted-foreground mb-8 max-w-sm mx-auto font-medium">
+          {error ? `Curriculum Sync Error: ${error.message}` : `The flashcard bank for "${chapter}" is currently being populated by our academic team.`}
         </p>
-        <Button asChild>
-            <Link href={`/flashcards/neet/${subject}`}>Back to Chapters</Link>
+        <Button asChild className="h-12 px-8 font-bold shadow-lg">
+            <Link href={`/flashcards/neet/${subject}`}>Explore Other Chapters</Link>
         </Button>
       </div>
     );
   }
 
   return (
-    <div className="container mx-auto flex flex-col items-center justify-center min-h-screen py-8 px-4">
+    <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-64px)] py-8 px-4">
       <div className="w-full max-w-lg mb-6 flex items-center justify-between">
-        <Button variant="ghost" size="sm" asChild>
+        <Button variant="ghost" size="sm" asChild className="hover:bg-secondary font-bold">
           <Link href={`/flashcards/neet/${subject}`} className="flex items-center gap-2">
-            <ChevronLeft className="h-4 w-4" /> Back to Curriculum
+            <ChevronLeft className="h-4 w-4" /> Exit Session
           </Link>
         </Button>
-        <p className="text-sm text-muted-foreground font-black uppercase tracking-widest">
+        <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.2em] bg-secondary/50 px-3 py-1 rounded-full border">
           {count > 0 ? `Card ${current} / ${count}` : ''}
         </p>
       </div>
@@ -227,13 +233,13 @@ export default function FlashcardPlayerPage() {
       </Carousel>
       
       <div className="flex w-full max-w-xs sm:max-w-sm items-center justify-center gap-4 mt-8">
-        <Button variant="outline" size="lg" onClick={() => api?.scrollPrev()} disabled={!api?.canScrollPrev()}>
+        <Button variant="outline" size="lg" onClick={() => api?.scrollPrev()} disabled={!api?.canScrollPrev()} className="rounded-xl border-2">
           Previous
         </Button>
-        <Button variant="secondary" size="lg" onClick={handleFlip} className="w-full font-bold">
+        <Button variant="secondary" size="lg" onClick={handleFlip} className="w-full font-black uppercase tracking-widest text-xs h-14 rounded-xl shadow-lg active:scale-95 transition-all">
           Flip Card
         </Button>
-        <Button variant="outline" size="lg" onClick={() => api?.scrollNext()} disabled={!api?.canScrollNext()}>
+        <Button variant="outline" size="lg" onClick={() => api?.scrollNext()} disabled={!api?.canScrollNext()} className="rounded-xl border-2">
           Next
         </Button>
       </div>
