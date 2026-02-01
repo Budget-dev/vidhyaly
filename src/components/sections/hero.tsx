@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,7 @@ export function Hero() {
   const conversionLink = user ? "/practice-tests" : "/signup";
 
   return (
-    <section className="relative -mt-16 flex min-h-screen w-full items-center justify-center overflow-hidden">
+    <section className="relative flex min-h-[calc(100vh-64px)] w-full items-center justify-center overflow-hidden py-12 md:py-20 lg:py-0">
       <div className="absolute inset-0 h-full w-full animated-gradient" />
       <div className="absolute inset-0 bg-background/80" />
 
@@ -41,15 +42,15 @@ export function Hero() {
       
       <HeroBackgroundIcons />
 
-      <div className="relative z-10 mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 md:grid-cols-2">
+      <div className="relative z-10 mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 md:grid-cols-2">
         <div className="flex flex-col items-start gap-6 animate-fade-in-up">
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 rounded-full border border-border bg-secondary/50 px-4 py-1">
+            <div className="flex items-center gap-2 rounded-full border border-border bg-secondary/50 px-4 py-1.5 shadow-sm">
                 <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-75"></span>
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-accent"></span>
                 </span>
-                <span className="font-accent text-sm text-primary">NEET Focused Learning</span>
+                <span className="font-accent text-xs font-bold text-primary uppercase tracking-wider">NEET Focused Learning</span>
             </div>
           </div>
           <h1 className="font-headline text-5xl font-extrabold tracking-tighter text-primary md:text-7xl lg:text-8xl">
@@ -57,10 +58,10 @@ export function Hero() {
             <br />
             Remember <span className="text-gradient">Everything.</span>
           </h1>
-          <p className="max-w-md text-lg text-muted-foreground">
+          <p className="max-w-md text-lg text-muted-foreground font-medium leading-relaxed">
             The intelligent study platform built for ambitious learners who demand more than memorization.
           </p>
-          <div className="flex w-full flex-col gap-8 sm:w-auto sm:flex-row sm:items-center">
+          <div className="flex w-full flex-col gap-6 sm:w-auto sm:flex-row sm:items-center mt-4">
             <AnimatedButton href={conversionLink}>
               {user ? "Continue Studying" : "Start Learning Free"}
             </AnimatedButton>
@@ -75,9 +76,9 @@ export function Hero() {
             </Link>
           </div>
         </div>
-        <div className="relative hidden h-[500px] w-full md:block animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
+        <div className="relative hidden h-[600px] w-full md:block animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
             {/* AI Tutor Card */}
-            <div className="absolute top-0 right-0 h-48 w-60 rounded-2xl bg-white/10 p-4 shadow-soft backdrop-blur-lg transform -rotate-12 transition-transform hover:scale-110 hover:rotate-0">
+            <div className="absolute top-10 right-0 h-48 w-60 rounded-2xl bg-white/10 p-4 shadow-soft backdrop-blur-lg border border-white/20 transform -rotate-12 transition-transform hover:scale-110 hover:rotate-0 z-20">
                 <div className="flex flex-col h-full items-center justify-center text-center text-foreground">
                     <div className="flex items-end gap-2">
                         <svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -87,48 +88,50 @@ export function Hero() {
                         <BrainCircuit size={24} className="text-accent/80" />
                     </div>
                     <p className="font-accent font-bold text-lg mt-2">Vidhyaly AI</p>
-                    <p className="text-xs text-muted-foreground">Get NEET concepts explained</p>
+                    <p className="text-xs text-muted-foreground font-semibold">Instant Concept Mastery</p>
                 </div>
             </div>
 
             {/* Flashcards Card */}
-            <div className="absolute bottom-1/4 left-0 h-64 w-64 rounded-2xl bg-white/10 p-4 shadow-soft backdrop-blur-lg transform rotate-6 transition-transform hover:scale-110 hover:rotate-0">
+            <div className="absolute top-1/3 left-0 h-64 w-64 rounded-3xl bg-white/10 p-4 shadow-soft backdrop-blur-lg border border-white/20 transform rotate-6 transition-transform hover:scale-110 hover:rotate-0 z-10">
                  <div className="h-full w-full relative">
-                    <div className="absolute top-0 left-0 w-full h-full p-4 border rounded-lg bg-secondary/50 transform -rotate-6">
-                        <p className="font-accent text-primary">Mitochondria</p>
+                    <div className="absolute top-0 left-0 w-full h-full p-4 border rounded-2xl bg-secondary/50 transform -rotate-6">
+                        <p className="font-accent text-primary text-sm font-bold opacity-40">Mitochondria</p>
                     </div>
-                    <div className="absolute top-0 left-0 w-full h-full p-4 border rounded-lg bg-secondary/50 transform rotate-3">
-                        <p className="font-accent text-primary">Ohm’s Law</p>
+                    <div className="absolute top-0 left-0 w-full h-full p-4 border rounded-2xl bg-secondary/50 transform rotate-3">
+                        <p className="font-accent text-primary text-sm font-bold opacity-40">Ohm’s Law</p>
                     </div>
-                    <div className="absolute top-0 left-0 w-full h-full p-4 border rounded-lg bg-secondary/80 flex flex-col items-center justify-center text-center">
-                        <FlaskConical className="w-10 h-10 text-accent opacity-80" />
-                        <p className="font-accent text-primary font-bold mt-2">pH Scale</p>
-                        <p className="text-xs text-muted-foreground">Acids & Bases</p>
+                    <div className="absolute top-0 left-0 w-full h-full p-4 border-2 border-white rounded-2xl bg-white/80 flex flex-col items-center justify-center text-center shadow-xl">
+                        <FlaskConical className="w-12 h-12 text-accent opacity-80 mb-2" />
+                        <p className="font-accent text-primary font-black text-xl">pH Scale</p>
+                        <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mt-1">Acids & Bases</p>
                     </div>
                  </div>
-                 <p className="font-accent font-bold text-lg mt-2 absolute -bottom-8 left-4 text-primary">Flashcards</p>
-                 <p className="text-xs text-muted-foreground absolute -bottom-12 left-4">High-yield NEET revision</p>
+                 <div className="absolute -bottom-8 left-4">
+                    <p className="font-accent font-black text-lg text-primary uppercase tracking-tighter">Flashcards</p>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">High-yield revision</p>
+                 </div>
             </div>
 
             {/* Practice Tests Card */}
-            <div className="absolute bottom-0 right-1/4 h-40 w-52 rounded-2xl bg-white/10 p-4 shadow-soft backdrop-blur-lg transform rotate-12 transition-transform hover:scale-110 hover:rotate-0">
+            <div className="absolute bottom-10 right-10 h-44 w-56 rounded-2xl bg-white/10 p-5 shadow-soft backdrop-blur-lg border border-white/20 transform rotate-12 transition-transform hover:scale-110 hover:rotate-0 z-20">
                 <div className="flex flex-col h-full justify-center text-foreground">
                     <div className="flex items-center gap-2">
                         <CheckCircle size={16} className="text-green-500" />
-                        <p className="text-sm font-accent text-muted-foreground">Q1: Correct</p>
+                        <p className="text-xs font-accent font-bold text-muted-foreground">Q1: Correct</p>
                     </div>
-                    <div className="flex items-center gap-2 mt-1">
+                    <div className="flex items-center gap-2 mt-1.5">
                         <BookOpen size={16} className="text-blue-500" />
-                        <p className="text-sm font-accent text-muted-foreground">Q2: View Explanation</p>
+                        <p className="text-xs font-accent font-bold text-muted-foreground">Q2: Deep Review</p>
                     </div>
-                    <div className="flex items-center justify-between mt-4">
-                        <p className="font-accent font-bold text-lg">Practice Tests</p>
-                        <div className="flex items-center gap-1">
-                             <span className="font-bold text-green-400 text-lg">70</span>
-                             <Percent size={14} className="text-green-400" />
+                    <div className="flex items-center justify-between mt-5">
+                        <p className="font-accent font-black text-lg text-primary tracking-tight">Practice</p>
+                        <div className="flex items-center gap-0.5">
+                             <span className="font-black text-green-500 text-xl tracking-tighter">98</span>
+                             <Percent size={14} className="text-green-500 font-bold" />
                         </div>
                     </div>
-                     <p className="text-xs text-muted-foreground">Chapter-wise NEET MCQs</p>
+                     <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Chapter-wise MCQs</p>
                 </div>
             </div>
         </div>
