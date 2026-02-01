@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     template: '%s | Vidhyaly'
   },
   description: 'The intelligent study platform built for NEET and competitive exam aspirants. Use AI-powered flashcards, practice MCQs, and real-time study groups to master your curriculum.',
-  keywords: ['NEET preparation', 'AI study tutor', 'Biology flashcards', 'Physics MCQs', 'Chemistry study guides', 'interactive learning'],
+  keywords: ['NEET preparation', 'AI study tutor', 'Biology flashcards', 'Physics MCQs', 'Chemistry study guides', 'interactive learning', 'Quizlet alternative'],
   authors: [{ name: 'Vidhyaly Team' }],
   creator: 'Vidhyaly',
   publisher: 'Vidhyaly',
@@ -37,21 +37,21 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     url: 'https://vidhyaly.com',
     siteName: 'Vidhyaly',
-    title: 'Vidhyaly - LEARN & GROW',
-    description: 'Master anything, remember everything with Vidhyaly\'s AI-powered learning toolkit.',
+    title: 'Vidhyaly - Master Anything, Remember Everything',
+    description: 'Revolutionizing how students prepare for competitive exams with AI-driven mastery tools.',
     images: [
       {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Vidhyaly Study Platform',
+        alt: 'Vidhyaly - Intelligent Learning Platform',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Vidhyaly - AI Study Platform',
-    description: 'Revolutionizing how students prepare for competitive exams.',
+    description: 'Master your subjects with high-yield flashcards and AI tutoring.',
     images: ['/og-image.png'],
   },
   robots: {

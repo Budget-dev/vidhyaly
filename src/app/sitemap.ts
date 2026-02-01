@@ -22,7 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: route === '' ? 1.0 : 0.8,
   }));
 
-  // NEET Subject paths
+  // Standard Subject paths
   const subjects = ['Biology', 'Physics', 'Chemistry'].map((subject) => ({
     url: `${baseUrl}/flashcards/neet/${subject}`,
     lastModified: new Date().toISOString().split('T')[0],
