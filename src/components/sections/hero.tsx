@@ -1,10 +1,9 @@
-
 "use client";
 
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { placeHolderImages } from '@/lib/placeholder-images';
-import { Dna, FlaskConical, Atom, BrainCircuit, Bot, CheckCircle, Percent, BookOpen } from "lucide-react";
+import { Dna, FlaskConical, Atom, BrainCircuit, Bot, CheckCircle, Percent, BookOpen, StickyNote, Star, Sparkles } from "lucide-react";
 import { AnimatedButton } from "../ui/animated-button";
 import { useUser } from "@/firebase/auth/use-user";
 import Link from "next/link";
@@ -92,25 +91,37 @@ export function Hero() {
                 </div>
             </div>
 
-            {/* Flashcards Card */}
-            <div className="absolute top-[30%] left-0 h-64 w-64 rounded-3xl bg-white/10 p-4 shadow-soft backdrop-blur-lg border border-white/20 transform rotate-6 transition-transform hover:scale-110 hover:rotate-0 z-10">
-                 <div className="h-full w-full relative">
-                    <div className="absolute top-0 left-0 w-full h-full p-4 border rounded-2xl bg-secondary/50 transform -rotate-6">
-                        <p className="font-accent text-primary text-sm font-bold opacity-40">Mitochondria</p>
+            {/* NEW: Gooey Flashcards Card */}
+            <div className="absolute top-[30%] left-0 z-10 transform rotate-6 transition-all duration-500 hover:rotate-0">
+                <div className="gooey-card">
+                    <div className="background"></div>
+                    <div className="logo-text">
+                        <div className="flex flex-col items-center gap-1">
+                            <Star className="text-white fill-white mb-1" size={32} />
+                            <span className="tracking-[4px]">Flashcards</span>
+                        </div>
                     </div>
-                    <div className="absolute top-0 left-0 w-full h-full p-4 border rounded-2xl bg-secondary/50 transform rotate-3">
-                        <p className="font-accent text-primary text-sm font-bold opacity-40">Ohm’s Law</p>
-                    </div>
-                    <div className="absolute top-0 left-0 w-full h-full p-4 border-2 border-white rounded-2xl bg-white/80 flex flex-col items-center justify-center text-center shadow-xl">
-                        <FlaskConical className="w-12 h-12 text-accent opacity-80 mb-2" />
-                        <p className="font-accent text-primary font-black text-xl">pH Scale</p>
-                        <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest mt-1">Acids & Bases</p>
-                    </div>
-                 </div>
-                 <div className="absolute -bottom-8 left-4">
-                    <p className="font-accent font-black text-lg text-primary uppercase tracking-tighter">Flashcards</p>
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">High-yield revision</p>
-                 </div>
+                    <Link href="/flashcards">
+                        <div className="box box1">
+                            <span className="icon"><StickyNote className="text-white/80" size={24} /></span>
+                        </div>
+                    </Link>
+                    <Link href="/smart-learn">
+                        <div className="box box2">
+                            <span className="icon"><Sparkles className="text-white/80" size={20} /></span>
+                        </div>
+                    </Link>
+                    <Link href="/profile">
+                        <div className="box box3">
+                            <span className="icon"><Star className="text-white/80" size={16} /></span>
+                        </div>
+                    </Link>
+                    <div className="box box4" />
+                </div>
+                <div className="mt-4 ml-4">
+                    <p className="font-accent font-black text-lg text-primary uppercase tracking-tighter">High-Yield Bank</p>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Interactive revision</p>
+                </div>
             </div>
 
             {/* Practice Tests Card */}

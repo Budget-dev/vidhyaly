@@ -535,4 +535,80 @@
   .gooey-toggle-input:checked + .gooey-toggle .gooey-toggle-icon.off {
     fill: var(--active-color);
   }
+
+  /* Gooey Social/Feature Card Animation */
+  .gooey-card {
+    position: relative;
+    width: 240px;
+    height: 240px;
+    background: hsl(var(--card));
+    border-radius: 30px;
+    overflow: hidden;
+    box-shadow: 0px 20px 60px rgba(0,0,0,0.12);
+    transition: all 1s ease-in-out;
+    border: 2px solid white;
+  }
+
+  .gooey-card .background {
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(43deg, #8B5CF6 0%, #06B6D4 100%);
+  }
+
+  .gooey-card .logo-text {
+    position: absolute;
+    right: 50%;
+    bottom: 50%;
+    transform: translate(50%, 50%);
+    transition: all 0.6s ease-in-out;
+    font-size: 1.4em;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-align: center;
+    width: 100%;
+  }
+
+  .gooey-card .box {
+    position: absolute;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-blur: 10px;
+    border-top: 2px solid white;
+    border-right: 1px solid white;
+    border-radius: 10% 13% 42% 0%/10% 12% 75% 0%;
+    box-shadow: rgba(0, 0, 0, 0.1) -7px 7px 29px 0px;
+    transform-origin: bottom left;
+    transition: all 1s ease-in-out;
+    z-index: 5;
+  }
+
+  .gooey-card .box::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    opacity: 0;
+    transition: all 0.5s ease-in-out;
+  }
+
+  .gooey-card .box1 { width: 70%; height: 70%; bottom: -70%; left: -70%; }
+  .gooey-card .box2 { width: 50%; height: 50%; bottom: -50%; left: -50%; transition-delay: 0.2s; }
+  .gooey-card .box3 { width: 30%; height: 30%; bottom: -30%; left: -30%; transition-delay: 0.4s; }
+  .gooey-card .box4 { width: 10%; height: 10%; bottom: -10%; left: -10%; transition-delay: 0.6s; }
+
+  .gooey-card .box1::before { background: radial-gradient(circle at 30% 107%, #8B5CF6 0%, #06B6D4 90%); }
+  .gooey-card .box2::before { background: radial-gradient(circle at 30% 107%, #06B6D4 0%, #8B5CF6 90%); }
+  .gooey-card .box3::before { background: radial-gradient(circle at 30% 107%, #FF6B9D 0%, #8B5CF6 90%); }
+
+  .gooey-card .box:hover::before { opacity: 1; }
+  .gooey-card .box:hover svg { fill: white; filter: drop-shadow(0 0 5px white); }
+
+  .gooey-card:hover { transform: scale(1.05); }
+  .gooey-card:hover .box { bottom: -1px; left: -1px; }
+  .gooey-card:hover .logo-text { transform: translate(75px, -65px); letter-spacing: 0px; font-size: 1.1em; }
 }
