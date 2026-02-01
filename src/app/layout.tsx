@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { Header } from '@/components/layout/header';
@@ -9,9 +9,70 @@ import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 import { ServiceNoticeModal } from '@/components/ServiceNoticeModal';
 import { AIStatusBanner } from '@/components/AIStatusBanner';
 
+export const viewport: Viewport = {
+  themeColor: '#0A0E27',
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+};
+
 export const metadata: Metadata = {
-  title: 'Vidhyaly - LEARN WITH FUN',
-  description: 'The intelligent study platform built for ambitious learners who demand more than memorization.',
+  metadataBase: new URL('https://vidhyaly.com'),
+  title: {
+    default: 'Vidhyaly - Master Anything, Remember Everything',
+    template: '%s | Vidhyaly'
+  },
+  description: 'The intelligent study platform built for NEET and competitive exam aspirants. Use AI-powered flashcards, practice MCQs, and real-time study groups to master your curriculum.',
+  keywords: ['NEET preparation', 'AI study tutor', 'Biology flashcards', 'Physics MCQs', 'Chemistry study guides', 'interactive learning'],
+  authors: [{ name: 'Vidhyaly Team' }],
+  creator: 'Vidhyaly',
+  publisher: 'Vidhyaly',
+  formatDetection: {
+    email: false,
+    address: false,
+    telephone: false,
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'en_IN',
+    url: 'https://vidhyaly.com',
+    siteName: 'Vidhyaly',
+    title: 'Vidhyaly - LEARN & GROW',
+    description: 'Master anything, remember everything with Vidhyaly\'s AI-powered learning toolkit.',
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'Vidhyaly Study Platform',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Vidhyaly - AI Study Platform',
+    description: 'Revolutionizing how students prepare for competitive exams.',
+    images: ['/og-image.png'],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
+  icons: {
+    icon: '/favicon.ico',
+    shortcut: '/favicon-16x16.png',
+    apple: '/apple-touch-icon.png',
+  },
+  alternates: {
+    canonical: '/',
+  },
 };
 
 export default function RootLayout({
@@ -37,7 +98,7 @@ export default function RootLayout({
           <FirebaseClientProvider>
             <FirebaseErrorListener />
             <Header />
-            <main className="pt-16 min-h-screen">
+            <main className="min-h-screen">
               {children}
             </main>
             <Footer />
