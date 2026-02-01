@@ -17,32 +17,22 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // --- CURRICULUM DATA (Publicly Readable to prevent onboarding crashes) ---
-    match /chapters/{id} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
+    // --- CURRICULUM DATA (Publicly Readable) ---
+    // Using {path=**} allows read access to the collection and any sub-documents
+    match /chapters/{id} { allow read: if true; }
+    match /flashcards/{id} { allow read: if true; }
+    match /mcqs/{id} { allow read: if true; }
+    match /lessons/{id} { allow read: if true; }
+    match /settings/{id} { allow read: if true; }
     
-    match /flashcards/{id} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-    
-    match /mcqs/{id} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
+    // Support for older syllabus paths
+    match /syllabus_subjects/{id} { allow read: if true; }
+    match /syllabus_units/{id} { allow read: if true; }
+    match /syllabus_lessons/{id} { allow read: if true; }
 
-    match /lessons/{id} {
-      allow read: if true;
-      // Allow any authed user to "seed" a lesson, but only admin can edit/delete
-      allow create: if isAuthed();
-      allow update, delete: if isAdmin();
-    }
-
-    // --- USER DATA (Strictly Scoped to Owner) ---
+    // --- USER DATA (Strictly Scoped) ---
     match /users/{userId} {
-      allow read: if isAuthed(); // Allow profile lookup for groups
+      allow read: if isAuthed(); // Needed for profile lookups in groups
       allow write: if isOwner(userId);
       
       match /progress/{lessonId} {
@@ -58,17 +48,11 @@ service cloud.firestore {
     match /group-messages/{messageId} {
         allow read: if isAuthed();
         allow create: if isAuthed() && request.resource.data.userId == request.auth.uid;
-        allow update, delete: if false; // Messages are immutable for now
     }
 
-    match /settings/{settingId} {
-      allow read: if true;
+    // --- GLOBAL ADMIN WRITE OVERRIDE ---
+    match /{allPaths=**} {
       allow write: if isAdmin();
     }
-    
-    // Legacy support for syllabus paths
-    match /syllabus_subjects/{id} { allow read: if true; allow write: if isAdmin(); }
-    match /syllabus_units/{id} { allow read: if true; allow write: if isAdmin(); }
-    match /syllabus_lessons/{id} { allow read: if true; allow write: if isAdmin(); }
   }
 }
