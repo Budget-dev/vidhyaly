@@ -136,7 +136,7 @@ export default function SignUpPage() {
   };
 
   return (
-    <div className="container mx-auto flex min-h-[calc(100vh-150px)] items-center justify-center py-12 px-4">
+    <div className="container mx-auto flex min-h-screen items-center justify-center pt-16 pb-12 px-4">
       <div className="w-full max-w-md animate-fade-in-up">
         <Card>
           <CardHeader className="text-center">
@@ -173,7 +173,7 @@ export default function SignUpPage() {
                       <FormItem>
                         <FormLabel>Username</FormLabel>
                         <FormControl>
-                          <Input placeholder="Your Name" {...field} />
+                          <Input placeholder="Your Name" autoComplete="name" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -186,7 +186,7 @@ export default function SignUpPage() {
                       <FormItem>
                         <FormLabel>Email</FormLabel>
                         <FormControl>
-                          <Input placeholder="you@example.com" {...field} />
+                          <Input placeholder="you@example.com" type="email" autoComplete="email" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -199,7 +199,7 @@ export default function SignUpPage() {
                       <FormItem>
                         <FormLabel>Password</FormLabel>
                         <FormControl>
-                          <Input type="password" placeholder="••••••••" {...field} />
+                          <Input type="password" placeholder="••••••••" autoComplete="new-password" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
