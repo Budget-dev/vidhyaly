@@ -113,7 +113,7 @@ export default function SignUpPage() {
   };
 
   return (
-    <div className="container mx-auto flex min-h-screen items-center justify-center pt-16 pb-12 px-4">
+    <div className="container mx-auto flex min-h-screen items-center justify-center pt-24 pb-12 px-4">
       <div className="w-full max-w-md animate-fade-in-up">
         <Card>
           <CardHeader className="text-center">
