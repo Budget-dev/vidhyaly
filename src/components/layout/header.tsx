@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useCallback } from "react";
@@ -97,7 +98,7 @@ export function Header() {
                   <DropdownMenuItem 
                     key={tool.href} 
                     onSelect={() => navigateTo(tool.href)} 
-                    className="cursor-pointer"
+                    className="cursor-pointer focus:bg-primary focus:text-primary-foreground"
                   >
                     <tool.icon className="mr-2 h-4 w-4" />
                     <span>{tool.label}</span>
@@ -111,7 +112,7 @@ export function Header() {
                   <DropdownMenuItem 
                     key={tool.href} 
                     onSelect={() => navigateTo(tool.href)} 
-                    className="cursor-pointer"
+                    className="cursor-pointer focus:bg-primary focus:text-primary-foreground"
                   >
                     <tool.icon className="mr-2 h-4 w-4" />
                     <span>{tool.label}</span>
@@ -123,12 +124,12 @@ export function Header() {
                   <DropdownMenuSeparator />
                   <DropdownMenuGroup>
                     <DropdownMenuLabel>Workspace</DropdownMenuLabel>
-                    <DropdownMenuItem onSelect={() => navigateTo('/settings/ai')} className="cursor-pointer">
+                    <DropdownMenuItem onSelect={() => navigateTo('/settings/ai')} className="cursor-pointer focus:bg-primary focus:text-primary-foreground">
                       <Sparkles className="mr-2 h-4 w-4 text-[#8B5CF6]" />
                       <span>AI Workspace</span>
                     </DropdownMenuItem>
                     {isAdmin && (
-                      <DropdownMenuItem onSelect={() => navigateTo('/admin/ai-config')} className="cursor-pointer">
+                      <DropdownMenuItem onSelect={() => navigateTo('/admin/ai-config')} className="cursor-pointer focus:bg-primary focus:text-primary-foreground">
                         <Settings className="mr-2 h-4 w-4" />
                         <span>Admin Config</span>
                       </DropdownMenuItem>
@@ -151,7 +152,7 @@ export function Header() {
                   <DropdownMenuItem 
                     key={item.label} 
                     onSelect={() => navigateTo(item.href)} 
-                    className="cursor-pointer"
+                    className="cursor-pointer focus:bg-primary focus:text-primary-foreground"
                   >
                     <item.icon className="mr-2 h-4 w-4" />
                     <span>{item.label}</span>
