@@ -218,6 +218,47 @@
   @keyframes box-move7 { 40% { transform: translate(var(--x), var(--y)); } 53%, 52% { transform: translate(0, 0); } 80% { transform: translate(0, -32px); } 90%, 100% { transform: translate(0, 188px); } }
   @keyframes box-scale7 { 34% { transform: rotateY(-47deg) rotateX(-15deg) rotateZ(15deg) scale(0); } 42%, 100% { transform: rotateY(-47deg) rotateX(-15deg) rotateZ(15deg) scale(1); } }
 
+  /* Sequential Text Loader (Hide and Seek) */
+  .loader-text {
+    --ANIMATION-DELAY-MULTIPLIER: 70ms;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    height: 3.5rem;
+  }
+
+  .loader-text span {
+    padding: 0;
+    margin: 0;
+    display: inline-block;
+    transform: translateY(4rem);
+    animation: hideAndSeek 1s alternate infinite cubic-bezier(0.86, 0, 0.07, 1);
+  }
+
+  .loader-text .letter {
+    width: fit-content;
+    height: 3rem;
+  }
+
+  .loader-text .i {
+    margin-inline: 5px;
+  }
+
+  .loader-text .l { animation-delay: calc(var(--ANIMATION-DELAY-MULTIPLIER) * 0); }
+  .loader-text .o { animation-delay: calc(var(--ANIMATION-DELAY-MULTIPLIER) * 1); }
+  .loader-text .a { animation-delay: calc(var(--ANIMATION-DELAY-MULTIPLIER) * 2); }
+  .loader-text .d { animation-delay: calc(var(--ANIMATION-DELAY-MULTIPLIER) * 3); }
+  .loader-text .ispan { animation-delay: calc(var(--ANIMATION-DELAY-MULTIPLIER) * 4); }
+  .loader-text .n { animation-delay: calc(var(--ANIMATION-DELAY-MULTIPLIER) * 5); }
+  .loader-text .g { animation-delay: calc(var(--ANIMATION-DELAY-MULTIPLIER) * 6); }
+
+  @keyframes hideAndSeek {
+    0% { transform: translateY(4rem); }
+    100% { transform: translateY(0rem); }
+  }
+
   /* Status Card Styles */
   .status-card {
     width: 330px !important;
