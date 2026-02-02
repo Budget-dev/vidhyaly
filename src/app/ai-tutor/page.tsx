@@ -43,20 +43,25 @@ function ConceptIcon({ title, className }: { title: string; className?: string }
   const lower = title.toLowerCase();
   if (lower.includes('light-dependent') || lower.includes('sun') || lower.includes('light reactions')) return <Sun className={className} />;
   if (lower.includes('water splitting') || lower.includes('droplet') || lower.includes('photolysis')) return <Droplets className={className} />;
-  if (lower.includes('atp') || lower.includes('nadph') || lower.includes('energy') || lower.includes('battery')) return <BatteryCharging className={className} />;
-  if (lower.includes('oxygen') || lower.includes('wind') || lower.includes('release')) return <Wind className={className} />;
+  if (lower.includes('atp') || lower.includes('nadph') || lower.includes('energy') || lower.includes('battery') || lower.includes('metabolism')) return <BatteryCharging className={className} />;
+  if (lower.includes('oxygen') || lower.includes('wind') || lower.includes('release') || lower.includes('gas') || lower.includes('diffusion')) return <Wind className={className} />;
   if (lower.includes('carbon fixation') || lower.includes('leaf') || lower.includes('stomata')) return <Leaf className={className} />;
   if (lower.includes('glucose') || lower.includes('sugar') || lower.includes('apple') || lower.includes('production')) return <Apple className={className} />;
-  if (lower.includes('food web') || lower.includes('network') || lower.includes('ecosystem')) return <Network className={className} />;
+  if (lower.includes('food web') || lower.includes('network') || lower.includes('ecosystem') || lower.includes('link') || lower.includes('interaction')) return <Network className={className} />;
   if (lower.includes('co2') || lower.includes('cloud') || lower.includes('removal')) return <Cloud className={className} />;
-  if (lower.includes('calvin') || lower.includes('cycle')) return <RefreshCwIcon className={className} />;
+  if (lower.includes('calvin') || lower.includes('cycle') || lower.includes('synthesis')) return <RefreshCwIcon className={className} />;
   if (lower.includes('dna') || lower.includes('genetics')) return <Dna className={className} />;
   if (lower.includes('atom') || lower.includes('physics')) return <Atom className={className} />;
+  if (lower.includes('cell') || lower.includes('structure') || lower.includes('organelle') || lower.includes('system') || lower.includes('membrane')) return <MicroscopeIcon className={className} />;
   return <Layers className={className} />;
 }
 
 const RefreshCwIcon = ({ className }: { className?: string }) => (
   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg>
+);
+
+const MicroscopeIcon = ({ className }: { className?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 1 0-2-2v6"/><path d="M11 6V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3"/></svg>
 );
 
 /**
@@ -96,7 +101,7 @@ function ProcessVisualization({ node }: { node: string }) {
   }
 
   // 2. Generic Cycle Visualization (Calvin Cycle, Krebs, etc.)
-  if (lower.includes('cycle') || lower.includes('fixation')) {
+  if (lower.includes('cycle') || lower.includes('fixation') || lower.includes('synthesis')) {
     return (
       <div className="relative w-full max-w-sm mx-auto aspect-square">
         <svg viewBox="0 0 200 200" className="w-full h-full">
@@ -118,7 +123,7 @@ function ProcessVisualization({ node }: { node: string }) {
   }
 
   // 3. Energy Battery (ATP, NADPH)
-  if (lower.includes('atp') || lower.includes('nadph') || lower.includes('energy') || lower.includes('battery')) {
+  if (lower.includes('atp') || lower.includes('nadph') || lower.includes('energy') || lower.includes('battery') || lower.includes('metabolism')) {
     return (
       <div className="relative w-full max-w-sm mx-auto aspect-square flex flex-col items-center justify-center">
         <div className="w-24 h-48 border-4 border-slate-200 rounded-2xl relative overflow-hidden flex items-end">
@@ -134,13 +139,13 @@ function ProcessVisualization({ node }: { node: string }) {
   }
 
   // 4. Gas/Molecular Flow (Oxygen, CO2, Release)
-  if (lower.includes('oxygen') || lower.includes('co2') || lower.includes('release') || lower.includes('gas') || lower.includes('removal')) {
+  if (lower.includes('oxygen') || lower.includes('co2') || lower.includes('release') || lower.includes('gas') || lower.includes('removal') || lower.includes('diffusion')) {
     return (
       <div className="relative w-full max-w-sm mx-auto aspect-square">
         <svg viewBox="0 0 200 200" className="w-full h-full">
           <line x1="20" y1="100" x2="180" y2="100" stroke="#E2E8F0" strokeWidth="4" strokeDasharray="10 10" />
           {[...Array(5)].map((_, i) => (
-            <circle key={i} cx={40 + (i * 30)} cy={100} r="8" fill="#94A3B8" className="animate-ping" style={{ animationDelay: `${i * 0.2}s` }} />
+            <circle key={i} cx={40 + (i * 30)} cy={100} r={8} fill="#94A3B8" className="animate-ping" style={{ animationDelay: `${i * 0.2}s` }} />
           ))}
           <path d="M100 80 Q130 40 160 80" fill="none" stroke="#06B6D4" strokeWidth="3" markerEnd="url(#arrow-cyan)" />
           <text x="130" y="30" textAnchor="middle" className="text-[10px] font-black fill-cyan-600">DIFFUSION</text>
@@ -155,7 +160,7 @@ function ProcessVisualization({ node }: { node: string }) {
   }
 
   // 5. Structure/Organelle (Cell, Nucleus, Structure)
-  if (lower.includes('cell') || lower.includes('structure') || lower.includes('organelle') || lower.includes('nucleus')) {
+  if (lower.includes('cell') || lower.includes('structure') || lower.includes('organelle') || lower.includes('nucleus') || lower.includes('system') || lower.includes('membrane')) {
     return (
       <div className="relative w-full max-w-sm mx-auto aspect-square">
         <svg viewBox="0 0 200 200" className="w-full h-full">
@@ -171,7 +176,7 @@ function ProcessVisualization({ node }: { node: string }) {
   }
 
   // 6. Network/Web (Ecosystem, Network, Food Web)
-  if (lower.includes('network') || lower.includes('web') || lower.includes('ecosystem') || lower.includes('link')) {
+  if (lower.includes('network') || lower.includes('web') || lower.includes('ecosystem') || lower.includes('link') || lower.includes('interaction')) {
     return (
       <div className="relative w-full max-w-sm mx-auto aspect-square flex items-center justify-center">
         <svg viewBox="0 0 200 200" className="w-full h-full">
@@ -188,7 +193,7 @@ function ProcessVisualization({ node }: { node: string }) {
   }
 
   // 7. Force/Physics Vector (Law, Force, Motion)
-  if (lower.includes('law') || lower.includes('force') || lower.includes('motion') || lower.includes('reaction')) {
+  if (lower.includes('law') || lower.includes('force') || lower.includes('motion') || lower.includes('reaction') || lower.includes('vector')) {
     return (
       <div className="relative w-full max-w-sm mx-auto aspect-square">
         <svg viewBox="0 0 200 200" className="w-full h-full">
@@ -210,18 +215,27 @@ function ProcessVisualization({ node }: { node: string }) {
     );
   }
 
-  // Fallback - Interactive "Core Concept" pulsing node
+  // Fallback - Enhanced Concept Node (Static Insight View)
   return (
-    <div className="flex flex-col items-center justify-center p-12 bg-white rounded-3xl border-4 border-dashed border-slate-100">
-      <div className="relative mb-8">
-        <div className="absolute inset-0 bg-[#8B5CF6] blur-2xl opacity-20 animate-pulse" />
-        <CircleDot className="h-20 w-20 text-[#8B5CF6] relative animate-talking-head" strokeWidth={1} />
+    <div className="flex flex-col items-center justify-center p-12 bg-slate-50/50 rounded-[3rem] border-4 border-dashed border-slate-200/50">
+      <div className="relative mb-10 group">
+        <div className="absolute inset-0 bg-[#8B5CF6] blur-3xl opacity-10 group-hover:opacity-20 transition-opacity" />
+        <div className="relative p-10 bg-white rounded-full shadow-2xl border-4 border-white transform group-hover:scale-110 transition-transform duration-500">
+           <ConceptIcon title={node} className="h-20 w-20 text-[#8B5CF6]" />
+        </div>
+        <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 bg-[#06B6D4] text-white px-5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest shadow-lg border-2 border-white">
+          Concept Verified
+        </div>
       </div>
-      <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] text-center">Conceptual Node Map</p>
-      <div className="mt-6 flex gap-1 justify-center">
-        <div className="w-1 h-1 rounded-full bg-slate-300 animate-bounce" />
-        <div className="w-1 h-1 rounded-full bg-slate-300 animate-bounce delay-100" />
-        <div className="w-1 h-1 rounded-full bg-slate-300 animate-bounce delay-200" />
+      <div className="text-center max-w-sm">
+        <h4 className="text-xl font-black text-slate-800 uppercase tracking-tighter mb-3">{node}</h4>
+        <div className="h-1 w-16 bg-[#8B5CF6] mx-auto mb-6 rounded-full" />
+        <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+            <p className="text-xs font-bold text-slate-500 leading-relaxed uppercase tracking-wider">
+              Specific visual mechanics for this entity are being synthesized. 
+              Focus on the core characteristics of <span className="text-[#8B5CF6]">{node}</span> and its role in the wider academic context.
+            </p>
+        </div>
       </div>
     </div>
   );
