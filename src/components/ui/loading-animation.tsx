@@ -32,7 +32,9 @@ export function LoadingAnimation() {
           <div />
         </div>
       </div>
-      <LoadingTextAnimation />
+      <div className="mt-8">
+        <LoadingTextAnimation />
+      </div>
     </div>
   );
 }
