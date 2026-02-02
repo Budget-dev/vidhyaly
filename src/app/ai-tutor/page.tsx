@@ -3,11 +3,16 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { askAITutor } from '@/ai/actions/ai-tutor';
 import { getUserAIConfig } from '@/ai/actions/admin-actions';
-import { type AITutorInput, type MindmapData } from '@/lib/types';
+import { type AITutorInput, type MindmapData, type MindmapBranch } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Bot, Loader2, Send, Mic, Square, ShieldCheck, Globe, BrainCircuit, Zap, ChevronRight, Layers, LogOut } from 'lucide-react';
+import { 
+  Bot, Loader2, Send, Mic, Square, ShieldCheck, Globe, 
+  BrainCircuit, Zap, ChevronRight, Layers, LogOut,
+  Home, ArrowLeft, Sun, Droplets, BatteryCharging, Wind, 
+  Leaf, Apple, Network, Cloud, Info, Sparkles, Activity
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/firebase/auth/use-user';
 import { useToast } from '@/hooks/use-toast';
@@ -30,13 +35,102 @@ const QUICK_TOPICS = [
   { id: 'organic', label: 'Organic Chemistry', query: 'Explain basic principles of organic chemistry' },
 ];
 
+/**
+ * Maps concept titles to relevant icons.
+ */
+function ConceptIcon({ title, className }: { title: string; className?: string }) {
+  const lower = title.toLowerCase();
+  if (lower.includes('light-dependent') || lower.includes('sun') || lower.includes('light reactions')) return <Sun className={className} />;
+  if (lower.includes('water splitting') || lower.includes('droplet') || lower.includes('photolysis')) return <Droplets className={className} />;
+  if (lower.includes('atp') || lower.includes('nadph') || lower.includes('energy') || lower.includes('battery')) return <BatteryCharging className={className} />;
+  if (lower.includes('oxygen') || lower.includes('wind') || lower.includes('release')) return <Wind className={className} />;
+  if (lower.includes('carbon fixation') || lower.includes('leaf') || lower.includes('stomata')) return <Leaf className={className} />;
+  if (lower.includes('glucose') || lower.includes('sugar') || lower.includes('apple') || lower.includes('production')) return <Apple className={className} />;
+  if (lower.includes('food web') || lower.includes('network') || lower.includes('ecosystem')) return <Network className={className} />;
+  if (lower.includes('co2') || lower.includes('cloud') || lower.includes('removal')) return <Cloud className={className} />;
+  if (lower.includes('calvin') || lower.includes('cycle')) return <RefreshCwIcon className={className} />;
+  return <Layers className={className} />;
+}
+
+const RefreshCwIcon = ({ className }: { className?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg>
+);
+
+/**
+ * specialized SVG visualizations for Level 3 detail.
+ */
+function ProcessVisualization({ node }: { node: string }) {
+  const lower = node.toLowerCase();
+  
+  // Example: Water Splitting Diagram
+  if (lower.includes('water splitting') || lower.includes('photolysis')) {
+    return (
+      <div className="relative w-full max-w-sm mx-auto aspect-square flex items-center justify-center">
+        <svg viewBox="0 0 200 200" className="w-full h-full drop-shadow-2xl">
+          <circle cx="100" cy="100" r="40" fill="#06B6D4" className="animate-pulse" />
+          <text x="100" y="105" textAnchor="middle" fill="white" className="font-black text-sm">H₂O</text>
+          
+          <path d="M100 60 L100 20" stroke="#8B5CF6" strokeWidth="4" markerEnd="url(#arrow)" />
+          <text x="100" y="15" textAnchor="middle" fill="#8B5CF6" className="font-bold text-[10px]">½ O₂</text>
+          
+          <path d="M140 100 L180 100" stroke="#06B6D4" strokeWidth="4" />
+          <text x="185" y="105" fill="#06B6D4" className="font-bold text-[10px]">2H⁺</text>
+          
+          <path d="M60 100 L20 100" stroke="#FF6B9D" strokeWidth="4" />
+          <text x="15" y="105" textAnchor="end" fill="#FF6B9D" className="font-bold text-[10px]">2e⁻</text>
+          
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#8B5CF6" />
+            </marker>
+          </defs>
+        </svg>
+        <div className="absolute -bottom-4 bg-white/80 backdrop-blur px-4 py-2 rounded-xl border-2 border-slate-100 shadow-sm text-[10px] font-bold text-slate-600 max-w-[200px] text-center">
+          "Light energy breaks water into Oxygen, Protons, and Electrons."
+        </div>
+      </div>
+    );
+  }
+
+  // Generic Cycle Visualization
+  if (lower.includes('cycle') || lower.includes('fixation')) {
+    return (
+      <div className="relative w-full max-w-sm mx-auto aspect-square">
+        <svg viewBox="0 0 200 200" className="w-full h-full">
+          <path d="M100 40 A60 60 0 1 1 99.9 40" fill="none" stroke="#8B5CF6" strokeWidth="8" strokeDasharray="10 5" className="animate-spin-slow" />
+          <circle cx="100" cy="100" r="30" fill="#1E40AF" />
+          <text x="100" y="105" textAnchor="middle" fill="white" className="font-black text-xs">PROCESS</text>
+          
+          <circle cx="100" cy="40" r="15" fill="#06B6D4" />
+          <text x="100" y="44" textAnchor="middle" fill="white" className="font-bold text-[8px]">INPUT</text>
+          
+          <circle cx="160" cy="100" r="15" fill="#FF6B9D" />
+          <text x="160" y="104" textAnchor="middle" fill="white" className="font-bold text-[8px]">OUT</text>
+        </svg>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col items-center justify-center p-12 bg-white rounded-3xl border-4 border-dashed border-slate-100 opacity-50">
+      <Activity className="h-12 w-12 text-slate-300 mb-4 animate-bounce" />
+      <p className="text-xs font-black text-slate-400 uppercase tracking-widest text-center">Dynamic Flowchart Mapping...</p>
+    </div>
+  );
+}
+
 export default function AiTutorPage() {
   const { user, isUserLoading } = useUser();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [aiConfig, setAiConfig] = useState<{ exists: boolean; preferredModel: string } | null>(null);
+  
+  // Navigation State
   const [currentMindmap, setCurrentMindmap] = useState<MindmapData | null>(null);
+  const [viewLevel, setViewLevel] = useState<1 | 2 | 3>(1);
+  const [selectedBranch, setSelectedBranch] = useState<MindmapBranch | null>(null);
+  const [selectedNode, setSelectedNode] = useState<string | null>(null);
   
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
@@ -44,26 +138,19 @@ export default function AiTutorPage() {
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null);
 
-  // Critical Cleanup: Stop all audio when leaving
+  // Keyboard navigation
   useEffect(() => {
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = 'auto';
-      window.speechSynthesis.cancel();
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (viewLevel === 3) handleGoBack();
+        else if (viewLevel === 2) handleResetView();
+      }
     };
-  }, []);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [viewLevel]);
 
-  useEffect(() => {
-    if (user) {
-      getUserAIConfig(user.uid).then(config => setAiConfig(config as any));
-    }
-  }, [user]);
-
-  const userInitials = useMemo(() => {
-    if (!user?.displayName) return 'U';
-    return user.displayName.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
-  }, [user?.displayName]);
-
+  // Sync scroll
   useEffect(() => {
     if (scrollAreaRef.current) {
       const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
@@ -72,6 +159,12 @@ export default function AiTutorPage() {
       }
     }
   }, [messages, isLoading]);
+
+  useEffect(() => {
+    if (user) {
+      getUserAIConfig(user.uid).then(config => setAiConfig(config as any));
+    }
+  }, [user]);
 
   const handleSendMessage = useCallback(async (customInput?: string) => {
     const textToSend = customInput || input;
@@ -106,6 +199,9 @@ export default function AiTutorPage() {
       setMessages(prev => [...prev, modelMessage]);
       if (result.mindmapData) {
         setCurrentMindmap(result.mindmapData);
+        setViewLevel(1);
+        setSelectedBranch(null);
+        setSelectedNode(null);
       }
 
     } catch (error: any) {
@@ -115,7 +211,32 @@ export default function AiTutorPage() {
       setIsLoading(false);
     }
   }, [input, isListening, messages, user]);
-  
+
+  const handleResetView = () => {
+    setViewLevel(1);
+    setSelectedBranch(null);
+    setSelectedNode(null);
+  };
+
+  const handleGoBack = () => {
+    if (viewLevel === 3) {
+      setViewLevel(2);
+      setSelectedNode(null);
+    } else if (viewLevel === 2) {
+      handleResetView();
+    }
+  };
+
+  const handleSelectBranch = (branch: MindmapBranch) => {
+    setSelectedBranch(branch);
+    setViewLevel(2);
+  };
+
+  const handleSelectNode = (node: string) => {
+    setSelectedNode(node);
+    setViewLevel(3);
+  };
+
   const handleToggleListening = useCallback(() => {
     if (isListening) {
         recognitionRef.current?.stop();
@@ -154,9 +275,8 @@ export default function AiTutorPage() {
   return (
     <div className="fixed inset-0 top-16 flex flex-col lg:flex-row w-full bg-background overflow-hidden border-t z-0">
       
-      {/* LEFT PANEL: Chat (Independent Scroll) */}
+      {/* LEFT PANEL: Chat */}
       <div className="w-full lg:w-[40%] flex flex-col border-r bg-slate-50/50 overflow-hidden relative h-full">
-        {/* Fixed Chat Header */}
         <div className="flex-shrink-0 py-4 px-6 border-b bg-white/80 backdrop-blur-md flex items-center justify-between min-h-[80px] z-20">
           <div className="flex flex-col">
             <div className="flex items-center gap-2 mb-1">
@@ -177,7 +297,6 @@ export default function AiTutorPage() {
           </Button>
         </div>
 
-        {/* Scrollable Message List */}
         <ScrollArea className="flex-1 px-4 z-10" ref={scrollAreaRef}>
           <div className="space-y-6 py-6 min-h-full flex flex-col">
             {messages.length === 0 && (
@@ -203,9 +322,9 @@ export default function AiTutorPage() {
                 key={index}
                 message={message}
                 avatarIcon="👨‍🔬"
-                userInitials={userInitials}
+                userInitials={user?.displayName?.[0] || 'U'}
                 onSpeak={(text) => {
-                  window.speechSynthesis.cancel(); // Stop overlap
+                  window.speechSynthesis.cancel();
                   const ut = new SpeechSynthesisUtterance(text);
                   window.speechSynthesis.speak(ut);
                 }}
@@ -229,7 +348,6 @@ export default function AiTutorPage() {
           </div>
         </ScrollArea>
 
-        {/* Sticky Input Engine */}
         <div className="flex-shrink-0 p-4 bg-white border-t shadow-[0_-4px_20px_rgba(0,0,0,0.03)] z-20">
           <div className="flex gap-2 overflow-x-auto pb-3 mb-2 no-scrollbar">
             {QUICK_TOPICS.map((topic) => (
@@ -278,35 +396,71 @@ export default function AiTutorPage() {
         </div>
       </div>
 
-      {/* RIGHT PANEL: Mindmap (Independent Scroll) - Hidden on Mobile */}
+      {/* RIGHT PANEL: Hierarchical Mindmap */}
       <div className="hidden lg:flex flex-1 flex-col bg-slate-50 overflow-hidden relative h-full">
         <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:24px_24px] z-0" />
         
-        <div className="absolute top-1/4 right-1/4 w-[500px] h-[500px] bg-[#8B5CF6]/5 rounded-full blur-[120px] pointer-events-none" />
-        <div className="absolute bottom-1/4 left-1/4 w-[400px] h-[400px] bg-[#06B6D4]/5 rounded-full blur-[100px] pointer-events-none" />
-
-        {/* Fixed Mindmap Header */}
+        {/* Breadcrumb & Navigation Header */}
         <div className="flex-shrink-0 py-4 px-6 border-b border-slate-200 flex items-center justify-between relative z-20 bg-white/60 backdrop-blur-lg min-h-[80px]">
           <div className="flex items-center gap-4">
-            <div className="p-2.5 bg-[#8B5CF6]/10 rounded-xl border border-[#8B5CF6]/20 shadow-sm">
-                <BrainCircuit className="h-5 w-5 text-[#8B5CF6]" />
+            <div className="flex items-center gap-2">
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={handleResetView}
+                className="h-8 w-8 hover:bg-slate-100 rounded-lg text-slate-400"
+                title="Return to main view"
+              >
+                <Home className="h-4 w-4" />
+              </Button>
+              {viewLevel > 1 && (
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  onClick={handleGoBack}
+                  className="h-8 w-8 hover:bg-slate-100 rounded-lg text-slate-400"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </Button>
+              )}
             </div>
-            <div>
-                <h2 className="text-sm font-black tracking-tighter uppercase text-slate-900">Concept Visualization</h2>
-                <div className="flex items-center gap-2 mt-0.5">
-                    <div className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
-                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Real-time Map Ready</span>
-                </div>
+            <div className="h-6 w-px bg-slate-200 mx-1" />
+            <div className="flex items-center gap-2 overflow-hidden max-w-md">
+                <span className={cn(
+                  "text-[10px] font-black uppercase tracking-widest transition-colors",
+                  viewLevel === 1 ? "text-primary" : "text-slate-400 cursor-pointer hover:text-primary"
+                )} onClick={handleResetView}>
+                  {currentMindmap?.central || "Root Concept"}
+                </span>
+                {viewLevel >= 2 && selectedBranch && (
+                  <>
+                    <ChevronRight className="h-3 w-3 text-slate-300 shrink-0" />
+                    <span className={cn(
+                      "text-[10px] font-black uppercase tracking-widest transition-colors truncate",
+                      viewLevel === 2 ? "text-[#8B5CF6]" : "text-slate-400 cursor-pointer hover:text-[#8B5CF6]"
+                    )} onClick={() => setViewLevel(2)}>
+                      {selectedBranch.title}
+                    </span>
+                  </>
+                )}
+                {viewLevel === 3 && selectedNode && (
+                  <>
+                    <ChevronRight className="h-3 w-3 text-slate-300 shrink-0" />
+                    <span className="text-[10px] font-black uppercase tracking-widest text-[#06B6D4] truncate">
+                      {selectedNode}
+                    </span>
+                  </>
+                )}
             </div>
           </div>
-          {currentMindmap && (
+          {currentMindmap && viewLevel === 1 && (
               <Badge className="bg-[#8B5CF6] text-white px-4 py-1.5 rounded-lg font-black text-[10px] uppercase tracking-wider shadow-lg shadow-[#8B5CF6]/20 border-2 border-white/20">
-                <Layers className="h-3 w-3 mr-1.5" /> {currentMindmap.central}
+                <Layers className="h-3 w-3 mr-1.5" /> Concept Explorer
               </Badge>
           )}
         </div>
 
-        {/* Scrollable Mindmap Canvas */}
+        {/* Dynamic Canvas Container */}
         <div className="flex-1 overflow-auto p-10 relative z-10 custom-scrollbar">
           {!currentMindmap ? (
             <div className="h-full flex flex-col items-center justify-center text-center opacity-30">
@@ -318,43 +472,119 @@ export default function AiTutorPage() {
               <p className="text-[10px] mt-2 font-bold text-slate-400 uppercase">Initiate conversation to generate concept map</p>
             </div>
           ) : (
-            <div className="animate-in fade-in zoom-in-95 duration-700 max-w-5xl mx-auto">
-              {/* Central Node */}
-              <div className="flex justify-center mb-24 relative">
-                <div className="relative group">
-                    <div className="absolute inset-0 bg-[#8B5CF6] blur-2xl opacity-20 group-hover:opacity-40 transition-opacity" />
-                    <div className="relative px-10 py-6 bg-[#8B5CF6] rounded-2xl text-xl font-black shadow-2xl border-4 border-white text-white text-center min-w-[260px] uppercase tracking-tight transform group-hover:scale-105 transition-transform duration-500">
-                        {currentMindmap.central}
-                        <Zap className="absolute -top-3 -right-3 h-8 w-8 text-white bg-[#06B6D4] p-1.5 rounded-full border-4 border-white shadow-lg" />
+            <div className="max-w-5xl mx-auto">
+              
+              {/* LEVEL 1: OVERVIEW */}
+              {viewLevel === 1 && (
+                <div className="animate-in fade-in zoom-in-95 duration-700">
+                  <div className="flex justify-center mb-20 relative">
+                    <div className="relative group">
+                        <div className="absolute inset-0 bg-[#8B5CF6] blur-2xl opacity-20" />
+                        <div className="relative px-10 py-6 bg-[#8B5CF6] rounded-2xl text-xl font-black shadow-2xl border-4 border-white text-white text-center min-w-[260px] uppercase tracking-tight">
+                            {currentMindmap.central}
+                            <Zap className="absolute -top-3 -right-3 h-8 w-8 text-white bg-[#06B6D4] p-1.5 rounded-full border-4 border-white shadow-lg" />
+                        </div>
                     </div>
-                </div>
-              </div>
+                  </div>
 
-              {/* Branches Container */}
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-12 items-start pb-20">
-                {currentMindmap.branches.map((branch, idx) => (
-                  <div key={idx} className="relative animate-in slide-in-from-bottom-4 duration-700" style={{ animationDelay: `${idx * 100}ms` }}>
-                    <div className="relative mb-6">
-                      <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-1 h-24 bg-gradient-to-b from-[#8B5CF6]/30 to-[#1E40AF]/20" />
-                      
-                      <div className="bg-[#1E40AF] text-white p-4 rounded-xl text-sm font-black text-center border-4 border-white shadow-xl uppercase tracking-tight">
-                        {branch.title}
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-12 items-start pb-20">
+                    {currentMindmap.branches.map((branch, idx) => (
+                      <div 
+                        key={idx} 
+                        className="group relative cursor-pointer animate-in slide-in-from-bottom-4 duration-700" 
+                        style={{ animationDelay: `${idx * 100}ms` }}
+                        onClick={() => handleSelectBranch(branch)}
+                      >
+                        <div className="relative mb-6">
+                          <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-1 h-20 bg-gradient-to-b from-[#8B5CF6]/30 to-[#1E40AF]/20" />
+                          <div className="bg-[#1E40AF] group-hover:bg-[#8B5CF6] text-white p-4 rounded-xl text-sm font-black text-center border-4 border-white shadow-xl uppercase tracking-tight transition-colors">
+                            {branch.title}
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-1 gap-2.5 opacity-60 group-hover:opacity-100 transition-opacity">
+                          {branch.nodes.slice(0, 3).map((node, nodeIdx) => (
+                            <div key={nodeIdx} className="bg-white p-3 rounded-xl text-[10px] text-slate-500 border-2 border-slate-100 text-center shadow-sm font-bold">
+                              {node}
+                            </div>
+                          ))}
+                          {branch.nodes.length > 3 && (
+                            <div className="text-[9px] text-center font-black text-slate-400 uppercase">+{branch.nodes.length - 3} more concepts</div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* LEVEL 2: BRANCH FOCUS */}
+              {viewLevel === 2 && selectedBranch && (
+                <div className="animate-in fade-in slide-in-from-right-4 duration-500">
+                  <div className="text-center mb-16">
+                    <div className="inline-flex items-center gap-3 bg-[#1E40AF]/5 px-6 py-3 rounded-2xl border-2 border-[#1E40AF]/10 mb-4">
+                      <ConceptIcon title={selectedBranch.title} className="h-6 w-6 text-[#1E40AF]" />
+                      <h3 className="text-2xl font-black text-slate-900 uppercase tracking-tighter">{selectedBranch.title}</h3>
+                    </div>
+                    <p className="text-xs text-muted-foreground font-medium max-w-sm mx-auto uppercase tracking-widest">Select a sub-topic to see detailed visual mechanics</p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+                    {selectedBranch.nodes.map((node, idx) => (
+                      <div 
+                        key={idx} 
+                        onClick={() => handleSelectNode(node)}
+                        className="group bg-white p-6 rounded-[2rem] border-2 border-slate-100 shadow-sm hover:shadow-xl hover:border-[#06B6D4] transition-all cursor-pointer transform hover:-translate-y-1"
+                      >
+                        <div className="h-12 w-12 bg-slate-50 rounded-2xl flex items-center justify-center mb-4 group-hover:bg-[#06B6D4]/10 transition-colors">
+                          <ConceptIcon title={node} className="h-6 w-6 text-slate-400 group-hover:text-[#06B6D4]" />
+                        </div>
+                        <h4 className="text-sm font-black text-slate-800 uppercase leading-tight mb-2">{node}</h4>
+                        <div className="flex items-center gap-1.5 mt-auto">
+                          <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest group-hover:text-[#06B6D4]">Explore Mechanics</span>
+                          <ChevronRight className="h-3 w-3 text-slate-300 group-hover:text-[#06B6D4]" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* LEVEL 3: DETAIL VISUALIZATION */}
+              {viewLevel === 3 && selectedNode && (
+                <div className="animate-in fade-in zoom-in-95 duration-500 max-w-3xl mx-auto">
+                  <div className="bg-white rounded-[3rem] p-8 md:p-12 shadow-soft border-2 border-slate-100 relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-8 opacity-[0.03]">
+                      <Sparkles size={120} />
+                    </div>
+                    
+                    <div className="flex items-center gap-4 mb-12">
+                      <div className="p-4 bg-[#06B6D4]/10 rounded-3xl">
+                        <ConceptIcon title={selectedNode} className="h-8 w-8 text-[#06B6D4]" />
+                      </div>
+                      <div>
+                        <h3 className="text-3xl font-black text-slate-900 tracking-tighter uppercase leading-none">{selectedNode}</h3>
+                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mt-2">Deep mechanics visualization</p>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-2.5">
-                      {branch.nodes.map((node, nodeIdx) => (
-                        <div 
-                          key={nodeIdx} 
-                          className="bg-white p-3.5 rounded-xl text-[11px] text-slate-700 border-2 border-slate-100 text-center shadow-sm hover:shadow-md hover:border-[#06B6D4]/30 hover:bg-slate-50 hover:scale-[1.03] transition-all cursor-default font-bold leading-tight"
-                        >
-                          {node}
-                        </div>
-                      ))}
+                    <div className="mb-12">
+                      <ProcessVisualization node={selectedNode} />
+                    </div>
+
+                    <div className="bg-slate-50 rounded-3xl p-6 border-2 border-dashed border-slate-200">
+                      <div className="flex items-center gap-2 mb-3">
+                        <Info className="h-4 w-4 text-[#8B5CF6]" />
+                        <span className="text-[10px] font-black uppercase text-[#8B5CF6]">Key Insight</span>
+                      </div>
+                      <p className="text-sm font-bold text-slate-600 leading-relaxed italic">
+                        "The {selectedNode} is a critical milestone in {selectedBranch?.title || 'the process'}. 
+                        Understanding this step is essential for mastering {currentMindmap.central}."
+                      </p>
                     </div>
                   </div>
-                ))}
-              </div>
+                </div>
+              )}
+
             </div>
           )}
         </div>
