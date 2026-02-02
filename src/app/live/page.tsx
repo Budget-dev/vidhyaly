@@ -101,7 +101,7 @@ export default function LiveTeacherPage() {
   }
 
   return (
-    <div className="container mx-auto max-w-xl py-12 px-4 md:py-20">
+    <div className="container mx-auto max-w-xl py-12 px-4 md:py-20 pb-32">
       <div className="text-center mb-12 animate-in fade-in slide-in-from-top-4 duration-700">
         <h1 className="font-headline text-5xl font-black tracking-tighter text-primary uppercase">
           Live AI Teacher
@@ -191,25 +191,27 @@ export default function LiveTeacherPage() {
       </Card>
 
       {generatedLesson && (
-        <Card className="mt-8 bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800 animate-in zoom-in-95 duration-500">
-            <CardHeader>
-                <CardTitle className="flex items-center gap-3 text-green-800 dark:text-green-300 font-black tracking-tight">
-                    <CheckCircle className="h-6 w-6" />
-                    Lecture Prepared!
-                </CardTitle>
-                <CardDescription className="text-green-700 dark:text-green-400 font-bold">
-                    The AI Teacher has indexed your lesson on "{form.getValues('topic')}".
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <Button asChild className="w-full font-black uppercase tracking-widest text-xs h-14 bg-green-600 hover:bg-green-700 text-white shadow-xl">
-                    <Link href={`/live/whiteboard/${generatedLesson.lessonId}`}>
-                        <Play className="mr-2 h-5 w-5 fill-current" />
-                        Enter Digital Classroom
-                    </Link>
-                </Button>
-            </CardContent>
-        </Card>
+        <div className="mt-12 space-y-6 animate-in zoom-in-95 duration-500">
+          <Card className="bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800 shadow-lg border-2">
+              <CardHeader>
+                  <CardTitle className="flex items-center gap-3 text-green-800 dark:text-green-300 font-black tracking-tight">
+                      <CheckCircle className="h-6 w-6" />
+                      Lecture Prepared!
+                  </CardTitle>
+                  <CardDescription className="text-green-700 dark:text-green-400 font-bold">
+                      The AI Teacher has indexed your lesson on "{form.getValues('topic')}".
+                  </CardDescription>
+              </CardHeader>
+              <CardContent>
+                  <Button asChild className="w-full font-black uppercase tracking-widest text-xs h-14 bg-green-600 hover:bg-green-700 text-white shadow-xl transition-all hover:scale-[1.01] active:scale-[0.99]">
+                      <Link href={`/live/whiteboard/${generatedLesson.lessonId}`}>
+                          <Play className="mr-2 h-5 w-5 fill-current" />
+                          Enter Digital Classroom
+                      </Link>
+                  </Button>
+              </CardContent>
+          </Card>
+        </div>
       )}
     </div>
   );
