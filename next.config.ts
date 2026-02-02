@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
       bodySizeLimit: '10mb',
     },
   },
+  // Set explicit timeout for AI intensive operations
+  staticPageGenerationTimeout: 60,
   images: {
     remotePatterns: [
       {

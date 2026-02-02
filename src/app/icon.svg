@@ -1,14 +1,12 @@
-<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="brand-gradient" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+    <linearGradient id="iconGradient" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#8B5CF6" />
       <stop offset="100%" stop-color="#06B6D4" />
     </linearGradient>
   </defs>
-  <rect width="32" height="32" rx="8" fill="url(#brand-gradient)" />
-  <g transform="translate(4, 4) scale(1)">
-    <path d="M12 4C13.1046 4 14 3.10457 14 2C14 0.89543 13.1046 0 12 0C10.8954 0 10 0.89543 10 2C10 3.10457 10.8954 4 12 4Z" fill="white"/>
-    <path d="M18.5 8.5L15 11L12 9L9 11L5.5 8.5L4 10L8 14L12 12L16 14L20 10L18.5 8.5Z" fill="white"/>
-    <path d="M12 14L10 24H14L12 14Z" fill="white"/>
-  </g>
+  <rect width="32" height="32" rx="8" fill="url(#iconGradient)"/>
+  <path d="M16 8C17.1046 8 18 7.10457 18 6C18 4.89543 17.1046 4 16 4C14.8954 4 14 4.89543 14 6C14 7.10457 14.8954 8 16 8Z" fill="white"/>
+  <path d="M22.5 12.5L19 15L16 13L13 15L9.5 12.5L8 14L12 18L16 16L20 18L24 14L22.5 12.5Z" fill="white"/>
+  <path d="M16 18L14 28H18L16 18Z" fill="white"/>
 </svg>
