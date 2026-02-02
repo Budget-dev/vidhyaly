@@ -259,6 +259,78 @@
     100% { transform: translateY(0rem); }
   }
 
+  /* Gooey Loader for AI Tutor */
+  .gooey-loader-container {
+    width: 100px;
+    height: 100px;
+    position: relative;
+    filter: url("#gooey-filter");
+    animation: rotate-move 2s ease-in-out infinite;
+  }
+
+  .gooey-dot {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    margin: auto;
+  }
+
+  .gooey-dot-3 {
+    background-color: #ff1717;
+    animation: dot-3-move 2s ease infinite, index 6s ease infinite;
+  }
+
+  .gooey-dot-2 {
+    background-color: #0051ff;
+    animation: dot-2-move 2s ease infinite, index 6s -4s ease infinite;
+  }
+
+  .gooey-dot-1 {
+    background-color: #ffc400;
+    animation: dot-1-move 2s ease infinite, index 6s -2s ease infinite;
+  }
+
+  @keyframes dot-3-move {
+    20% { transform: scale(1); }
+    45% { transform: translateY(-10px) scale(0.45); }
+    60% { transform: translateY(-40px) scale(0.45); }
+    80% { transform: translateY(-40px) scale(0.45); }
+    100% { transform: translateY(0px) scale(1); }
+  }
+
+  @keyframes dot-2-move {
+    20% { transform: scale(1); }
+    45% { transform: translate(-8px, 6px) scale(0.45); }
+    60% { transform: translate(-35px, 28px) scale(0.45); }
+    80% { transform: translate(-35px, 28px) scale(0.45); }
+    100% { transform: translateY(0px) scale(1); }
+  }
+
+  @keyframes dot-1-move {
+    20% { transform: scale(1); }
+    45% { transform: translate(8px, 6px) scale(0.45); }
+    60% { transform: translate(35px, 28px) scale(0.45); }
+    80% { transform: translate(35px, 28px) scale(0.45); }
+    100% { transform: translateY(0px) scale(1); }
+  }
+
+  @keyframes rotate-move {
+    55% { transform: rotate(0deg); }
+    80% { transform: rotate(360deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  @keyframes index {
+    0%, 100% { z-index: 3; }
+    33.3% { z-index: 2; }
+    66.6% { z-index: 1; }
+  }
+
   /* Status Card Styles */
   .status-card {
     width: 330px !important;

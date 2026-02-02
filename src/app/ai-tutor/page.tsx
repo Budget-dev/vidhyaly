@@ -439,14 +439,20 @@ export default function AiTutorPage() {
           <div className="space-y-6 py-6 min-h-full flex flex-col">
             {messages.length === 0 && (
               <div className="flex-1 flex flex-col items-center justify-center text-center py-12 px-6">
-                <div className="flex justify-center mb-12 h-24">
-                  <section className="dots-container">
-                    <div className="dot" />
-                    <div className="dot" />
-                    <div className="dot" />
-                    <div className="dot" />
-                    <div className="dot" />
-                  </section>
+                <div className="flex justify-center mb-8 h-32 items-center relative">
+                  <div className="gooey-loader-container">
+                    <div className="gooey-dot gooey-dot-1" />
+                    <div className="gooey-dot gooey-dot-2" />
+                    <div className="gooey-dot gooey-dot-3" />
+                  </div>
+                  <svg className="absolute hidden">
+                    <defs>
+                      <filter id="gooey-filter">
+                        <feGaussianBlur result="blur" stdDeviation="5" in="SourceGraphic" />
+                        <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 21 -7" mode="matrix" in="blur" />
+                      </filter>
+                    </defs>
+                  </svg>
                 </div>
                 <h3 className="font-black text-lg mb-2 text-slate-900 uppercase tracking-tighter">Conquer NEET Concepts</h3>
                 <p className="text-xs text-muted-foreground max-w-xs mx-auto leading-relaxed font-medium">
