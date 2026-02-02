@@ -11,7 +11,8 @@ import {
   Bot, Loader2, Send, Mic, Square, ShieldCheck, Globe, 
   BrainCircuit, Zap, ChevronRight, Layers, LogOut,
   Home, ArrowLeft, Sun, Droplets, BatteryCharging, Wind, 
-  Leaf, Apple, Network, Cloud, Info, Sparkles, Activity
+  Leaf, Apple, Network, Cloud, Info, Sparkles, Activity,
+  Dna, Atom, CircleDot
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/firebase/auth/use-user';
@@ -49,6 +50,8 @@ function ConceptIcon({ title, className }: { title: string; className?: string }
   if (lower.includes('food web') || lower.includes('network') || lower.includes('ecosystem')) return <Network className={className} />;
   if (lower.includes('co2') || lower.includes('cloud') || lower.includes('removal')) return <Cloud className={className} />;
   if (lower.includes('calvin') || lower.includes('cycle')) return <RefreshCwIcon className={className} />;
+  if (lower.includes('dna') || lower.includes('genetics')) return <Dna className={className} />;
+  if (lower.includes('atom') || lower.includes('physics')) return <Atom className={className} />;
   return <Layers className={className} />;
 }
 
@@ -57,12 +60,12 @@ const RefreshCwIcon = ({ className }: { className?: string }) => (
 );
 
 /**
- * specialized SVG visualizations for Level 3 detail.
+ * Specialized SVG visualizations for Level 3 detail.
  */
 function ProcessVisualization({ node }: { node: string }) {
   const lower = node.toLowerCase();
   
-  // Example: Water Splitting Diagram
+  // 1. Water Splitting Diagram
   if (lower.includes('water splitting') || lower.includes('photolysis')) {
     return (
       <div className="relative w-full max-w-sm mx-auto aspect-square flex items-center justify-center">
@@ -92,14 +95,14 @@ function ProcessVisualization({ node }: { node: string }) {
     );
   }
 
-  // Generic Cycle Visualization
+  // 2. Generic Cycle Visualization (Calvin Cycle, Krebs, etc.)
   if (lower.includes('cycle') || lower.includes('fixation')) {
     return (
       <div className="relative w-full max-w-sm mx-auto aspect-square">
         <svg viewBox="0 0 200 200" className="w-full h-full">
           <path d="M100 40 A60 60 0 1 1 99.9 40" fill="none" stroke="#8B5CF6" strokeWidth="8" strokeDasharray="10 5" className="animate-spin-slow" />
-          <circle cx="100" cy="100" r="30" fill="#1E40AF" />
-          <text x="100" y="105" textAnchor="middle" fill="white" className="font-black text-xs">PROCESS</text>
+          <circle cx="100" cy="100" r="35" fill="#1E40AF" />
+          <text x="100" y="105" textAnchor="middle" fill="white" className="font-black text-[10px]">PROCESS</text>
           
           <circle cx="100" cy="40" r="15" fill="#06B6D4" />
           <text x="100" y="44" textAnchor="middle" fill="white" className="font-bold text-[8px]">INPUT</text>
@@ -107,14 +110,119 @@ function ProcessVisualization({ node }: { node: string }) {
           <circle cx="160" cy="100" r="15" fill="#FF6B9D" />
           <text x="160" y="104" textAnchor="middle" fill="white" className="font-bold text-[8px]">OUT</text>
         </svg>
+        <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 bg-white/80 backdrop-blur px-4 py-2 rounded-xl border-2 border-slate-100 shadow-sm text-[10px] font-bold text-slate-600 text-center">
+          "A continuous loop of transformations."
+        </div>
       </div>
     );
   }
 
+  // 3. Energy Battery (ATP, NADPH)
+  if (lower.includes('atp') || lower.includes('nadph') || lower.includes('energy') || lower.includes('battery')) {
+    return (
+      <div className="relative w-full max-w-sm mx-auto aspect-square flex flex-col items-center justify-center">
+        <div className="w-24 h-48 border-4 border-slate-200 rounded-2xl relative overflow-hidden flex items-end">
+          <div className="absolute top-[-10px] left-1/2 -translate-x-1/2 w-8 h-4 bg-slate-200 rounded-t-lg" />
+          <div className="w-full bg-gradient-to-t from-yellow-400 to-orange-500 animate-pulse h-[80%] rounded-b-xl shadow-[0_0_20px_rgba(234,179,8,0.5)]" />
+        </div>
+        <div className="mt-8 flex gap-2">
+          <Zap className="text-yellow-500 fill-yellow-500 animate-bounce" />
+          <span className="font-black text-slate-800 uppercase tracking-tighter">Energy Charge</span>
+        </div>
+      </div>
+    );
+  }
+
+  // 4. Gas/Molecular Flow (Oxygen, CO2, Release)
+  if (lower.includes('oxygen') || lower.includes('co2') || lower.includes('release') || lower.includes('gas') || lower.includes('removal')) {
+    return (
+      <div className="relative w-full max-w-sm mx-auto aspect-square">
+        <svg viewBox="0 0 200 200" className="w-full h-full">
+          <line x1="20" y1="100" x2="180" y2="100" stroke="#E2E8F0" strokeWidth="4" strokeDasharray="10 10" />
+          {[...Array(5)].map((_, i) => (
+            <circle key={i} cx={40 + (i * 30)} cy={100} r="8" fill="#94A3B8" className="animate-ping" style={{ animationDelay: `${i * 0.2}s` }} />
+          ))}
+          <path d="M100 80 Q130 40 160 80" fill="none" stroke="#06B6D4" strokeWidth="3" markerEnd="url(#arrow-cyan)" />
+          <text x="130" y="30" textAnchor="middle" className="text-[10px] font-black fill-cyan-600">DIFFUSION</text>
+          <defs>
+            <marker id="arrow-cyan" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#06B6D4" />
+            </marker>
+          </defs>
+        </svg>
+      </div>
+    );
+  }
+
+  // 5. Structure/Organelle (Cell, Nucleus, Structure)
+  if (lower.includes('cell') || lower.includes('structure') || lower.includes('organelle') || lower.includes('nucleus')) {
+    return (
+      <div className="relative w-full max-w-sm mx-auto aspect-square">
+        <svg viewBox="0 0 200 200" className="w-full h-full">
+          <circle cx="100" cy="100" r="80" fill="none" stroke="#CBD5E1" strokeWidth="4" />
+          <circle cx="100" cy="100" r="30" fill="#8B5CF6" fillOpacity="0.2" stroke="#8B5CF6" strokeWidth="2" />
+          <circle cx="100" cy="100" r="10" fill="#8B5CF6" />
+          <rect x="140" y="60" width="20" height="20" rx="4" fill="#06B6D4" className="animate-spin-slow" />
+          <rect x="40" y="120" width="15" height="15" rx="2" fill="#F43F5E" />
+        </svg>
+        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest text-center mt-4">Hierarchical Organization</p>
+      </div>
+    );
+  }
+
+  // 6. Network/Web (Ecosystem, Network, Food Web)
+  if (lower.includes('network') || lower.includes('web') || lower.includes('ecosystem') || lower.includes('link')) {
+    return (
+      <div className="relative w-full max-w-sm mx-auto aspect-square flex items-center justify-center">
+        <svg viewBox="0 0 200 200" className="w-full h-full">
+          <circle cx="100" cy="100" r="15" fill="#1E40AF" />
+          <line x1="100" y1="100" x2="50" y2="50" stroke="#1E40AF" strokeWidth="2" />
+          <line x1="100" y1="100" x2="150" y2="50" stroke="#1E40AF" strokeWidth="2" />
+          <line x1="100" y1="100" x2="100" y2="160" stroke="#1E40AF" strokeWidth="2" />
+          <circle cx="50" cy="50" r="10" fill="#8B5CF6" />
+          <circle cx="150" cy="50" r="10" fill="#06B6D4" />
+          <circle cx="100" cy="160" r="10" fill="#F43F5E" />
+        </svg>
+      </div>
+    );
+  }
+
+  // 7. Force/Physics Vector (Law, Force, Motion)
+  if (lower.includes('law') || lower.includes('force') || lower.includes('motion') || lower.includes('reaction')) {
+    return (
+      <div className="relative w-full max-w-sm mx-auto aspect-square">
+        <svg viewBox="0 0 200 200" className="w-full h-full">
+          <rect x="80" y="80" width="40" height="40" fill="#334155" rx="4" />
+          <path d="M40 100 L70 100" stroke="#F43F5E" strokeWidth="6" markerEnd="url(#arrow-red)" />
+          <path d="M160 100 L130 100" stroke="#10B981" strokeWidth="6" markerEnd="url(#arrow-green)" />
+          <text x="40" y="85" className="text-[10px] font-black fill-red-600">ACTION</text>
+          <text x="160" y="85" textAnchor="end" className="text-[10px] font-black fill-green-600">REACTION</text>
+          <defs>
+            <marker id="arrow-red" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#F43F5E" />
+            </marker>
+            <marker id="arrow-green" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#10B981" />
+            </marker>
+          </defs>
+        </svg>
+      </div>
+    );
+  }
+
+  // Fallback - Interactive "Core Concept" pulsing node
   return (
-    <div className="flex flex-col items-center justify-center p-12 bg-white rounded-3xl border-4 border-dashed border-slate-100 opacity-50">
-      <Activity className="h-12 w-12 text-slate-300 mb-4 animate-bounce" />
-      <p className="text-xs font-black text-slate-400 uppercase tracking-widest text-center">Dynamic Flowchart Mapping...</p>
+    <div className="flex flex-col items-center justify-center p-12 bg-white rounded-3xl border-4 border-dashed border-slate-100">
+      <div className="relative mb-8">
+        <div className="absolute inset-0 bg-[#8B5CF6] blur-2xl opacity-20 animate-pulse" />
+        <CircleDot className="h-20 w-20 text-[#8B5CF6] relative animate-talking-head" strokeWidth={1} />
+      </div>
+      <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] text-center">Conceptual Node Map</p>
+      <div className="mt-6 flex gap-1 justify-center">
+        <div className="w-1 h-1 rounded-full bg-slate-300 animate-bounce" />
+        <div className="w-1 h-1 rounded-full bg-slate-300 animate-bounce delay-100" />
+        <div className="w-1 h-1 rounded-full bg-slate-300 animate-bounce delay-200" />
+      </div>
     </div>
   );
 }
@@ -577,8 +685,8 @@ export default function AiTutorPage() {
                         <span className="text-[10px] font-black uppercase text-[#8B5CF6]">Key Insight</span>
                       </div>
                       <p className="text-sm font-bold text-slate-600 leading-relaxed italic">
-                        "The {selectedNode} is a critical milestone in {selectedBranch?.title || 'the process'}. 
-                        Understanding this step is essential for mastering {currentMindmap.central}."
+                        "The {selectedNode} is a critical component of {selectedBranch?.title || 'this system'}. 
+                        Understanding its specific behavior is essential for mastering {currentMindmap.central}."
                       </p>
                     </div>
                   </div>
