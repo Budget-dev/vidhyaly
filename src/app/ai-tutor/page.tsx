@@ -12,7 +12,7 @@ import {
   BrainCircuit, Zap, ChevronRight, Layers, LogOut,
   Home, ArrowLeft, Sun, Droplets, BatteryCharging, Wind, 
   Leaf, Apple, Network, Cloud, Info, Sparkles, Activity,
-  Dna, Atom, CircleDot
+  Dna, Atom, CircleDot, MessageSquare, Layout
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/firebase/auth/use-user';
@@ -217,21 +217,21 @@ function ProcessVisualization({ node }: { node: string }) {
 
   // Fallback - Enhanced Concept Node (Static Insight View)
   return (
-    <div className="flex flex-col items-center justify-center p-12 bg-slate-50/50 rounded-[3rem] border-4 border-dashed border-slate-200/50">
-      <div className="relative mb-10 group">
+    <div className="flex flex-col items-center justify-center p-6 md:p-12 bg-slate-50/50 rounded-[2rem] md:rounded-[3rem] border-4 border-dashed border-slate-200/50">
+      <div className="relative mb-6 md:mb-10 group">
         <div className="absolute inset-0 bg-[#8B5CF6] blur-3xl opacity-10 group-hover:opacity-20 transition-opacity" />
-        <div className="relative p-10 bg-white rounded-full shadow-2xl border-4 border-white transform group-hover:scale-110 transition-transform duration-500">
-           <ConceptIcon title={node} className="h-20 w-20 text-[#8B5CF6]" />
+        <div className="relative p-6 md:p-10 bg-white rounded-full shadow-2xl border-4 border-white transform group-hover:scale-110 transition-transform duration-500">
+           <ConceptIcon title={node} className="h-12 w-12 md:h-20 md:w-20 text-[#8B5CF6]" />
         </div>
-        <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 bg-[#06B6D4] text-white px-5 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest shadow-lg border-2 border-white">
+        <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 bg-[#06B6D4] text-white px-4 py-1 rounded-full text-[8px] md:text-[10px] font-black uppercase tracking-widest shadow-lg border-2 border-white">
           Concept Verified
         </div>
       </div>
       <div className="text-center max-w-sm">
-        <h4 className="text-xl font-black text-slate-800 uppercase tracking-tighter mb-3">{node}</h4>
-        <div className="h-1 w-16 bg-[#8B5CF6] mx-auto mb-6 rounded-full" />
-        <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
-            <p className="text-xs font-bold text-slate-500 leading-relaxed uppercase tracking-wider">
+        <h4 className="text-lg md:text-xl font-black text-slate-800 uppercase tracking-tighter mb-3">{node}</h4>
+        <div className="h-1 w-12 md:w-16 bg-[#8B5CF6] mx-auto mb-4 md:mb-6 rounded-full" />
+        <div className="bg-white p-4 md:p-6 rounded-2xl md:rounded-3xl shadow-sm border border-slate-100">
+            <p className="text-[10px] md:text-xs font-bold text-slate-500 leading-relaxed uppercase tracking-wider">
               Specific visual mechanics for this entity are being synthesized. 
               Focus on the core characteristics of <span className="text-[#8B5CF6]">{node}</span> and its role in the wider academic context.
             </p>
@@ -253,6 +253,9 @@ export default function AiTutorPage() {
   const [viewLevel, setViewLevel] = useState<1 | 2 | 3>(1);
   const [selectedBranch, setSelectedBranch] = useState<MindmapBranch | null>(null);
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
+  
+  // Mobile Responsiveness State
+  const [activeTab, setActiveTab] = useState<'chat' | 'explorer'>('chat');
   
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
@@ -398,7 +401,10 @@ export default function AiTutorPage() {
     <div className="fixed inset-0 top-16 flex flex-col lg:flex-row w-full bg-background overflow-hidden border-t z-0">
       
       {/* LEFT PANEL: Chat */}
-      <div className="w-full lg:w-[40%] flex flex-col border-r bg-slate-50/50 overflow-hidden relative h-full">
+      <div className={cn(
+        "w-full lg:w-[40%] flex-col border-r bg-slate-50/50 overflow-hidden relative h-full transition-all duration-300",
+        activeTab === 'chat' ? 'flex' : 'hidden lg:flex'
+      )}>
         <div className="flex-shrink-0 py-4 px-6 border-b bg-white/80 backdrop-blur-md flex items-center justify-between min-h-[80px] z-20">
           <div className="flex flex-col">
             <div className="flex items-center gap-2 mb-1">
@@ -406,7 +412,7 @@ export default function AiTutorPage() {
                 Vidhyaly AI Tutor
               </h2>
               {aiConfig && (
-                <Badge variant="outline" className="text-[9px] h-5 border-slate-200 bg-white px-2">
+                <Badge variant="outline" className="hidden xs:flex text-[9px] h-5 border-slate-200 bg-white px-2">
                   {aiConfig.exists ? <ShieldCheck className="h-2.5 w-2.5 mr-1 text-green-600" /> : <Globe className="h-2.5 w-2.5 mr-1" />}
                   {aiConfig.exists ? 'Workspace' : 'Standard'}
                 </Badge>
@@ -414,9 +420,19 @@ export default function AiTutorPage() {
             </div>
             <p className="text-[9px] font-bold text-slate-400 uppercase tracking-[0.2em]">Active Mastery Protocol</p>
           </div>
-          <Button variant="ghost" size="sm" asChild className="hover:bg-red-50 hover:text-red-600 font-bold text-[10px] uppercase">
-            <Link href="/"><LogOut className="h-3 w-3 mr-2" /> Exit</Link>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => setActiveTab('explorer')}
+              className="lg:hidden h-8 px-3 rounded-lg border-primary/20 text-[10px] font-black uppercase tracking-tight text-primary hover:bg-primary/5"
+            >
+              <Layout className="h-3 w-3 mr-1.5" /> Map
+            </Button>
+            <Button variant="ghost" size="sm" asChild className="hover:bg-red-50 hover:text-red-600 font-bold text-[10px] uppercase h-8">
+              <Link href="/"><LogOut className="h-3 w-3 mr-1.5" /> Exit</Link>
+            </Button>
+          </div>
         </div>
 
         <ScrollArea className="flex-1 px-4 z-10" ref={scrollAreaRef}>
@@ -519,13 +535,25 @@ export default function AiTutorPage() {
       </div>
 
       {/* RIGHT PANEL: Hierarchical Mindmap */}
-      <div className="hidden lg:flex flex-1 flex-col bg-slate-50 overflow-hidden relative h-full">
+      <div className={cn(
+        "flex-1 flex-col bg-slate-50 overflow-hidden relative h-full transition-all duration-300",
+        activeTab === 'explorer' ? 'flex' : 'hidden lg:flex'
+      )}>
         <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:24px_24px] z-0" />
         
         {/* Breadcrumb & Navigation Header */}
-        <div className="flex-shrink-0 py-4 px-6 border-b border-slate-200 flex items-center justify-between relative z-20 bg-white/60 backdrop-blur-lg min-h-[80px]">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
+        <div className="flex-shrink-0 py-4 px-4 sm:px-6 border-b border-slate-200 flex items-center justify-between relative z-20 bg-white/60 backdrop-blur-lg min-h-[80px]">
+          <div className="flex items-center gap-2 sm:gap-4 overflow-hidden">
+            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={() => setActiveTab('chat')}
+                className="lg:hidden h-8 w-8 hover:bg-slate-100 rounded-lg text-primary"
+                title="Back to Chat"
+              >
+                <MessageSquare className="h-4 w-4" />
+              </Button>
               <Button 
                 variant="ghost" 
                 size="icon" 
@@ -546,10 +574,10 @@ export default function AiTutorPage() {
                 </Button>
               )}
             </div>
-            <div className="h-6 w-px bg-slate-200 mx-1" />
-            <div className="flex items-center gap-2 overflow-hidden max-w-md">
+            <div className="h-6 w-px bg-slate-200 mx-1 shrink-0" />
+            <div className="flex items-center gap-1 sm:gap-2 overflow-hidden max-w-full">
                 <span className={cn(
-                  "text-[10px] font-black uppercase tracking-widest transition-colors",
+                  "text-[8px] sm:text-[10px] font-black uppercase tracking-widest transition-colors truncate",
                   viewLevel === 1 ? "text-primary" : "text-slate-400 cursor-pointer hover:text-primary"
                 )} onClick={handleResetView}>
                   {currentMindmap?.central || "Root Concept"}
@@ -558,7 +586,7 @@ export default function AiTutorPage() {
                   <>
                     <ChevronRight className="h-3 w-3 text-slate-300 shrink-0" />
                     <span className={cn(
-                      "text-[10px] font-black uppercase tracking-widest transition-colors truncate",
+                      "text-[8px] sm:text-[10px] font-black uppercase tracking-widest transition-colors truncate",
                       viewLevel === 2 ? "text-[#8B5CF6]" : "text-slate-400 cursor-pointer hover:text-[#8B5CF6]"
                     )} onClick={() => setViewLevel(2)}>
                       {selectedBranch.title}
@@ -568,7 +596,7 @@ export default function AiTutorPage() {
                 {viewLevel === 3 && selectedNode && (
                   <>
                     <ChevronRight className="h-3 w-3 text-slate-300 shrink-0" />
-                    <span className="text-[10px] font-black uppercase tracking-widest text-[#06B6D4] truncate">
+                    <span className="text-[8px] sm:text-[10px] font-black uppercase tracking-widest text-[#06B6D4] truncate">
                       {selectedNode}
                     </span>
                   </>
@@ -576,14 +604,14 @@ export default function AiTutorPage() {
             </div>
           </div>
           {currentMindmap && viewLevel === 1 && (
-              <Badge className="bg-[#8B5CF6] text-white px-4 py-1.5 rounded-lg font-black text-[10px] uppercase tracking-wider shadow-lg shadow-[#8B5CF6]/20 border-2 border-white/20">
-                <Layers className="h-3 w-3 mr-1.5" /> Concept Explorer
+              <Badge className="hidden xs:flex bg-[#8B5CF6] text-white px-3 sm:px-4 py-1.5 rounded-lg font-black text-[10px] uppercase tracking-wider shadow-lg shadow-[#8B5CF6]/20 border-2 border-white/20">
+                <Layers className="h-3 w-3 mr-1.5" /> Explorer
               </Badge>
           )}
         </div>
 
         {/* Dynamic Canvas Container */}
-        <div className="flex-1 overflow-auto p-10 relative z-10 custom-scrollbar">
+        <div className="flex-1 overflow-auto p-4 sm:p-10 relative z-10 custom-scrollbar">
           {!currentMindmap ? (
             <div className="h-full flex flex-col items-center justify-center text-center opacity-30">
               <div className="relative mb-6">
@@ -599,17 +627,17 @@ export default function AiTutorPage() {
               {/* LEVEL 1: OVERVIEW */}
               {viewLevel === 1 && (
                 <div className="animate-in fade-in zoom-in-95 duration-700">
-                  <div className="flex justify-center mb-20 relative">
+                  <div className="flex justify-center mb-12 sm:mb-20 relative">
                     <div className="relative group">
                         <div className="absolute inset-0 bg-[#8B5CF6] blur-2xl opacity-20" />
-                        <div className="relative px-10 py-6 bg-[#8B5CF6] rounded-2xl text-xl font-black shadow-2xl border-4 border-white text-white text-center min-w-[260px] uppercase tracking-tight">
+                        <div className="relative px-6 sm:px-10 py-4 sm:py-6 bg-[#8B5CF6] rounded-2xl text-lg sm:text-xl font-black shadow-2xl border-4 border-white text-white text-center min-w-[200px] sm:min-w-[260px] uppercase tracking-tight">
                             {currentMindmap.central}
-                            <Zap className="absolute -top-3 -right-3 h-8 w-8 text-white bg-[#06B6D4] p-1.5 rounded-full border-4 border-white shadow-lg" />
+                            <Zap className="absolute -top-3 -right-3 h-6 w-6 sm:h-8 sm:w-8 text-white bg-[#06B6D4] p-1.5 rounded-full border-4 border-white shadow-lg" />
                         </div>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-12 items-start pb-20">
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 sm:gap-12 items-start pb-20">
                     {currentMindmap.branches.map((branch, idx) => (
                       <div 
                         key={idx} 
@@ -617,15 +645,15 @@ export default function AiTutorPage() {
                         style={{ animationDelay: `${idx * 100}ms` }}
                         onClick={() => handleSelectBranch(branch)}
                       >
-                        <div className="relative mb-6">
-                          <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-1 h-20 bg-gradient-to-b from-[#8B5CF6]/30 to-[#1E40AF]/20" />
-                          <div className="bg-[#1E40AF] group-hover:bg-[#8B5CF6] text-white p-4 rounded-xl text-sm font-black text-center border-4 border-white shadow-xl uppercase tracking-tight transition-colors">
+                        <div className="relative mb-4 sm:mb-6">
+                          <div className="absolute -top-12 sm:-top-20 left-1/2 -translate-x-1/2 w-1 h-12 sm:h-20 bg-gradient-to-b from-[#8B5CF6]/30 to-[#1E40AF]/20" />
+                          <div className="bg-[#1E40AF] group-hover:bg-[#8B5CF6] text-white p-3 sm:p-4 rounded-xl text-xs sm:text-sm font-black text-center border-4 border-white shadow-xl uppercase tracking-tight transition-colors">
                             {branch.title}
                           </div>
                         </div>
-                        <div className="grid grid-cols-1 gap-2.5 opacity-60 group-hover:opacity-100 transition-opacity">
+                        <div className="grid grid-cols-1 gap-2 opacity-100 sm:opacity-60 group-hover:opacity-100 transition-opacity">
                           {branch.nodes.slice(0, 3).map((node, nodeIdx) => (
-                            <div key={nodeIdx} className="bg-white p-3 rounded-xl text-[10px] text-slate-500 border-2 border-slate-100 text-center shadow-sm font-bold">
+                            <div key={nodeIdx} className="bg-white p-2.5 sm:p-3 rounded-xl text-[10px] text-slate-500 border-2 border-slate-100 text-center shadow-sm font-bold">
                               {node}
                             </div>
                           ))}
@@ -642,27 +670,27 @@ export default function AiTutorPage() {
               {/* LEVEL 2: BRANCH FOCUS */}
               {viewLevel === 2 && selectedBranch && (
                 <div className="animate-in fade-in slide-in-from-right-4 duration-500">
-                  <div className="text-center mb-16">
-                    <div className="inline-flex items-center gap-3 bg-[#1E40AF]/5 px-6 py-3 rounded-2xl border-2 border-[#1E40AF]/10 mb-4">
-                      <ConceptIcon title={selectedBranch.title} className="h-6 w-6 text-[#1E40AF]" />
-                      <h3 className="text-2xl font-black text-slate-900 uppercase tracking-tighter">{selectedBranch.title}</h3>
+                  <div className="text-center mb-8 sm:mb-16">
+                    <div className="inline-flex items-center gap-3 bg-[#1E40AF]/5 px-4 sm:px-6 py-2 sm:py-3 rounded-2xl border-2 border-[#1E40AF]/10 mb-4">
+                      <ConceptIcon title={selectedBranch.title} className="h-5 w-5 sm:h-6 sm:w-6 text-[#1E40AF]" />
+                      <h3 className="text-xl sm:text-2xl font-black text-slate-900 uppercase tracking-tighter">{selectedBranch.title}</h3>
                     </div>
-                    <p className="text-xs text-muted-foreground font-medium max-w-sm mx-auto uppercase tracking-widest">Select a sub-topic to see detailed visual mechanics</p>
+                    <p className="text-[10px] sm:text-xs text-muted-foreground font-medium max-w-sm mx-auto uppercase tracking-widest">Select a sub-topic to see detailed visual mechanics</p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+                  <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6 max-w-4xl mx-auto">
                     {selectedBranch.nodes.map((node, idx) => (
                       <div 
                         key={idx} 
                         onClick={() => handleSelectNode(node)}
-                        className="group bg-white p-6 rounded-[2rem] border-2 border-slate-100 shadow-sm hover:shadow-xl hover:border-[#06B6D4] transition-all cursor-pointer transform hover:-translate-y-1"
+                        className="group bg-white p-4 sm:p-6 rounded-[1.5rem] sm:rounded-[2rem] border-2 border-slate-100 shadow-sm hover:shadow-xl hover:border-[#06B6D4] transition-all cursor-pointer transform hover:-translate-y-1"
                       >
-                        <div className="h-12 w-12 bg-slate-50 rounded-2xl flex items-center justify-center mb-4 group-hover:bg-[#06B6D4]/10 transition-colors">
-                          <ConceptIcon title={node} className="h-6 w-6 text-slate-400 group-hover:text-[#06B6D4]" />
+                        <div className="h-10 w-10 sm:h-12 sm:w-12 bg-slate-50 rounded-xl sm:rounded-2xl flex items-center justify-center mb-3 sm:mb-4 group-hover:bg-[#06B6D4]/10 transition-colors">
+                          <ConceptIcon title={node} className="h-5 w-5 sm:h-6 sm:w-6 text-slate-400 group-hover:text-[#06B6D4]" />
                         </div>
-                        <h4 className="text-sm font-black text-slate-800 uppercase leading-tight mb-2">{node}</h4>
+                        <h4 className="text-xs sm:text-sm font-black text-slate-800 uppercase leading-tight mb-2">{node}</h4>
                         <div className="flex items-center gap-1.5 mt-auto">
-                          <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest group-hover:text-[#06B6D4]">Explore Mechanics</span>
+                          <span className="text-[8px] sm:text-[9px] font-black text-slate-400 uppercase tracking-widest group-hover:text-[#06B6D4]">Explore Mechanics</span>
                           <ChevronRight className="h-3 w-3 text-slate-300 group-hover:text-[#06B6D4]" />
                         </div>
                       </div>
@@ -674,31 +702,31 @@ export default function AiTutorPage() {
               {/* LEVEL 3: DETAIL VISUALIZATION */}
               {viewLevel === 3 && selectedNode && (
                 <div className="animate-in fade-in zoom-in-95 duration-500 max-w-3xl mx-auto">
-                  <div className="bg-white rounded-[3rem] p-8 md:p-12 shadow-soft border-2 border-slate-100 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 p-8 opacity-[0.03]">
-                      <Sparkles size={120} />
+                  <div className="bg-white rounded-[2rem] sm:rounded-[3rem] p-6 sm:p-8 md:p-12 shadow-soft border-2 border-slate-100 relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-4 sm:p-8 opacity-[0.03]">
+                      <Sparkles className="h-16 w-16 sm:h-32 sm:w-32" />
                     </div>
                     
-                    <div className="flex items-center gap-4 mb-12">
-                      <div className="p-4 bg-[#06B6D4]/10 rounded-3xl">
-                        <ConceptIcon title={selectedNode} className="h-8 w-8 text-[#06B6D4]" />
+                    <div className="flex items-center gap-3 sm:gap-4 mb-8 sm:mb-12">
+                      <div className="p-3 sm:p-4 bg-[#06B6D4]/10 rounded-2xl sm:rounded-3xl">
+                        <ConceptIcon title={selectedNode} className="h-6 w-6 sm:h-8 sm:w-8 text-[#06B6D4]" />
                       </div>
                       <div>
-                        <h3 className="text-3xl font-black text-slate-900 tracking-tighter uppercase leading-none">{selectedNode}</h3>
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mt-2">Deep mechanics visualization</p>
+                        <h3 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tighter uppercase leading-none">{selectedNode}</h3>
+                        <p className="text-[8px] sm:text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mt-2">Deep mechanics visualization</p>
                       </div>
                     </div>
 
-                    <div className="mb-12">
+                    <div className="mb-8 sm:mb-12">
                       <ProcessVisualization node={selectedNode} />
                     </div>
 
-                    <div className="bg-slate-50 rounded-3xl p-6 border-2 border-dashed border-slate-200">
+                    <div className="bg-slate-50 rounded-[1.5rem] sm:rounded-3xl p-4 sm:p-6 border-2 border-dashed border-slate-200">
                       <div className="flex items-center gap-2 mb-3">
                         <Info className="h-4 w-4 text-[#8B5CF6]" />
-                        <span className="text-[10px] font-black uppercase text-[#8B5CF6]">Key Insight</span>
+                        <span className="text-[8px] sm:text-[10px] font-black uppercase text-[#8B5CF6]">Key Insight</span>
                       </div>
-                      <p className="text-sm font-bold text-slate-600 leading-relaxed italic">
+                      <p className="text-xs sm:text-sm font-bold text-slate-600 leading-relaxed italic">
                         "The {selectedNode} is a critical component of {selectedBranch?.title || 'this system'}. 
                         Understanding its specific behavior is essential for mastering {currentMindmap.central}."
                       </p>
