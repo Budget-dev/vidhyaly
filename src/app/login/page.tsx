@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { signInWithEmailAndPassword, signInAnonymously } from 'firebase/auth';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 import { useUser } from '@/firebase/auth/use-user';
 import { LogInSchema, type LogInInput } from '@/lib/schemas';
 
@@ -14,7 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, UserCircle } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,11 +25,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Separator } from '@/components/ui/separator';
 
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
-  const [isGuestLoading, setIsGuestLoading] = useState(false);
   const [showUserNotFoundDialog, setShowUserNotFoundDialog] = useState(false);
   const { auth } = useUser();
   const router = useRouter();
@@ -88,27 +86,6 @@ export default function LoginPage() {
     }
   };
 
-  const handleGuestLogin = async () => {
-    if (!auth) return;
-    setIsGuestLoading(true);
-    try {
-      await signInAnonymously(auth);
-      toast({
-        title: "Logged in as Guest",
-        description: "You can now use all AI features. Create an account later to save your progress.",
-      });
-      router.push('/');
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Guest Login Failed",
-        description: error.message,
-      });
-    } finally {
-      setIsGuestLoading(false);
-    }
-  };
-
   return (
     <>
       <div className="container mx-auto flex min-h-screen items-center justify-center pt-16 pb-12 px-4">
@@ -120,25 +97,6 @@ export default function LoginPage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-6">
-                <Button 
-                  variant="outline" 
-                  className="w-full h-12 font-bold" 
-                  onClick={handleGuestLogin} 
-                  disabled={isGuestLoading || isLoading}
-                >
-                  {isGuestLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserCircle className="mr-2 h-5 w-5" />}
-                  Continue as Guest
-                </Button>
-
-                <div className="relative">
-                  <div className="absolute inset-0 flex items-center">
-                    <Separator className="w-full" />
-                  </div>
-                  <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">Or with email</span>
-                  </div>
-                </div>
-
                 <Form {...form}>
                   <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                     <FormField
@@ -177,7 +135,7 @@ export default function LoginPage() {
                         </FormItem>
                       )}
                     />
-                    <Button type="submit" className="w-full font-bold h-11" disabled={isLoading || isGuestLoading}>
+                    <Button type="submit" className="w-full font-bold h-11" disabled={isLoading}>
                       {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                       Log In
                     </Button>

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { createUserWithEmailAndPassword, updateProfile, signInAnonymously } from 'firebase/auth';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp, type Firestore } from 'firebase/firestore';
 import { useUser } from '@/firebase/auth/use-user';
 import { getFirebaseServices } from '@/firebase/config';
@@ -18,12 +18,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, UserCircle } from 'lucide-react';
-import { Separator } from '@/components/ui/separator';
+import { Loader2 } from 'lucide-react';
 
 export default function SignUpPage() {
   const [isLoading, setIsLoading] = useState(false);
-  const [isGuestLoading, setIsGuestLoading] = useState(false);
   const { auth } = useUser();
   const [firestore, setFirestore] = useState<Firestore | null>(null);
   const router = useRouter();
@@ -114,27 +112,6 @@ export default function SignUpPage() {
     }
   };
 
-  const handleGuestLogin = async () => {
-    if (!auth) return;
-    setIsGuestLoading(true);
-    try {
-      await signInAnonymously(auth);
-      toast({
-        title: "Welcome Guest!",
-        description: "You can explore all features now. Create an account later to save your history.",
-      });
-      router.push('/');
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Guest Login Failed",
-        description: error.message,
-      });
-    } finally {
-      setIsGuestLoading(false);
-    }
-  };
-
   return (
     <div className="container mx-auto flex min-h-screen items-center justify-center pt-16 pb-12 px-4">
       <div className="w-full max-w-md animate-fade-in-up">
@@ -145,25 +122,6 @@ export default function SignUpPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-6">
-              <Button 
-                variant="outline" 
-                className="w-full h-12 font-bold" 
-                onClick={handleGuestLogin} 
-                disabled={isGuestLoading || isLoading}
-              >
-                {isGuestLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserCircle className="mr-2 h-5 w-5" />}
-                Explore as Guest
-              </Button>
-
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <Separator className="w-full" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-background px-2 text-muted-foreground">Or create account</span>
-                </div>
-              </div>
-
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                   <FormField
@@ -218,7 +176,7 @@ export default function SignUpPage() {
                       </FormItem>
                     )}
                   />
-                  <Button type="submit" className="w-full font-bold h-11" disabled={isLoading || isGuestLoading}>
+                  <Button type="submit" className="w-full font-bold h-11" disabled={isLoading}>
                     {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                     Create Account
                   </Button>
