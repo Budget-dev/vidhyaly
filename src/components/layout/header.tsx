@@ -40,7 +40,7 @@ import {
   LayoutGrid,
   Menu,
   Sparkles,
-  Heart
+  Smile
 } from 'lucide-react';
 import { useUser } from "@/firebase/auth/use-user";
 import { UserMenu } from "@/components/auth/user-menu";
@@ -57,7 +57,7 @@ const STUDENT_TOOLS = [
 ] as const;
 
 const AI_FRIEND_TOOLS = [
-  { href: '/tutor-assistant', label: 'Vidhyaly Mitra', icon: Heart },
+  { href: '/tutor-assistant', label: 'Vidhyaly Mitra', icon: Smile },
 ] as const;
 
 const TEACHER_TOOLS = [

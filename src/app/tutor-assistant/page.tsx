@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { askAITutor } from '@/ai/actions/ai-tutor';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { X, ChevronLeft, Volume2, VolumeX, Mic, MicOff, Loader2, Sparkles, Heart, MessageSquare } from 'lucide-react';
+import { X, ChevronLeft, Volume2, VolumeX, Mic, MicOff, Loader2, Sparkles, Smile, MessageSquare } from 'lucide-react';
 import { useUser } from '@/firebase/auth/use-user';
 import Link from 'next/link';
 import { LoadingAnimation } from '@/components/ui/loading-animation';
@@ -67,11 +67,17 @@ export default function TutorAssistantPage() {
     utterance.pitch = 1.0;
     
     utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => setIsSpeaking(false);
+    utterance.onend = () => {
+      setIsSpeaking(false);
+      // Automatically resume listening if not processing
+      if (!isProcessing && !isMuted) {
+        // toggleVoice(); // Optional auto-resume
+      }
+    };
     utterance.onerror = () => setIsSpeaking(false);
 
     window.speechSynthesis.speak(utterance);
-  }, [isMuted]);
+  }, [isMuted, isProcessing]);
 
   const handleMitraRequest = useCallback(async (question: string) => {
     if (!user) return;
@@ -84,7 +90,7 @@ export default function TutorAssistantPage() {
       const result = await askAITutor({
         userId: user.uid,
         question: `[Mitra Mode Active: Be a supportive best friend for a NEET student. Answer this query with warmth and empathy]: ${question}`,
-        history: [], // History can be integrated if flow supports it
+        history: [], 
       });
       
       setMessages(prev => [...prev, { role: 'assistant', content: result.answer }]);
@@ -135,7 +141,7 @@ export default function TutorAssistantPage() {
   if (!user) {
     return (
       <div className="container mx-auto flex flex-col items-center justify-center min-h-screen py-16 px-4 text-center bg-background">
-        <Heart className="h-12 w-12 text-accent mb-4 animate-pulse" />
+        <Smile className="h-12 w-12 text-accent mb-4 animate-pulse" />
         <h2 className="text-2xl font-black text-primary uppercase tracking-tighter">Identity Not Verified</h2>
         <p className="text-muted-foreground mt-2 max-w-xs mx-auto font-medium">Log in to talk to Mitra, your personal NEET study buddy.</p>
         <Button asChild className="mt-8 font-bold h-12 bg-primary px-8 rounded-xl shadow-lg">
@@ -146,7 +152,7 @@ export default function TutorAssistantPage() {
   }
 
   return (
-    <div className="relative flex h-screen w-full flex-col lg:flex-row overflow-hidden bg-[#FAFBFD] text-foreground">
+    <div className="fixed inset-0 top-16 flex flex-col lg:flex-row w-full bg-[#FAFBFD] overflow-hidden z-0">
       {/* SCOPED MITRA CSS */}
       <style dangerouslySetInnerHTML={{ __html: `
         .mitra-grid {
@@ -213,7 +219,7 @@ export default function TutorAssistantPage() {
 
       {/* LEFT: Interaction Area */}
       <div className="relative flex-1 flex flex-col items-center justify-center p-8">
-        <div className="absolute top-24 left-8 z-50">
+        <div className="absolute top-8 left-8 z-50">
           <Button variant="ghost" size="sm" onClick={() => router.back()} className="font-bold text-slate-500 hover:text-primary transition-colors">
             <ChevronLeft className="mr-2 h-4 w-4" /> Go Back
           </Button>
@@ -276,10 +282,6 @@ export default function TutorAssistantPage() {
             <Sparkles className="h-3.5 w-3.5" /> Study Mitra Active
           </div>
           
-          <h1 className="text-4xl font-black text-primary tracking-tighter uppercase mb-4">
-            Vidhyaly <span className="text-gradient">Mitra</span>
-          </h1>
-
           <div className="flex items-center justify-center gap-4 mt-4">
             <button 
               onClick={() => setIsMuted(!isMuted)}
@@ -298,7 +300,7 @@ export default function TutorAssistantPage() {
       </div>
 
       {/* RIGHT: Conversation Panel */}
-      <div className="w-full lg:w-[400px] border-l bg-white/60 backdrop-blur-xl flex flex-col z-50">
+      <div className="w-full lg:w-[400px] border-l bg-white/60 backdrop-blur-xl flex flex-col z-10">
         <div className="p-6 border-b flex items-center justify-between bg-white/80">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-primary/5 rounded-lg">
@@ -309,7 +311,7 @@ export default function TutorAssistantPage() {
               <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Live Support Stream</p>
             </div>
           </div>
-          <Heart className="h-4 w-4 text-accent fill-accent animate-pulse" />
+          <Smile className="h-4 w-4 text-accent fill-accent animate-pulse" />
         </div>
 
         <ScrollArea className="flex-1 p-6" ref={scrollRef}>
