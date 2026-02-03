@@ -39,7 +39,8 @@ import {
   Atom,
   LayoutGrid,
   Menu,
-  Sparkles
+  Sparkles,
+  Heart
 } from 'lucide-react';
 import { useUser } from "@/firebase/auth/use-user";
 import { UserMenu } from "@/components/auth/user-menu";
@@ -53,6 +54,10 @@ const STUDENT_TOOLS = [
   { href: '/ai-tutor', label: 'AI Tutor', icon: Bot },
   { href: '/expert-solutions', label: 'Expert solutions', icon: BookOpen },
   { href: '/group-study', label: 'Study groups', icon: Users },
+] as const;
+
+const AI_FRIEND_TOOLS = [
+  { href: '/tutor-assistant', label: 'Vidhyaly Mitra', icon: Heart },
 ] as const;
 
 const TEACHER_TOOLS = [
@@ -142,6 +147,28 @@ export function Header() {
 
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus:outline-none data-[state=open]:text-primary [&[data-state=open]>svg]:rotate-180">
+              AI Friend
+              <ChevronDown className="h-4 w-4 transition-transform duration-200" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-56">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Companion</DropdownMenuLabel>
+                {AI_FRIEND_TOOLS.map((tool) => (
+                  <DropdownMenuItem 
+                    key={tool.href} 
+                    onSelect={() => navigateTo(tool.href)} 
+                    className="cursor-pointer focus:bg-primary focus:text-primary-foreground"
+                  >
+                    <tool.icon className="mr-2 h-4 w-4 text-accent" />
+                    <span>{tool.label}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus:outline-none data-[state=open]:text-primary [&[data-state=open]>svg]:rotate-180">
               Subject areas
               <ChevronDown className="h-4 w-4 transition-transform duration-200" />
             </DropdownMenuTrigger>
@@ -198,12 +225,27 @@ export function Header() {
                     </div>
                   </div>
                   <div>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3 px-2">AI Companion</p>
+                    <div className="grid grid-cols-1 gap-1">
+                      {AI_FRIEND_TOOLS.map((tool) => (
+                        <Link 
+                          key={tool.href} 
+                          href={tool.href} 
+                          className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
+                        >
+                          <tool.icon className="h-4 w-4 text-accent" />
+                          {tool.label}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3 px-2">Personal AI</p>
                     <Link 
                       href="/settings/ai" 
                       className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
                     >
-                      <Sparkles className="h-4 w-4 text-[#8B5CF6]" />
+                      <Sparkles className="mr-2 h-4 w-4 text-[#8B5CF6]" />
                       AI Workspace
                     </Link>
                   </div>
@@ -214,7 +256,7 @@ export function Header() {
                         href="/admin/ai-config" 
                         className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
                       >
-                        <Settings className="h-4 w-4 text-slate-400" />
+                        <Settings className="mr-2 h-4 w-4 text-slate-400" />
                         Admin Panel
                       </Link>
                     </div>
