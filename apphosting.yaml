@@ -8,6 +8,6 @@ runConfig:
   maxInstances: 150
   # Standardized resources for AI-heavy Next.js workloads.
   cpu: 1
-  memory: 2GiB
+  memoryMiB: 2048
   # Handles 80 requests per instance to maximize throughput while preventing event loop lag.
   concurrency: 80
