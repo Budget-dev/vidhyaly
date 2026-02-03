@@ -191,7 +191,7 @@ export default function LiveTeacherPage() {
       </Card>
 
       {generatedLesson && (
-        <div className="mt-12 space-y-6 animate-in zoom-in-95 duration-500">
+        <div className="mt-20 space-y-6 animate-in zoom-in-95 duration-500">
           <Card className="bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800 shadow-lg border-2">
               <CardHeader>
                   <CardTitle className="flex items-center gap-3 text-green-800 dark:text-green-300 font-black tracking-tight">
