@@ -1,26 +1,33 @@
 
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { askAITutor } from '@/ai/actions/ai-tutor';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { X, ChevronLeft, Volume2, VolumeX, Mic, MicOff, Loader2, Sparkles, Smile, MessageSquare } from 'lucide-react';
+import { 
+  X, ChevronLeft, Volume2, VolumeX, Mic, MicOff, 
+  Loader2, Sparkles, Smile, MessageSquare, 
+  Workflow, ChevronRight, CircleDot, Info, 
+  PlayCircle, CheckCircle2, LayoutList
+} from 'lucide-react';
 import { useUser } from '@/firebase/auth/use-user';
 import Link from 'next/link';
 import { LoadingAnimation } from '@/components/ui/loading-animation';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { MindmapData, MindmapBranch } from '@/lib/types';
 
 interface Message {
   role: 'user' | 'assistant';
   content: string;
+  roadmap?: MindmapData;
 }
 
 /**
  * Vidhyaly Mitra - The 3D Interactive Voice Assistant
- * Specialized for emotional support and academic guidance for NEET students.
+ * Enhanced with synchronized visual flowcharts.
  */
 
 export default function TutorAssistantPage() {
@@ -36,6 +43,11 @@ export default function TutorAssistantPage() {
     { role: 'assistant', content: "Hey buddy, take a deep breath. You're doing better than you think. I'm here to listen or help with any NEET topic." }
   ]);
   const [isMuted, setIsMuted] = useState(false);
+  
+  // Roadmap State
+  const [latestRoadmap, setLatestRoadmap] = useState<MindmapData | null>(null);
+  const [activeRoadmapStep, setActiveRoadmapStep] = useState<number>(-1);
+  const [isRoadmapOpen, setIsRoadmapOpen] = useState(true);
 
   const recognitionRef = useRef<any>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -58,7 +70,7 @@ export default function TutorAssistantPage() {
     };
   }, []);
 
-  const speakResponse = useCallback((text: string) => {
+  const speakResponse = useCallback((text: string, roadmap?: MindmapData) => {
     if (!text || isMuted) return;
     window.speechSynthesis.cancel();
 
@@ -66,12 +78,24 @@ export default function TutorAssistantPage() {
     utterance.rate = 0.95;
     utterance.pitch = 1.0;
     
+    // Sync Roadmap with voice boundaries
+    if (roadmap && roadmap.branches.length > 0) {
+      const totalChars = text.length;
+      const stepInterval = totalChars / roadmap.branches.length;
+      
+      utterance.onboundary = (event) => {
+        if (event.name === 'word') {
+          const currentStep = Math.floor(event.charIndex / stepInterval);
+          setActiveRoadmapStep(currentStep);
+        }
+      };
+    }
+
     utterance.onstart = () => setIsSpeaking(true);
     utterance.onend = () => {
       setIsSpeaking(false);
-      // Automatically resume listening if not processing
       if (!isProcessing && !isMuted) {
-        // toggleVoice(); // Optional auto-resume
+        // Ready for next turn
       }
     };
     utterance.onerror = () => setIsSpeaking(false);
@@ -82,19 +106,27 @@ export default function TutorAssistantPage() {
   const handleMitraRequest = useCallback(async (question: string) => {
     if (!user) return;
     
-    // Add user message to state
+    // Reset roadmap step for new turn
+    setActiveRoadmapStep(-1);
+    
     setMessages(prev => [...prev, { role: 'user', content: question }]);
     setIsProcessing(true);
     
     try {
       const result = await askAITutor({
         userId: user.uid,
-        question: `[Mitra Mode Active: Be a supportive best friend for a NEET student. Answer this query with warmth and empathy]: ${question}`,
+        question: `[Mitra Mode: Support first, then Academics. If it is an academic concept, provide a logical breakdown for the visual roadmap]: ${question}`,
         history: [], 
       });
       
-      setMessages(prev => [...prev, { role: 'assistant', content: result.answer }]);
-      speakResponse(result.answer);
+      const roadmapData = result.mindmapData;
+      if (roadmapData) {
+        setLatestRoadmap(roadmapData);
+        if (!isRoadmapOpen) setIsRoadmapOpen(true);
+      }
+
+      setMessages(prev => [...prev, { role: 'assistant', content: result.answer, roadmap: roadmapData }]);
+      speakResponse(result.answer, roadmapData);
     } catch (e) {
       console.error("Mitra Logic Error:", e);
       const errorMsg = "I'm so sorry, I got a bit lost there. Can you say that again, buddy?";
@@ -103,7 +135,7 @@ export default function TutorAssistantPage() {
     } finally {
       setIsProcessing(false);
     }
-  }, [user, speakResponse]);
+  }, [user, speakResponse, isRoadmapOpen]);
 
   const toggleVoice = () => {
     const SpeechRecognition = (window as any).webkitSpeechRecognition || (window as any).SpeechRecognition;
@@ -153,7 +185,6 @@ export default function TutorAssistantPage() {
 
   return (
     <div className="fixed inset-0 top-16 flex flex-col lg:flex-row w-full bg-[#FAFBFD] overflow-hidden z-0">
-      {/* SCOPED MITRA CSS */}
       <style dangerouslySetInnerHTML={{ __html: `
         .mitra-grid {
           --perspective: 800px;
@@ -217,13 +248,94 @@ export default function TutorAssistantPage() {
         .mitra-area:nth-child(8):hover ~ .mitra-wrap .mitra-card { transform: perspective(800px) rotateX(0deg) rotateY(0deg) scale(1.02); }
       ` }} />
 
-      {/* LEFT: Interaction Area */}
-      <div className="relative flex-1 flex flex-col items-center justify-center p-8">
-        <div className="absolute top-8 left-8 z-50">
+      {/* LEFT: Interaction & Flowchart Area */}
+      <div className="relative flex-1 flex flex-col items-center justify-center p-4 sm:p-8">
+        <div className="absolute top-8 left-8 z-50 flex gap-2">
           <Button variant="ghost" size="sm" onClick={() => router.back()} className="font-bold text-slate-500 hover:text-primary transition-colors">
             <ChevronLeft className="mr-2 h-4 w-4" /> Go Back
           </Button>
+          {latestRoadmap && (
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => setIsRoadmapOpen(!isRoadmapOpen)}
+              className={cn("font-bold transition-all rounded-lg", isRoadmapOpen ? "bg-primary text-white border-primary" : "text-slate-500")}
+            >
+              <Workflow className="mr-2 h-4 w-4" /> Visual Roadmap
+            </Button>
+          )}
         </div>
+
+        {/* FLOWCHART SIDE PANEL (Progressive Reveal) */}
+        {latestRoadmap && isRoadmapOpen && (
+          <div className="absolute left-8 top-24 bottom-24 w-64 hidden xl:flex flex-col z-40 animate-in slide-in-from-left duration-500">
+            <div className="bg-white/80 backdrop-blur-xl border border-slate-200 rounded-3xl shadow-soft flex-1 flex flex-col overflow-hidden">
+              <div className="p-5 border-b flex items-center justify-between bg-[#8B5CF6]/5">
+                <div className="flex items-center gap-2">
+                  <LayoutList className="h-4 w-4 text-[#8B5CF6]" />
+                  <span className="text-[10px] font-black uppercase tracking-widest text-[#8B5CF6]">Step-by-Step Guide</span>
+                </div>
+                <div className="flex gap-1">
+                  {[1, 2, 3].map(i => (
+                    <div key={i} className={cn("w-1 h-1 rounded-full", isSpeaking ? "bg-[#06B6D4] animate-pulse" : "bg-slate-200")} />
+                  ))}
+                </div>
+              </div>
+              
+              <ScrollArea className="flex-1 p-4">
+                <div className="space-y-6 relative pb-10">
+                  {/* Flow Connection Line */}
+                  <div className="absolute left-[19px] top-10 bottom-10 w-0.5 bg-gradient-to-b from-[#8B5CF6] to-[#06B6D4] opacity-20" />
+                  
+                  {latestRoadmap.branches.map((branch, idx) => (
+                    <div 
+                      key={idx} 
+                      className={cn(
+                        "relative flex items-start gap-4 transition-all duration-500",
+                        idx <= activeRoadmapStep ? "opacity-100 translate-x-0" : "opacity-30 -translate-x-2 grayscale",
+                        idx === activeRoadmapStep && "scale-105"
+                      )}
+                    >
+                      <div className={cn(
+                        "w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 z-10 transition-all shadow-sm",
+                        idx === activeRoadmapStep ? "bg-[#06B6D4] text-white shadow-lg shadow-[#06B6D4]/30 scale-110 ring-4 ring-[#06B6D4]/10" : 
+                        idx < activeRoadmapStep ? "bg-[#8B5CF6] text-white" : "bg-white border-2 border-slate-100 text-slate-300"
+                      )}>
+                        {idx < activeRoadmapStep ? <CheckCircle2 className="h-5 w-5" /> : 
+                         idx === activeRoadmapStep ? <PlayCircle className="h-5 w-5 animate-pulse" /> : 
+                         <CircleDot className="h-4 w-4" />}
+                      </div>
+                      
+                      <div className="flex-1 pt-1">
+                        <h4 className={cn(
+                          "text-[10px] font-black uppercase tracking-tight mb-1",
+                          idx === activeRoadmapStep ? "text-[#06B6D4]" : "text-slate-900"
+                        )}>
+                          {branch.title}
+                        </h4>
+                        <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+                          <p className="text-[10px] text-slate-500 font-bold leading-relaxed line-clamp-2">
+                            {branch.nodes[0]}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </ScrollArea>
+              
+              <div className="p-4 bg-slate-50/50 border-t flex flex-col items-center">
+                <span className="text-[8px] font-black uppercase text-slate-400 tracking-widest mb-2">Sync: Visualizing Concept</span>
+                <div className="w-full h-1 bg-slate-200 rounded-full overflow-hidden">
+                  <div 
+                    className="h-full bg-gradient-to-r from-[#8B5CF6] to-[#06B6D4] transition-all duration-1000" 
+                    style={{ width: `${((activeRoadmapStep + 1) / latestRoadmap.branches.length) * 100}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="mitra-grid">
           {[...Array(15)].map((_, i) => <div key={i} className="mitra-area" />)}
@@ -277,7 +389,7 @@ export default function TutorAssistantPage() {
           </div>
         </div>
 
-        <div className="relative z-10 mt-96 text-center max-w-lg">
+        <div className="relative z-10 mt-96 text-center max-w-lg px-4">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent/10 text-accent font-black text-[10px] uppercase tracking-widest mb-6">
             <Sparkles className="h-3.5 w-3.5" /> Study Mitra Active
           </div>
