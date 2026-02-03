@@ -2,13 +2,12 @@
 # https://firebase.google.com/docs/app-hosting/configure
 
 runConfig:
-  # Sets a minimum number of server instances to be running at all times,
-  # eliminating cold starts for users.
-  minInstances: 2
-  # Scaled up to handle significantly high traffic (up to 100 concurrent instances).
-  maxInstances: 100
+  # Increased warm instances to handle sudden 10k+ user bursts without latency.
+  minInstances: 5
+  # Scaled to 150 instances. Combined with 80 concurrency, this supports 12,000 simultaneous requests.
+  maxInstances: 150
   # Standardized resources for AI-heavy Next.js workloads.
   cpu: 1
   memory: 2GiB
-  # Efficiently handles up to 80 requests per instance.
+  # Handles 80 requests per instance to maximize throughput while preventing event loop lag.
   concurrency: 80
