@@ -16,6 +16,9 @@ export const viewport: Viewport = {
   maximumScale: 1,
 };
 
+const logoSvg = `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 4C13.1046 4 14 3.10457 14 2C14 0.89543 13.1046 0 12 0C10.8954 0 10 0.89543 10 2C10 3.10457 10.8954 4 12 4Z" fill="%238B5CF6"/><path d="M18.5 8.5L15 11L12 9L9 11L5.5 8.5L4 10L8 14L12 12L16 14L20 10L18.5 8.5Z" fill="%2306B6D4"/><path d="M12 14L10 24H14L12 14Z" fill="%238B5CF6"/></svg>`;
+const iconDataUri = `data:image/svg+xml,${logoSvg}`;
+
 export const metadata: Metadata = {
   metadataBase: new URL('https://vidhyaly.com'),
   title: {
@@ -66,11 +69,9 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: [
-      { url: '/favicon.ico' },
-      { url: '/icon.svg', type: 'image/svg+xml' },
-    ],
-    apple: '/icon.svg',
+    icon: iconDataUri,
+    shortcut: iconDataUri,
+    apple: iconDataUri,
   },
   alternates: {
     canonical: '/',
