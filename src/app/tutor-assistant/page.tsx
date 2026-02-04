@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
@@ -25,11 +24,6 @@ interface Message {
   roadmap?: MindmapData;
 }
 
-/**
- * Vidhyaly Mitra - The 3D Interactive Voice Assistant
- * Enhanced with synchronized visual explainers and strict UI hierarchy.
- */
-
 export default function TutorAssistantPage() {
   const router = useRouter();
   const { user, isUserLoading } = useUser();
@@ -44,7 +38,6 @@ export default function TutorAssistantPage() {
   ]);
   const [isMuted, setIsMuted] = useState(false);
   
-  // Roadmap State
   const [latestRoadmap, setLatestRoadmap] = useState<MindmapData | null>(null);
   const [activeRoadmapStep, setActiveRoadmapStep] = useState<number>(-1);
   const [isRoadmapOpen, setIsRoadmapOpen] = useState(true);
@@ -52,7 +45,6 @@ export default function TutorAssistantPage() {
   const recognitionRef = useRef<any>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Auto-scroll chat to bottom
   useEffect(() => {
     if (scrollRef.current) {
       const scrollContainer = scrollRef.current.querySelector('[data-radix-scroll-area-viewport]');
@@ -62,7 +54,6 @@ export default function TutorAssistantPage() {
     }
   }, [messages, isProcessing]);
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       window.speechSynthesis.cancel();
@@ -78,7 +69,6 @@ export default function TutorAssistantPage() {
     utterance.rate = 0.95;
     utterance.pitch = 1.0;
     
-    // Sync Roadmap with voice boundaries
     if (roadmap && roadmap.branches.length > 0) {
       const totalChars = text.length;
       const stepInterval = totalChars / roadmap.branches.length;
@@ -103,9 +93,7 @@ export default function TutorAssistantPage() {
   const handleMitraRequest = useCallback(async (question: string) => {
     if (!user) return;
     
-    // Reset roadmap step for new turn
     setActiveRoadmapStep(-1);
-    
     setMessages(prev => [...prev, { role: 'user', content: question }]);
     setIsProcessing(true);
     
@@ -229,8 +217,7 @@ export default function TutorAssistantPage() {
         .mitra-area:nth-child(5):hover ~ .mitra-wrap .mitra-card { transform: perspective(800px) rotateX(10deg) rotateY(10deg); }
       ` }} />
 
-      {/* ACTION HEADER */}
-      <div className="absolute top-6 left-6 right-6 z-50 flex items-center justify-between pointer-events-none">
+      <div className="absolute top-32 left-6 right-6 z-50 flex items-center justify-between pointer-events-none">
         <div className="flex gap-3 pointer-events-auto">
           <Button 
             variant="default" 
@@ -261,10 +248,7 @@ export default function TutorAssistantPage() {
         </div>
       </div>
 
-      {/* MAIN WORKSPACE: SIDEBAR + CHARACTER */}
       <div className="flex-1 flex overflow-hidden relative">
-        
-        {/* ROADMAP SIDEBAR */}
         <div className={cn(
           "h-full bg-white/40 backdrop-blur-xl border-r border-slate-200 transition-all duration-500 ease-in-out flex flex-col relative z-20",
           isRoadmapOpen && latestRoadmap ? "w-[320px] translate-x-0" : "w-0 -translate-x-full overflow-hidden"
@@ -304,7 +288,7 @@ export default function TutorAssistantPage() {
                     
                     <div className="ml-14 space-y-3">
                       <img 
-                        src={`https://picsum.photos/seed/${branch.title.replace(/\s+/g, '')}/300/180`} 
+                        src={`https://picsum.photos/seed/${encodeURIComponent(branch.title)}/300/180`} 
                         alt={branch.title}
                         className="w-full h-28 object-cover rounded-2xl border border-slate-100 shadow-sm"
                         data-ai-hint="scientific diagram"
@@ -322,7 +306,6 @@ export default function TutorAssistantPage() {
           </ScrollArea>
         </div>
 
-        {/* CHARACTER INTERACTION AREA */}
         <div className="flex-1 relative flex items-center justify-center">
           <div className="mitra-grid">
             {[...Array(15)].map((_, i) => <div key={i} className="mitra-area" />)}
@@ -359,7 +342,6 @@ export default function TutorAssistantPage() {
             </div>
           </div>
 
-          {/* LOWER CONTROLS */}
           <div className="absolute bottom-12 left-1/2 -translate-x-1/2 z-30 flex items-center gap-6">
             <div className="flex gap-2">
               {[1, 2, 3].map(i => (
@@ -376,7 +358,6 @@ export default function TutorAssistantPage() {
         </div>
       </div>
 
-      {/* RIGHT CONVERSATION PANEL */}
       <div className="w-full lg:w-[400px] border-l bg-white flex flex-col z-30 shadow-soft">
         <div className="p-6 border-b flex items-center justify-between bg-slate-50/50">
           <div className="flex items-center gap-3">

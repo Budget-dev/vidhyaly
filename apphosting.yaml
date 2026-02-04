@@ -4,8 +4,8 @@
 runConfig:
   # Optimized warm base to handle traffic shifts efficiently.
   minInstances: 2
-  # Scaled to maximum allowed limit for high-traffic stability.
-  maxInstances: 100
+  # Scaled to safe limits for stability.
+  maxInstances: 50
   # Standardized resources for AI-heavy Next.js workloads.
   cpu: 1
   memoryMiB: 2048

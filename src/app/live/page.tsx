@@ -17,6 +17,7 @@ import Link from 'next/link';
 import type { WhiteboardLessonOutput } from '@/lib/types';
 import { LoadingAnimation } from '@/components/ui/loading-animation';
 import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 
 const lessonFormSchema = z.object({
   subject: z.string().min(1, 'Subject is required.'),
@@ -191,7 +192,12 @@ export default function LiveTeacherPage() {
       </Card>
 
       {generatedLesson && (
-        <div className="mt-20 space-y-6 animate-in zoom-in-95 duration-500">
+        <div className="mt-24 space-y-10 animate-in zoom-in-95 duration-500 pb-20">
+          <div className="flex items-center gap-4 px-2">
+            <div className="h-px flex-1 bg-slate-100" />
+            <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
+            <div className="h-px flex-1 bg-slate-100" />
+          </div>
           <Card className="bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800 shadow-lg border-2">
               <CardHeader>
                   <CardTitle className="flex items-center gap-3 text-green-800 dark:text-green-300 font-black tracking-tight">
