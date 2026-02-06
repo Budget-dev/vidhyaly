@@ -3,19 +3,28 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Helper: Master Admin Check
+    // UID: fbkUi5oaNPe0tZdLJfkqivnuBHC3
+    // Email: venkateshchop14@gmail.com
     function isAdmin() {
       return request.auth != null && 
         (request.auth.uid == 'fbkUi5oaNPe0tZdLJfkqivnuBHC3' || 
          request.auth.token.email == 'venkateshchop14@gmail.com');
     }
 
-    // Helper: Is the user the owner of the document based on the PATH
+    // Helper: Is the user the owner of the document based on the path UID
     function isOwner(userId) {
       return request.auth != null && request.auth.uid == userId;
     }
 
-    // --- CURRICULUM COLLECTIONS (Admin Only Access) ---
-    // Using explicit list/get patterns to ensure query authorization
+    // --- ADMINISTRATIVE OVERRIDE ---
+    // This allows the master admin full recursive access to all data.
+    match /{allPaths=**} {
+      allow read, write: if isAdmin();
+    }
+
+    // --- CURRICULUM COLLECTIONS (Strict Admin Control) ---
+    // Explicitly matching collection for 'list' and documents for 'get/write'
+    // to resolve "Missing or insufficient permissions" on collection queries.
     
     match /mcqs {
       allow list: if isAdmin();
@@ -45,11 +54,9 @@ service cloud.firestore {
       allow get, write: if isAdmin();
     }
 
-    // --- USER DATA (Strict Ownership) ---
+    // --- USER DATA & PROFILE ---
     match /users/{userId} {
-      // Allow user to see and update their own profile
       allow get, write: if isOwner(userId);
-      // Admin can list and view all users for management
       allow list: if isAdmin();
       allow get: if isAdmin();
       
@@ -63,6 +70,7 @@ service cloud.firestore {
       allow read: if isAdmin();
     }
 
+    // --- STUDY COMMUNICATION ---
     match /group-messages/{messageId} {
         allow list: if request.auth != null;
         allow get: if request.auth != null;
@@ -70,7 +78,7 @@ service cloud.firestore {
         allow delete: if isAdmin();
     }
 
-    // --- SETTINGS (Admin Only) ---
+    // --- SYSTEM CONFIGURATION ---
     match /settings/{docId} {
       allow read, write: if isAdmin();
     }

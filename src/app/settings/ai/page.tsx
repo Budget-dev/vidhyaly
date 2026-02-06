@@ -71,8 +71,10 @@ export default function AIWorkspacePage() {
     
     setIsSaving(true);
     try {
+      // 1. Validate with provider before saving
       await validateOpenRouterKey(newKey.trim());
 
+      // 2. Perform idempotent save to Firestore
       await setDoc(userRef, {
         id: user.uid,
         email: user.email,
@@ -84,14 +86,15 @@ export default function AIWorkspacePage() {
 
       toast({
         title: "Workspace Activated",
-        description: "Your API key has been securely saved.",
+        description: "Your API key has been securely saved and validated.",
       });
       setNewKey('');
     } catch (error: any) {
+      console.error("Save failed:", error);
       toast({
         variant: "destructive",
         title: "Update Failed",
-        description: error.message,
+        description: error.message || "Could not save your configuration.",
       });
     } finally {
       setIsSaving(false);
@@ -107,7 +110,7 @@ export default function AIWorkspacePage() {
         updatedAt: serverTimestamp(),
       }, { merge: true });
 
-      toast({ title: "Key Removed", description: "Personal workspace disabled." });
+      toast({ title: "Key Removed", description: "Personal workspace disabled. Falling back to system defaults." });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Error", description: e.message });
     } finally {
@@ -128,7 +131,7 @@ export default function AIWorkspacePage() {
         <Card className="border-primary/10 bg-slate-50/50 shadow-soft">
           <CardHeader>
             <div className="flex justify-between items-center">
-                <CardTitle className="text-xs font-black uppercase tracking-widest text-slate-400">Status</CardTitle>
+                <CardTitle className="text-xs font-black uppercase tracking-widest text-slate-400">Current Status</CardTitle>
                 {currentConfig.exists ? (
                     <span className="flex items-center gap-1.5 px-3 py-1 bg-green-100 text-green-700 rounded-full text-[10px] font-black uppercase border border-green-200">
                         <CheckCircle2 className="h-3 w-3" /> Active
@@ -143,16 +146,16 @@ export default function AIWorkspacePage() {
           <CardContent className="space-y-4">
             <div className="flex items-center gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                 <Key className="h-5 w-5 text-slate-400" />
-                <div>
+                <div className="flex-1 overflow-hidden">
                     <p className="text-[10px] font-black text-slate-400 uppercase leading-none mb-1">Masked Key</p>
-                    <code className="text-sm font-mono font-bold text-primary">{currentConfig.maskedKey}</code>
+                    <code className="text-sm font-mono font-bold text-primary block truncate">{currentConfig.maskedKey}</code>
                 </div>
             </div>
           </CardContent>
           {currentConfig.exists && (
             <CardFooter className="bg-red-50/50 border-t border-red-100 p-4 justify-end">
                 <Button variant="ghost" size="sm" onClick={handleRemoveKey} disabled={isDeleting} className="text-red-600 hover:text-red-700 hover:bg-red-100 font-bold">
-                    <Trash2 className="h-3 w-3 mr-2" /> Disconnect
+                    <Trash2 className="h-3 w-3 mr-2" /> Disconnect Key
                 </Button>
             </CardFooter>
           )}
@@ -164,11 +167,11 @@ export default function AIWorkspacePage() {
                 <Zap className="h-5 w-5 text-amber-500 fill-amber-500" />
                 Connect Personal Key
             </CardTitle>
-            <CardDescription className="font-medium">Update or replace your OpenRouter API key.</CardDescription>
+            <CardDescription className="font-medium">Update or replace your OpenRouter API key. This key will be prioritized for all AI tutoring tasks.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-2">
-              <Label>API Key</Label>
+              <Label>OpenRouter API Key</Label>
               <Input type="password" placeholder="sk-or-v1-..." value={newKey} onChange={(e) => setNewKey(e.target.value)} className="h-12 font-mono" />
             </div>
             <div className="space-y-2">
@@ -188,7 +191,7 @@ export default function AIWorkspacePage() {
           <CardFooter className="bg-slate-50/80 border-t p-6">
             <Button onClick={handleSave} disabled={isSaving || !newKey.trim()} className="w-full h-12 bg-[#8B5CF6] hover:bg-[#7C3AED] shadow-xl font-black uppercase tracking-widest text-xs">
                 {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-2 h-4 w-4" />}
-                Validate & Save
+                Validate & Save Workspace
             </Button>
           </CardFooter>
         </Card>

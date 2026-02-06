@@ -22,7 +22,7 @@ async function getAIContext(userId?: string) {
         }
       }
     } catch (e) {
-      console.warn("User config fetch failed, falling back to system.");
+      console.warn("User config fetch failed (likely auth context missing on server), falling back to global.");
     }
   }
 
@@ -31,9 +31,16 @@ async function getAIContext(userId?: string) {
     const configSnap = await getDoc(doc(firestore, 'settings', 'ai'));
     if (configSnap.exists()) {
       const data = configSnap.data();
-      if (data.apiKey) return { key: data.apiKey.trim(), model: data.preferredModel || "openai/gpt-4o-mini" };
+      if (data.apiKey && data.apiKey.trim().length > 10) {
+        return { 
+          key: data.apiKey.trim(), 
+          model: data.preferredModel || "openai/gpt-4o-mini" 
+        };
+      }
     }
-  } catch (e) {}
+  } catch (e) {
+    console.warn("Global config fetch failed, falling back to environment.");
+  }
 
   // 3. Fallback to Environment
   const envKey = process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY;
