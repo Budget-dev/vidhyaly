@@ -15,6 +15,7 @@ async function getAIContext(userId?: string) {
         const data = userSnap.data();
         const userKey = data.geminiApiKey;
         if (userKey && typeof userKey === 'string' && userKey.trim().length > 10) {
+          console.log(`[AI-BRIDGE] Using User Key for UID: ${userId}`);
           return { 
             key: userKey.trim(), 
             model: data.preferredModel || "openai/gpt-4o-mini" 
@@ -22,7 +23,7 @@ async function getAIContext(userId?: string) {
         }
       }
     } catch (e) {
-      console.warn("User config fetch failed (likely auth context missing on server), falling back to global.");
+      console.warn("[AI-BRIDGE] User config fetch failed, falling back.");
     }
   }
 
@@ -32,6 +33,7 @@ async function getAIContext(userId?: string) {
     if (configSnap.exists()) {
       const data = configSnap.data();
       if (data.apiKey && data.apiKey.trim().length > 10) {
+        console.log(`[AI-BRIDGE] Using Global Admin Key`);
         return { 
           key: data.apiKey.trim(), 
           model: data.preferredModel || "openai/gpt-4o-mini" 
@@ -39,15 +41,16 @@ async function getAIContext(userId?: string) {
       }
     }
   } catch (e) {
-    console.warn("Global config fetch failed, falling back to environment.");
+    console.warn("[AI-BRIDGE] Global config fetch failed, falling back.");
   }
 
   // 3. Fallback to Environment
   const envKey = process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY;
   if (!envKey || envKey.length < 10) {
-    throw new Error("AI OFFLINE: No valid API key found. Please add your personal key in Settings.");
+    throw new Error("AI OFFLINE: No valid API key found. Please add your personal key in AI Workspace settings.");
   }
 
+  console.log(`[AI-BRIDGE] Using Environment Fallback Key`);
   return { key: envKey.trim(), model: process.env.PREFERRED_AI_MODEL || "openai/gpt-4o-mini" };
 }
 
@@ -73,32 +76,28 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
       })
     });
 
+    const data = await response.json().catch(() => ({}));
+
     if (!response.ok) {
-      if (response.status === 401) throw new Error("AI AUTH ERROR: Your API key is invalid. Please update it in Settings.");
-      if (response.status === 402) throw new Error("AI BALANCE ERROR: Your OpenRouter account has insufficient credits.");
+      if (response.status === 401) throw new Error("AI PROVIDER AUTH ERROR: Your API key is invalid or unauthorized.");
+      if (response.status === 402) throw new Error("AI PROVIDER BALANCE ERROR: Your OpenRouter account has no remaining credits.");
       
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error?.message || `AI Provider Error (${response.status})`);
+      throw new Error(data.error?.message || `AI Provider Error (Status: ${response.status})`);
     }
 
-    const data = await response.json();
     const content = data?.choices?.[0]?.message?.content;
     
     if (!content) {
-      if (data?.error) {
-        throw new Error(`AI Gateway Error: ${data.error.message || 'Unknown error'}`);
-      }
-      throw new Error("AI ERROR: Empty response from provider.");
+      throw new Error("AI ERROR: The provider returned an empty response.");
     }
 
     try {
       return JSON.parse(content);
     } catch (e) {
-      // If requested JSON but got text, wrap it
       return { answer: content };
     }
   } catch (error: any) {
-    console.error("OpenRouter Request Failed:", error.message);
+    console.error("[AI-BRIDGE] Request Failed:", error.message);
     throw error;
   }
 }
@@ -106,7 +105,6 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
 export async function explainImageOpenRouter(imageDataUri: string, question: string, userId?: string) {
   const { key, model } = await getAIContext(userId);
   
-  // Vision fallback logic
   let visionModel = model;
   if (!model.includes('gpt-4o') && !model.includes('claude-3') && !model.includes('gemini-1.5')) {
     visionModel = "google/gemini-flash-1.5";
@@ -137,16 +135,16 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
       })
     });
 
+    const data = await response.json().catch(() => ({}));
+
     if (!response.ok) {
-        const errorBody = await response.json().catch(() => ({}));
-        throw new Error(errorBody?.error?.message || "Vision analysis failed.");
+        throw new Error(data?.error?.message || `Vision analysis failed (Status: ${response.status})`);
     }
     
-    const data = await response.json();
     const text = data?.choices?.[0]?.message?.content || "No explanation generated.";
     return { explanation: text };
   } catch (error: any) {
-    console.error("OpenRouter Vision Failed:", error.message);
+    console.error("[AI-BRIDGE] Vision Failed:", error.message);
     throw error;
   }
 }

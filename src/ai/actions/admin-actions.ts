@@ -6,11 +6,12 @@ import { neetBiologyFlashcards } from '@/lib/neet-biology-flashcards-seed';
 import { neetBiologyMCQs } from '@/lib/neet-biology-mcqs-seed';
 
 /**
- * Validates an OpenRouter API Key using a tiered diagnostic approach.
+ * Performs a comprehensive connectivity diagnostic for an OpenRouter key.
+ * Returns detailed response data for debugging.
  */
-export async function validateOpenRouterKey(apiKey: string) {
+export async function testKeyDiagnostics(apiKey: string) {
   if (!apiKey || apiKey.length < 10) {
-    throw new Error("Invalid Format: API key is too short.");
+    return { success: false, error: "Key is too short to be valid.", status: 400 };
   }
 
   try {
@@ -20,9 +21,9 @@ export async function validateOpenRouterKey(apiKey: string) {
         "Authorization": `Bearer ${apiKey.trim()}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://vidhyaly.com",
-        "X-Title": "Vidhyaly Validation"
+        "X-Title": "Vidhyaly Diagnostic Probe"
       },
-      credentials: 'omit', 
+      credentials: 'omit',
       cache: 'no-store',
       body: JSON.stringify({
         model: "openai/gpt-4o-mini",
@@ -31,26 +32,47 @@ export async function validateOpenRouterKey(apiKey: string) {
       })
     });
 
-    if (response.status === 401) {
-      throw new Error("Authentication Failed: This API key is invalid or has been revoked by OpenRouter.");
-    }
+    const data = await response.json().catch(() => ({}));
 
-    // We accept 402 (Payment Required) or 429 (Rate Limit) as "Valid Keys" 
-    // because the key itself is authorized, even if the account is currently restricted.
-    if (response.ok || response.status === 402 || response.status === 429) {
+    if (response.ok) {
       return { 
         success: true, 
-        warning: response.status === 402 ? "Key is valid but has 0 balance." : null 
+        status: response.status, 
+        model: data.model || 'Unknown',
+        usage: data.usage || {}
       };
     }
 
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.error?.message || `Provider Error (${response.status})`);
+    return { 
+      success: false, 
+      status: response.status, 
+      error: data.error?.message || response.statusText || "Unknown Provider Error",
+      raw: data
+    };
 
   } catch (error: any) {
-    console.error("Validation probe failed:", error.message);
-    throw new Error(error.message || "Network error during validation.");
+    return { 
+      success: false, 
+      status: 0, 
+      error: error.message || "Network/Fetch failure during diagnostic probe." 
+    };
   }
+}
+
+/**
+ * Lightweight validation for save-time checks.
+ */
+export async function validateOpenRouterKey(apiKey: string) {
+  const result = await testKeyDiagnostics(apiKey);
+  if (!result.success) {
+    // If it's a balance issue (402) or rate limit (429), we still consider the key "Valid" 
+    // because it is authorized, even if unusable right now.
+    if (result.status === 402 || result.status === 429) {
+      return { success: true, warning: result.error };
+    }
+    throw new Error(result.error);
+  }
+  return { success: true };
 }
 
 export async function getUserAIConfig(userId: string) {
