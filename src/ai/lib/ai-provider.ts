@@ -15,16 +15,15 @@ async function getAIContext(userId?: string) {
         const data = userSnap.data();
         const userKey = data.geminiApiKey;
         if (userKey && typeof userKey === 'string' && userKey.trim().length > 10) {
-          console.log(`[AI-BRIDGE] Using User Key for UID: ${userId}`);
           return { 
             key: userKey.trim(), 
             model: data.preferredModel || "openai/gpt-4o-mini",
-            source: 'user'
+            source: 'User'
           };
         }
       }
     } catch (e) {
-      console.warn("[AI-BRIDGE] User config fetch failed, falling back.");
+      console.warn("[AI-BRIDGE] User key lookup failed (likely permission issue), checking system fallback.");
     }
   }
 
@@ -34,30 +33,60 @@ async function getAIContext(userId?: string) {
     if (configSnap.exists()) {
       const data = configSnap.data();
       if (data.apiKey && data.apiKey.trim().length > 10) {
-        console.log(`[AI-BRIDGE] Using Global Admin Key`);
         return { 
           key: data.apiKey.trim(), 
           model: data.preferredModel || "openai/gpt-4o-mini",
-          source: 'global'
+          source: 'Global'
         };
       }
     }
   } catch (e) {
-    console.warn("[AI-BRIDGE] Global config fetch failed, falling back.");
+    console.warn("[AI-BRIDGE] Global key lookup failed.");
   }
 
   // 3. Fallback to Environment
   const envKey = process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY;
   if (!envKey || envKey.length < 10) {
-    throw new Error("AI OFFLINE: No valid API key found. Please add your personal key in AI Workspace settings.");
+    throw new Error("AI OFFLINE: No valid API key detected. Please visit 'AI Workspace' in Settings to connect your key.");
   }
 
-  console.log(`[AI-BRIDGE] Using Environment Fallback Key`);
   return { 
     key: envKey.trim(), 
     model: process.env.PREFERRED_AI_MODEL || "openai/gpt-4o-mini",
-    source: 'env'
+    source: 'Environment'
   };
+}
+
+/**
+ * Robust JSON extraction from LLM text.
+ * Some models return text surrounding the JSON block.
+ */
+function extractJson(text: string) {
+  try {
+    // 1. Try direct parse
+    return JSON.parse(text);
+  } catch (e) {
+    // 2. Try to find JSON block in markdown
+    const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
+    if (match && match[1]) {
+      try {
+        return JSON.parse(match[1]);
+      } catch (innerE) {
+        // Fall through
+      }
+    }
+    // 3. Try to find anything between { and }
+    const firstBrace = text.indexOf('{');
+    const lastBrace = text.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace !== -1) {
+      try {
+        return JSON.parse(text.substring(firstBrace, lastBrace + 1));
+      } catch (braceE) {
+        // Fall through
+      }
+    }
+    throw new Error("AI response was not in a valid JSON format.");
+  }
 }
 
 export async function callOpenRouter(messages: any[], options?: { model?: string; userId?: string }) {
@@ -71,7 +100,8 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
         "Authorization": `Bearer ${key}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://vidhyaly.com",
-        "X-Title": "Vidhyaly AI Platform"
+        "X-Title": "Vidhyaly AI Platform",
+        "X-OpenRouter-Source": "Vidhyaly-Bridge"
       },
       credentials: 'omit', 
       cache: 'no-store',
@@ -86,27 +116,20 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
 
     if (!response.ok) {
       if (response.status === 401) {
-        throw new Error(`AI AUTH ERROR (${source}): Your API key is invalid or unauthorized. Please re-save it in Settings.`);
+        throw new Error(`AI AUTH ERROR (${source}): Your API key is invalid or unauthorized. Please re-save it in AI Workspace.`);
       }
       if (response.status === 402) {
-        throw new Error(`AI BALANCE ERROR (${source}): Your OpenRouter account has no remaining credits.`);
+        throw new Error(`AI BALANCE ERROR (${source}): Your account has no remaining credits.`);
       }
-      
       throw new Error(data.error?.message || `AI Provider Error (Status: ${response.status})`);
     }
 
     const content = data?.choices?.[0]?.message?.content;
-    
     if (!content) {
-      throw new Error("AI ERROR: The provider returned an empty response.");
+      throw new Error(`AI ERROR (${source}): The provider returned an empty response. Check model availability for: ${targetModel}`);
     }
 
-    try {
-      return JSON.parse(content);
-    } catch (e) {
-      // If not JSON but requested, wrap it
-      return { answer: content, explanation: content };
-    }
+    return extractJson(content);
   } catch (error: any) {
     console.error("[AI-BRIDGE] Request Failed:", error.message);
     throw error;
@@ -116,6 +139,7 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
 export async function explainImageOpenRouter(imageDataUri: string, question: string, userId?: string) {
   const { key, model, source } = await getAIContext(userId);
   
+  // Enforce vision model if not explicitly capable
   let visionModel = model;
   if (!model.includes('gpt-4o') && !model.includes('claude-3') && !model.includes('gemini-1.5')) {
     visionModel = "google/gemini-flash-1.5";

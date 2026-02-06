@@ -77,8 +77,10 @@ export async function generateWhiteboardLesson(input: { subject: string; chapter
 
     const result = await callOpenRouter(messages, { userId: input.userId });
     
+    // Validate response structure
     if (!result || !result.steps) {
-      throw new Error("AI failed to generate structured lesson content. The response was not in the expected format.");
+      console.error("Malformed AI Response:", result);
+      throw new Error("The AI teaching node returned an invalid format. Please try again with a more specific topic.");
     }
     
     const lessonData = {
@@ -100,7 +102,7 @@ export async function generateWhiteboardLesson(input: { subject: string; chapter
     return lessonData as WhiteboardLessonOutput;
   } catch (error: any) {
     console.error("Server Action generateWhiteboardLesson Error:", error);
-    // Surfacing the specific Auth/Provider error to the user
-    throw new Error(error.message || "An unexpected error occurred in the teaching node.");
+    // Ensure we surface the specific source of the error (e.g. User vs Env)
+    throw new Error(error.message || "An unexpected error occurred in the academic network.");
   }
 }

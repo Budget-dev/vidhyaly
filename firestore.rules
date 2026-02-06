@@ -15,12 +15,13 @@ service cloud.firestore {
     }
 
     // --- ADMINISTRATIVE OVERRIDE ---
+    // Provides full access to root admins
     match /{allPaths=**} {
       allow read, write: if isAdmin();
     }
 
     // --- CURRICULUM COLLECTIONS (Strict Admin Control) ---
-    // Separate list and get permissions for predictable query execution
+    // Explicit list and get patterns for reliable administrative querying
     
     match /mcqs {
       allow list: if isAdmin();
