@@ -19,7 +19,7 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // --- EXPLICIT ADMINISTRATIVE RULES (Requested Pattern) ---
+    // --- CURRICULUM COLLECTIONS (Explicit List/Get Patterns) ---
     
     // MCQs
     match /mcqs {
@@ -57,16 +57,8 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Settings
-    match /settings {
-      allow list: if isAdmin();
-    }
-    match /settings/{docId} {
-      allow get: if isAdmin() || isAuthed();
-      allow write: if isAdmin();
-    }
-
-    // --- USER & SETTINGS DATA ---
+    // --- USER & SETTINGS DATA (Ownership Enforced) ---
+    
     match /users {
       allow list: if isAdmin();
     }
@@ -86,6 +78,14 @@ service cloud.firestore {
       allow get: if isOwner(userId) || isAdmin();
       allow write: if isOwner(userId) || isAdmin();
     }
+
+    match /settings {
+      allow list: if isAdmin();
+    }
+    match /settings/{docId} {
+      allow get: if isAdmin() || isAuthed();
+      allow write: if isAdmin();
+    }
     
     // --- COLLABORATION ---
     match /group-messages {
@@ -97,7 +97,7 @@ service cloud.firestore {
         allow delete: if isAdmin();
     }
 
-    // --- GLOBAL OVERRIDE ---
+    // --- GLOBAL OVERRIDE (Admin Only) ---
     match /{allPaths=**} {
       allow read, write: if isAdmin();
     }
