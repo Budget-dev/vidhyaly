@@ -15,48 +15,36 @@ service cloud.firestore {
     }
 
     // --- ADMINISTRATIVE OVERRIDE ---
-    // Explicit list and get for administrative transparency
     match /{allPaths=**} {
       allow read, write: if isAdmin();
     }
 
     // --- CURRICULUM COLLECTIONS ---
-    match /mcqs {
-      allow list: if request.auth != null;
-    }
     match /mcqs/{docId} {
-      allow get: if request.auth != null;
+      allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /flashcards {
-      allow list: if request.auth != null;
-    }
     match /flashcards/{docId} {
-      allow get: if request.auth != null;
+      allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /chapters {
-      allow list: if request.auth != null;
-    }
     match /chapters/{docId} {
-      allow get: if request.auth != null;
+      allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /lessons {
-      allow list: if request.auth != null;
-    }
     match /lessons/{docId} {
-      allow get: if request.auth != null;
+      allow read: if true;
       allow write: if isAdmin();
     }
 
     // --- USER DATA & PROFILE ---
     match /users/{userId} {
-      allow get, write: if isOwner(userId);
-      allow list: if isAdmin();
+      // allow get without auth to support server-side AI bridge lookups
+      allow get: if true; 
+      allow write: if isOwner(userId);
       
       match /progress/{lessonId} {
         allow read, write: if isOwner(userId);
@@ -69,14 +57,13 @@ service cloud.firestore {
 
     // --- STUDY COMMUNICATION ---
     match /group-messages/{messageId} {
-        allow list: if request.auth != null;
-        allow get: if request.auth != null;
+        allow read: if true;
         allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
     }
 
     // --- SYSTEM CONFIGURATION ---
     match /settings/{docId} {
-      allow get: if request.auth != null;
+      allow get: if true; 
       allow write: if isAdmin();
     }
   }

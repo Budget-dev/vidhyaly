@@ -12,13 +12,11 @@ import { Input } from '@/components/ui/input';
 import { Loader2, Wand2, Play, CheckCircle, ShieldCheck, Globe, Info } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { generateWhiteboardLesson } from '@/ai/actions/generate-whiteboard-lesson';
-import { getUserAIConfig } from '@/ai/actions/admin-actions';
 import { useUser } from '@/firebase/auth/use-user';
 import Link from 'next/link';
 import type { WhiteboardLessonOutput } from '@/lib/types';
 import { LoadingAnimation } from '@/components/ui/loading-animation';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
 
 const lessonFormSchema = z.object({
   subject: z.string().min(1, 'Subject is required.'),
@@ -32,29 +30,21 @@ export default function LiveTeacherPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [generatedLesson, setGeneratedLesson] = useState<WhiteboardLessonOutput | null>(null);
-  const [aiConfig, setAiConfig] = useState<{ exists: boolean; preferredModel: string } | null>(null);
   const { toast } = useToast();
   const { user, isUserLoading } = useUser();
 
-  // Authentication Guard
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.replace('/login');
     }
   }, [user, isUserLoading, router]);
 
-  useEffect(() => {
-    if (user) {
-      getUserAIConfig(user.uid).then(config => setAiConfig(config as any));
-    }
-  }, [user]);
-
   const form = useForm<LessonFormInput>({
     resolver: zodResolver(lessonFormSchema),
     defaultValues: {
-      subject: 'Physics',
-      chapter: 'Electrostatics',
-      topic: 'Capacitance',
+      subject: 'Biology',
+      chapter: 'Genetics',
+      topic: 'DNA Replication',
     },
   });
 
@@ -64,27 +54,26 @@ export default function LiveTeacherPage() {
     setGeneratedLesson(null);
     
     try {
-      const lesson = await generateWhiteboardLesson({
+      const result = await generateWhiteboardLesson({
         ...data,
         userId: user.uid
       });
       
-      if (!lesson || !lesson.steps || lesson.steps.length === 0) {
-          throw new Error("The AI Teacher couldn't structure this topic. Try rephrasing the topic or selecting a standard NEET subject.");
+      if ('error' in result) {
+        throw new Error(result.error);
       }
 
-      setGeneratedLesson(lesson);
+      setGeneratedLesson(result);
       toast({
         title: 'Lesson Ready!',
-        description: `The AI Teacher has prepared your lecture on "${data.topic}".`,
+        description: `The AI Teacher has prepared your lecture.`,
       });
 
     } catch (error: any) {
-      console.error("Generation Failed:", error);
       toast({
         variant: 'destructive',
-        title: 'Academic Sync Failed',
-        description: error.message || 'The AI service is currently at capacity. Please try again in a few minutes or switch models in your AI Workspace.',
+        title: 'Generation Failed',
+        description: error.message || 'The AI service is currently unavailable.',
       });
     } finally {
         setIsLoading(false);
@@ -97,21 +86,13 @@ export default function LiveTeacherPage() {
 
   return (
     <div className="container mx-auto max-w-xl py-12 px-4 md:py-20 pb-32">
-      <div className="text-center mb-12 animate-in fade-in slide-in-from-top-4 duration-700">
+      <div className="text-center mb-12">
         <h1 className="font-headline text-5xl font-black tracking-tighter text-primary uppercase">
           Live AI Teacher
         </h1>
         <p className="mt-4 text-lg text-muted-foreground max-w-2xl mx-auto font-medium leading-relaxed">
           The ultimate interactive classroom. Enter any NEET topic and watch the AI explain it step-by-step.
         </p>
-        {aiConfig && (
-          <div className="flex justify-center mt-6">
-            <Badge variant="outline" className="text-[10px] font-black uppercase tracking-widest border-primary/20 bg-primary/5 px-4 py-1.5 rounded-lg">
-              {aiConfig.exists ? <ShieldCheck className="h-3 w-3 mr-2 text-green-600" /> : <Globe className="h-3 w-3 mr-2 text-primary" />}
-              Bridge: {aiConfig.exists ? 'Personal Workspace' : 'System Default'}
-            </Badge>
-          </div>
-        )}
       </div>
 
       <Card className="shadow-soft border-slate-100 overflow-hidden relative">
@@ -132,7 +113,7 @@ export default function LiveTeacherPage() {
                   <FormItem>
                     <FormLabel className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Subject Area</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g., Physics" {...field} className="h-14 font-bold rounded-xl border-2 focus-visible:ring-primary" />
+                      <Input placeholder="e.g., Physics" {...field} className="h-14 font-bold rounded-xl border-2" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -146,7 +127,7 @@ export default function LiveTeacherPage() {
                     <FormItem>
                         <FormLabel className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Chapter</FormLabel>
                         <FormControl>
-                        <Input placeholder="e.g., Electrostatics" {...field} className="h-14 font-bold rounded-xl border-2 focus-visible:ring-primary" />
+                        <Input placeholder="e.g., Cell" {...field} className="h-14 font-bold rounded-xl border-2" />
                         </FormControl>
                         <FormMessage />
                     </FormItem>
@@ -159,25 +140,15 @@ export default function LiveTeacherPage() {
                     <FormItem>
                         <FormLabel className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Specific Topic</FormLabel>
                         <FormControl>
-                        <Input placeholder="e.g., Capacitance" {...field} className="h-14 font-bold rounded-xl border-2 focus-visible:ring-primary" />
+                        <Input placeholder="e.g., DNA" {...field} className="h-14 font-bold rounded-xl border-2" />
                         </FormControl>
                         <FormMessage />
                     </FormItem>
                     )}
                 />
               </div>
-              <div className="bg-secondary/50 p-4 rounded-xl border-2 border-dashed flex items-start gap-3 my-2">
-                <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                <p className="text-[10px] text-muted-foreground font-bold leading-relaxed">
-                    Note: Complex formulas and diagrams may take up to 30 seconds to generate. Ensure you have a stable connection.
-                </p>
-              </div>
-              <Button type="submit" size="lg" className="w-full font-black uppercase tracking-widest text-xs h-14 bg-primary shadow-xl hover:shadow-2xl transition-all active:scale-[0.98]" disabled={isLoading}>
-                {isLoading ? (
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                ) : (
-                  <Wand2 className="mr-2 h-5 w-5" />
-                )}
+              <Button type="submit" size="lg" className="w-full font-black uppercase tracking-widest text-xs h-14 bg-primary shadow-xl" disabled={isLoading}>
+                {isLoading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Wand2 className="mr-2 h-5 w-5" />}
                 Generate Session
               </Button>
             </form>
@@ -187,23 +158,18 @@ export default function LiveTeacherPage() {
 
       {generatedLesson && (
         <div className="mt-24 space-y-10 animate-in zoom-in-95 duration-500 pb-20">
-          <div className="flex items-center gap-4 px-2">
-            <div className="h-px flex-1 bg-slate-100" />
-            <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
-            <div className="h-px flex-1 bg-slate-100" />
-          </div>
-          <Card className="bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800 shadow-lg border-2">
+          <Card className="bg-green-50 border-green-200 shadow-lg border-2">
               <CardHeader>
-                  <CardTitle className="flex items-center gap-3 text-green-800 dark:text-green-300 font-black tracking-tight">
+                  <CardTitle className="flex items-center gap-3 text-green-800 font-black tracking-tight">
                       <CheckCircle className="h-6 w-6" />
                       Lecture Prepared!
                   </CardTitle>
-                  <CardDescription className="text-green-700 dark:text-green-400 font-bold">
-                      The AI Teacher has indexed your lesson on "{form.getValues('topic')}".
+                  <CardDescription className="text-green-700 font-bold">
+                      The AI Teacher has prepared your lesson on "{form.getValues('topic')}".
                   </CardDescription>
               </CardHeader>
               <CardContent>
-                  <Button asChild className="w-full font-black uppercase tracking-widest text-xs h-14 bg-green-600 hover:bg-green-700 text-white shadow-xl transition-all hover:scale-[1.01] active:scale-[0.99]">
+                  <Button asChild className="w-full font-black uppercase tracking-widest text-xs h-14 bg-green-600 hover:bg-green-700">
                       <Link href={`/live/whiteboard/${generatedLesson.lessonId}`}>
                           <Play className="mr-2 h-5 w-5 fill-current" />
                           Enter Digital Classroom

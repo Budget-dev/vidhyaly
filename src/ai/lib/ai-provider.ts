@@ -10,7 +10,6 @@ async function getAIContext(userId?: string) {
   // 1. Try User-specific Key
   if (userId) {
     try {
-      // Use a direct path check to avoid permission loops
       const userSnap = await getDoc(doc(firestore, 'users', userId));
       if (userSnap.exists()) {
         const data = userSnap.data();
@@ -24,7 +23,7 @@ async function getAIContext(userId?: string) {
         }
       }
     } catch (e) {
-      console.warn("[AI-BRIDGE] User key lookup skipped or failed permissions.");
+      console.warn("[AI-BRIDGE] User key lookup failed permissions or doc missing.");
     }
   }
 
@@ -60,21 +59,28 @@ async function getAIContext(userId?: string) {
 
 /**
  * Robust JSON extraction from LLM text.
+ * Handles markdown blocks and conversational noise.
  */
 function extractJson(text: string) {
   try {
+    // Attempt direct parse
     return JSON.parse(text);
   } catch (e) {
+    // Attempt to find markdown code block
     const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
     if (match && match[1]) {
-      try { return JSON.parse(match[1]); } catch (inner) {}
+      try { return JSON.parse(match[1].trim()); } catch (inner) {}
     }
+    // Attempt to find raw braces
     const firstBrace = text.indexOf('{');
     const lastBrace = text.lastIndexOf('}');
     if (firstBrace !== -1 && lastBrace !== -1) {
-      try { return JSON.parse(text.substring(firstBrace, lastBrace + 1)); } catch (brace) {}
+      try { 
+        const rawJson = text.substring(firstBrace, lastBrace + 1);
+        return JSON.parse(rawJson); 
+      } catch (brace) {}
     }
-    throw new Error("AI response was malformed. Please try rephrasing your request.");
+    throw new Error("AI response was malformed. Please try again.");
   }
 }
 
@@ -155,7 +161,7 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-        throw new Error(`AI AUTH ERROR (${source}): Vision analysis failed. ${data.error?.message || ''}`);
+        throw new Error(`AI AUTH ERROR (${source}): Vision failed. ${data.error?.message || ''}`);
     }
     
     const text = data?.choices?.[0]?.message?.content || "No explanation generated.";

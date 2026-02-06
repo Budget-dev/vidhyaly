@@ -3,6 +3,10 @@
 import { aiTutorFlow } from '../flows/ai-tutor-flow';
 import type { AITutorInput, AITutorOutput } from '@/lib/types';
 
+/**
+ * Server Action for AI Tutor.
+ * Returns an error object instead of throwing to prevent 500 status codes.
+ */
 export async function askAITutor(
   input: AITutorInput
 ): Promise<AITutorOutput> {
@@ -11,9 +15,8 @@ export async function askAITutor(
     return result;
   } catch (error: any) {
     console.error("askAITutor Action Error:", error.message);
-    // Return a structured error that doesn't crash the server (500)
     return {
-      answer: `Academic Node Error: ${error.message || "I encountered an unexpected issue while processing your request. Please check your AI Workspace settings or try again later."}`,
+      answer: `Academic Node Error: ${error.message || "I encountered an unexpected issue. Please check your AI Workspace settings or try again."}`,
       mindmapData: undefined
     };
   }
