@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { askAITutor } from '@/ai/actions/ai-tutor';
 import { getUserAIConfig } from '@/ai/actions/admin-actions';
 import { type AITutorInput, type MindmapData, type MindmapBranch } from '@/lib/types';
@@ -362,6 +363,7 @@ function ProcessVisualization({ node }: { node: string }) {
 
 export default function AiTutorPage() {
   const { user, isUserLoading } = useUser();
+  const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -381,6 +383,13 @@ export default function AiTutorPage() {
   
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef<any>(null);
+
+  // Authentication Guard
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.replace('/login');
+    }
+  }, [user, isUserLoading, router]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -514,7 +523,7 @@ export default function AiTutorPage() {
     recognition.start();
   }, [isListening, toast]);
 
-  if (isUserLoading) return <div className="h-screen flex items-center justify-center"><LoadingAnimation /></div>;
+  if (isUserLoading || !user) return <div className="h-screen flex items-center justify-center"><LoadingAnimation /></div>;
 
   return (
     <div className="fixed inset-0 top-16 flex flex-col lg:flex-row w-full bg-background overflow-hidden border-t z-0">
@@ -565,12 +574,10 @@ export default function AiTutorPage() {
                     <div className="gooey-dot gooey-dot-3" />
                   </div>
                   <svg className="absolute hidden">
-                    <defs>
-                      <filter id="gooey-filter">
-                        <feGaussianBlur result="blur" stdDeviation="5" in="SourceGraphic" />
-                        <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 21 -7" mode="matrix" in="blur" />
-                      </filter>
-                    </defs>
+                    <filter id="gooey-filter">
+                      <feGaussianBlur result="blur" stdDeviation="5" in="SourceGraphic" />
+                      <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 21 -7" mode="matrix" in="blur" />
+                    </filter>
                   </svg>
                 </div>
                 <h3 className="font-black text-lg mb-2 text-slate-900 uppercase tracking-tighter">Conquer NEET Concepts</h3>

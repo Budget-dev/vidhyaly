@@ -67,12 +67,12 @@ export default function SignUpPage() {
         username: data.username,
         email: data.email,
         age: data.age,
-        phoneNumber: data.phoneNumber || '',
+        phoneNumber: data.phoneNumber,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
       
-      setDoc(userRef, userProfileData)
+      await setDoc(userRef, userProfileData)
         .catch(error => {
           errorEmitter.emit(
             'permission-error',
@@ -163,19 +163,34 @@ export default function SignUpPage() {
                       </FormItem>
                     )}
                   />
-                  <FormField
-                    control={form.control}
-                    name="age"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Age</FormLabel>
-                        <FormControl>
-                          <Input type="number" placeholder="18" {...field} onChange={e => field.onChange(e.target.valueAsNumber)} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="age"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Age</FormLabel>
+                          <FormControl>
+                            <Input type="number" placeholder="18" {...field} onChange={e => field.onChange(e.target.valueAsNumber)} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="phoneNumber"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Phone Number</FormLabel>
+                          <FormControl>
+                            <Input placeholder="1234567890" type="tel" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
                   <Button type="submit" className="w-full font-bold h-11" disabled={isLoading}>
                     {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                     Create Account

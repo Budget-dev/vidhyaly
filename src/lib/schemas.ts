@@ -5,7 +5,7 @@ export const SignUpSchema = z.object({
   email: z.string().email({ message: "Please enter a valid email." }),
   password: z.string().min(6, { message: "Password must be at least 6 characters." }),
   age: z.coerce.number().min(13, { message: "You must be at least 13 years old." }).max(100),
-  phoneNumber: z.string().optional(),
+  phoneNumber: z.string().min(10, { message: "Please enter a valid phone number." }),
 });
 
 export type SignUpInput = z.infer<typeof SignUpSchema>;

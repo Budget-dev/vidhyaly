@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { useUser } from '@/firebase/auth/use-user';
 import { getFirebaseServices } from '@/firebase/config';
 import { useDoc } from '@/firebase/firestore/use-doc';
@@ -56,11 +57,19 @@ type EditProfileInput = z.infer<typeof editProfileSchema>;
 
 
 export default function ProfilePage() {
+    const router = useRouter();
     const { user, auth, isUserLoading } = useUser();
     const [firestore, setFirestore] = useState<Firestore | null>(null);
     const { toast } = useToast();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+    // Authentication Guard
+    useEffect(() => {
+        if (!isUserLoading && !user) {
+            router.replace('/login');
+        }
+    }, [user, isUserLoading, router]);
 
     useEffect(() => {
         const services = getFirebaseServices();
@@ -148,23 +157,8 @@ export default function ProfilePage() {
         }
     };
 
-    if (isUserLoading || isProfileLoading || isAnalyticsLoading) {
+    if (isUserLoading || isProfileLoading || isAnalyticsLoading || !user) {
         return <ProfileSkeleton />;
-    }
-
-    if (!user) {
-        return (
-            <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-200px)] py-16 px-4">
-                <div className="text-center">
-                    <UserIcon className="mx-auto h-12 w-12 text-primary" />
-                    <h2 className="mt-4 text-2xl font-bold uppercase tracking-tighter">Identity Not Verified</h2>
-                    <p className="mt-2 text-muted-foreground font-medium">Please log in to view your profile analytics.</p>
-                    <Button asChild className="mt-6 font-bold h-12 bg-primary">
-                        <Link href="/login">Log In</Link>
-                    </Button>
-                </div>
-            </div>
-        );
     }
     
     const getInitials = (name: string | null | undefined) => {

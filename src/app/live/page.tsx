@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -28,11 +29,19 @@ const lessonFormSchema = z.object({
 type LessonFormInput = z.infer<typeof lessonFormSchema>;
 
 export default function LiveTeacherPage() {
+  const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [generatedLesson, setGeneratedLesson] = useState<WhiteboardLessonOutput | null>(null);
   const [aiConfig, setAiConfig] = useState<{ exists: boolean; preferredModel: string } | null>(null);
   const { toast } = useToast();
   const { user, isUserLoading } = useUser();
+
+  // Authentication Guard
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.replace('/login');
+    }
+  }, [user, isUserLoading, router]);
 
   useEffect(() => {
     if (user) {
@@ -82,23 +91,8 @@ export default function LiveTeacherPage() {
     }
   };
   
-  if (isUserLoading) {
+  if (isUserLoading || !user) {
      return <div className="container mx-auto flex justify-center items-center min-h-[80vh]"><LoadingAnimation /></div>;
-  }
-  
-  if (!user) {
-    return (
-       <div className="container mx-auto text-center py-24 px-4">
-            <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
-                <ShieldCheck className="h-10 w-10 text-primary" />
-            </div>
-            <h2 className="text-3xl font-black text-primary uppercase tracking-tighter">Access Restricted</h2>
-            <p className="text-muted-foreground mt-2 max-w-sm mx-auto font-medium">Log in to Vidhyaly to start interactive whiteboard lessons powered by AI.</p>
-            <Button asChild className="mt-8 font-black uppercase tracking-widest text-xs h-14 px-12 rounded-xl shadow-xl bg-primary active:scale-95 transition-all">
-                <Link href="/login">Authenticate to Continue</Link>
-            </Button>
-       </div>
-    );
   }
 
   return (

@@ -46,6 +46,13 @@ export default function TutorAssistantPage() {
   const recognitionRef = useRef<any>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  // Authentication Guard
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.replace('/login');
+    }
+  }, [user, isUserLoading, router]);
+
   useEffect(() => {
     if (scrollRef.current) {
       const scrollContainer = scrollRef.current.querySelector('[data-radix-scroll-area-viewport]');
@@ -181,7 +188,7 @@ export default function TutorAssistantPage() {
     recognition.start();
   };
 
-  if (isUserLoading) return <div className="h-screen flex items-center justify-center bg-background"><LoadingAnimation /></div>;
+  if (isUserLoading || !user) return <div className="h-screen flex items-center justify-center bg-background"><LoadingAnimation /></div>;
 
   return (
     <div className="fixed inset-0 top-16 flex flex-col lg:flex-row w-full bg-[#FAFBFD] overflow-hidden z-0">

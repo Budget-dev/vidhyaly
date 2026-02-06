@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { generateFlowchartFromImage } from '@/ai/actions/generate-flowchart-from-image';
 import { explainImageWithText } from '@/ai/actions/explain-image-with-text';
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,7 @@ mermaid.initialize({
 });
 
 export default function SmartLearnPage() {
+  const router = useRouter();
   const [question, setQuestion] = useState('');
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageDataUri, setImageDataUri] = useState<string | null>(null);
@@ -39,6 +41,13 @@ export default function SmartLearnPage() {
   const [mermaidKey, setMermaidKey] = useState(0);
 
   const { user, isUserLoading } = useUser();
+
+  // Authentication Guard
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.replace('/login');
+    }
+  }, [user, isUserLoading, router]);
 
   useEffect(() => {
     if (view === 'flowchart' && flowchart && mermaidRef.current) {
@@ -150,26 +159,11 @@ export default function SmartLearnPage() {
     fileInputRef.current?.click();
   }
 
-  if (isUserLoading) {
+  if (isUserLoading || !user) {
     return (
         <div className="container mx-auto flex flex-col items-center justify-center min-h-screen">
             <LoadingAnimation />
         </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="container mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-200px)] py-16 px-4">
-        <div className="text-center">
-          <Wand2 className="mx-auto h-12 w-12 text-primary" />
-          <h2 className="mt-4 text-2xl font-bold">Authentication Required</h2>
-          <p className="mt-2 text-muted-foreground">Please log in to use the Smart Learn feature.</p>
-          <Button asChild className="mt-6">
-            <Link href="/login">Log In</Link>
-          </Button>
-        </div>
-      </div>
     );
   }
 
