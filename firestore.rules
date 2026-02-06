@@ -2,104 +2,71 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper: Master Admin Check (Explicit UID and Email)
+    // Helper: Master Admin Check
     function isAdmin() {
       return request.auth != null && 
         (request.auth.uid == 'fbkUi5oaNPe0tZdLJfkqivnuBHC3' || 
          request.auth.token.email == 'venkateshchop14@gmail.com');
     }
 
-    // Helper: Owner Check
+    // Helper: Is the user the owner of the document based on the PATH
     function isOwner(userId) {
       return request.auth != null && request.auth.uid == userId;
     }
 
-    // Helper: Is Authenticated
-    function isAuthed() {
-      return request.auth != null;
+    // --- ADMINISTRATIVE OVERRIDE ---
+    match /{allPaths=**} {
+      allow read, write: if isAdmin();
     }
 
-    // --- CURRICULUM COLLECTIONS (Explicit List/Get Patterns) ---
-    
-    // MCQs
+    // --- CURRICULUM COLLECTIONS (Public Read, Admin Write) ---
     match /mcqs {
-      allow list: if isAdmin() || isAuthed();
+      allow list: if request.auth != null;
     }
     match /mcqs/{docId} {
-      allow get: if isAuthed();
-      allow write: if isAdmin();
+      allow get: if request.auth != null;
     }
 
-    // Flashcards
     match /flashcards {
-      allow list: if isAdmin() || isAuthed();
+      allow list: if request.auth != null;
     }
     match /flashcards/{docId} {
-      allow get: if isAuthed();
-      allow write: if isAdmin();
+      allow get: if request.auth != null;
     }
 
-    // Chapters
     match /chapters {
-      allow list: if isAdmin() || isAuthed();
+      allow list: if request.auth != null;
     }
     match /chapters/{docId} {
-      allow get: if isAuthed();
-      allow write: if isAdmin();
+      allow get: if request.auth != null;
     }
 
-    // Lessons
     match /lessons {
-      allow list: if isAdmin() || isAuthed();
+      allow list: if request.auth != null;
     }
     match /lessons/{docId} {
-      allow get: if isAuthed();
-      allow write: if isAdmin();
+      allow get: if request.auth != null;
     }
 
-    // --- USER & SETTINGS DATA (Ownership Enforced) ---
-    
-    match /users {
-      allow list: if isAdmin();
-    }
+    // --- USER DATA (Strict Ownership) ---
     match /users/{userId} {
-      allow get: if isAuthed();
-      allow write: if isOwner(userId) || isAdmin();
+      // Allow user to see and update their own profile
+      // Allow creation if the UID matches the path
+      allow read, write: if isOwner(userId);
       
       match /progress/{lessonId} {
-        allow read, write: if isOwner(userId) || isAdmin();
+        allow read, write: if isOwner(userId);
       }
     }
     
-    match /analytics {
-      allow list: if isAdmin();
-    }
     match /analytics/{userId} {
-      allow get: if isOwner(userId) || isAdmin();
-      allow write: if isOwner(userId) || isAdmin();
+      allow read, write: if isOwner(userId);
     }
 
-    match /settings {
-      allow list: if isAdmin();
-    }
-    match /settings/{docId} {
-      allow get: if isAdmin() || isAuthed();
-      allow write: if isAdmin();
-    }
-    
-    // --- COLLABORATION ---
-    match /group-messages {
-        allow list: if isAuthed();
-    }
     match /group-messages/{messageId} {
-        allow get: if isAuthed();
-        allow create: if isAuthed() && request.resource.data.userId == request.auth.uid;
-        allow delete: if isAdmin();
-    }
-
-    // --- GLOBAL OVERRIDE (Admin Only) ---
-    match /{allPaths=**} {
-      allow read, write: if isAdmin();
+        allow list: if request.auth != null;
+        allow get: if request.auth != null;
+        allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
     }
   }
 }

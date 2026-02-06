@@ -14,15 +14,12 @@ import { Key, Loader2, Bot, CheckCircle2, Globe, Trash2, Sparkles, Zap, ShieldAl
 import { getFirebaseServices } from '@/firebase/config';
 import { doc, setDoc, serverTimestamp, deleteField } from 'firebase/firestore';
 import { useDoc } from '@/firebase/firestore/use-doc';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
 
 const AVAILABLE_MODELS = [
-  { value: 'openai/gpt-4o-mini', label: 'GPT-4o Mini (Recommended)' },
+  { value: 'openai/gpt-4o-mini', label: 'GPT-4o Mini (Fast)' },
   { value: 'openai/gpt-4o', label: 'GPT-4o (Standard)' },
   { value: 'anthropic/claude-3.5-sonnet', label: 'Claude 3.5 Sonnet' },
   { value: 'google/gemini-flash-1.5', label: 'Gemini 1.5 Flash' },
-  { value: 'google/gemini-pro-1.5', label: 'Gemini 1.5 Pro' },
 ];
 
 export default function AIWorkspacePage() {
@@ -43,7 +40,7 @@ export default function AIWorkspacePage() {
     }
   }, [user, isUserLoading, router]);
 
-  // Real-time listener for user profile config
+  // Real-time listener for reliable state
   const userRef = useMemo(() => {
     if (!user || !firestore) return null;
     return doc(firestore, 'users', user.uid);
@@ -52,13 +49,13 @@ export default function AIWorkspacePage() {
   const { data: userProfile, isLoading: isProfileLoading } = useDoc(userRef);
 
   const currentConfig = useMemo(() => {
-    if (!userProfile) return { exists: false, maskedKey: 'Not detected', preferredModel: 'openai/gpt-4o-mini' };
+    if (!userProfile) return { exists: false, maskedKey: 'None', preferredModel: 'openai/gpt-4o-mini' };
     const key = userProfile.geminiApiKey || '';
     return {
       exists: !!key,
       maskedKey: key.length > 10 
         ? `${key.substring(0, 6)}...${key.substring(key.length - 4)}` 
-        : key ? '********' : 'Not configured',
+        : 'None',
       preferredModel: userProfile.preferredModel || 'openai/gpt-4o-mini'
     };
   }, [userProfile]);
@@ -74,46 +71,29 @@ export default function AIWorkspacePage() {
     
     setIsSaving(true);
     try {
-      // 1. Validate the key with a clean probe
+      // 1. Functional Probe
       await validateOpenRouterKey(newKey.trim());
 
-      const updateData = {
-        geminiApiKey: newKey.trim(),
-        preferredModel: preferredModel,
-        updatedAt: serverTimestamp(),
-      };
-
-      // 2. Perform Idempotent Write with all required schema fields
-      // We use setDoc with merge: true to ensure the document exists
+      // 2. Idempotent Write (Ensures creation and persistence)
       await setDoc(userRef, {
         id: user.uid,
         email: user.email,
         username: user.displayName || 'Learner',
-        createdAt: userProfile?.createdAt || serverTimestamp(),
-        ...updateData
+        geminiApiKey: newKey.trim(),
+        preferredModel: preferredModel,
+        updatedAt: serverTimestamp(),
       }, { merge: true });
 
       toast({
         title: "Workspace Activated",
-        description: "Your personal OpenRouter settings are now active.",
+        description: "Your API key has been securely saved.",
       });
       setNewKey('');
     } catch (error: any) {
-      console.error("Critical Save Failure:", error);
-      
-      const isPermissionError = error.code === 'permission-denied' || error.message?.includes('permissions');
-      
-      if (isPermissionError) {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: `users/${user?.uid}`,
-          operation: 'write'
-        }));
-      }
-
       toast({
         variant: "destructive",
-        title: "Configuration Failed",
-        description: error.message || "The database refused the connection. Please try again.",
+        title: "Update Failed",
+        description: error.message,
       });
     } finally {
       setIsSaving(false);
@@ -121,20 +101,15 @@ export default function AIWorkspacePage() {
   };
 
   const handleRemoveKey = async () => {
-    if (!user || !userRef || !currentConfig.exists) return;
+    if (!user || !userRef) return;
     setIsDeleting(true);
     try {
-      const updateData = {
+      await setDoc(userRef, {
         geminiApiKey: deleteField(),
         updatedAt: serverTimestamp(),
-      };
+      }, { merge: true });
 
-      await setDoc(userRef, updateData, { merge: true });
-
-      toast({
-        title: "Key Removed",
-        description: "Your personal key has been cleared.",
-      });
+      toast({ title: "Key Removed", description: "Personal workspace disabled." });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Error", description: e.message });
     } finally {
@@ -142,64 +117,44 @@ export default function AIWorkspacePage() {
     }
   };
 
-  if (isUserLoading) return <div className="p-8 text-center"><Loader2 className="animate-spin mx-auto text-primary" /></div>;
-
-  if (!user) return null;
+  if (isUserLoading) return <div className="p-8 text-center"><Loader2 className="animate-spin mx-auto" /></div>;
 
   return (
     <div className="container mx-auto max-w-2xl py-12 px-4">
-      <div className="mb-10 text-center sm:text-left">
-        <div className="flex items-center justify-center sm:justify-start gap-3 mb-2">
-            <div className="p-2 bg-[#8B5CF6]/10 rounded-lg">
-                <Sparkles className="h-6 w-6 text-[#8B5CF6]" />
-            </div>
-            <h1 className="text-3xl font-black tracking-tighter text-primary uppercase">AI Workspace</h1>
-        </div>
-        <p className="text-muted-foreground font-medium">Connect your personal OpenRouter account for unrestricted AI tutoring.</p>
+      <div className="mb-10">
+        <h1 className="text-3xl font-black tracking-tighter text-primary uppercase">AI Workspace</h1>
+        <p className="text-muted-foreground font-medium">Manage your personal AI inference credentials.</p>
       </div>
 
       <div className="grid gap-8">
-        <Card className="border-primary/10 bg-slate-50/50 shadow-soft overflow-hidden relative">
-          <div className="absolute top-0 right-0 p-4">
-             {currentConfig.exists ? (
-                <div className="flex items-center gap-1.5 px-3 py-1 bg-green-100 text-green-700 rounded-full border border-green-200">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    <span className="text-[10px] font-black uppercase tracking-wider">Active Workspace</span>
-                </div>
-             ) : (
-                <div className="flex items-center gap-1.5 px-3 py-1 bg-slate-200 text-slate-600 rounded-full border border-slate-300">
-                    <Globe className="h-3.5 w-3.5" />
-                    <span className="text-[10px] font-black uppercase tracking-wider">System Default</span>
-                </div>
-             )}
-          </div>
+        <Card className="border-primary/10 bg-slate-50/50 shadow-soft">
           <CardHeader>
-            <CardTitle className="text-xs font-black uppercase tracking-widest text-slate-400">Current Configuration</CardTitle>
+            <div className="flex justify-between items-center">
+                <CardTitle className="text-xs font-black uppercase tracking-widest text-slate-400">Status</CardTitle>
+                {currentConfig.exists ? (
+                    <span className="flex items-center gap-1.5 px-3 py-1 bg-green-100 text-green-700 rounded-full text-[10px] font-black uppercase border border-green-200">
+                        <CheckCircle2 className="h-3 w-3" /> Active
+                    </span>
+                ) : (
+                    <span className="flex items-center gap-1.5 px-3 py-1 bg-slate-200 text-slate-600 rounded-full text-[10px] font-black uppercase">
+                        <Globe className="h-3 w-3" /> System Default
+                    </span>
+                )}
+            </div>
           </CardHeader>
-          <CardContent>
-            <div className="flex flex-col gap-4">
-              <div className="flex items-center gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                <div className="p-2 bg-slate-100 rounded-lg"><Key className="h-5 w-5 text-slate-500" /></div>
+          <CardContent className="space-y-4">
+            <div className="flex items-center gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <Key className="h-5 w-5 text-slate-400" />
                 <div>
-                    <p className="text-[10px] font-black text-slate-400 uppercase leading-none mb-1">Access Token</p>
-                    <code className="text-sm font-mono font-bold text-primary">{isProfileLoading ? '...' : currentConfig.maskedKey}</code>
+                    <p className="text-[10px] font-black text-slate-400 uppercase leading-none mb-1">Masked Key</p>
+                    <code className="text-sm font-mono font-bold text-primary">{currentConfig.maskedKey}</code>
                 </div>
-              </div>
-              <div className="flex items-center gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                <div className="p-2 bg-[#8B5CF6]/10 rounded-lg"><Bot className="h-5 w-5 text-[#8B5CF6]" /></div>
-                <div>
-                    <p className="text-[10px] font-black text-slate-400 uppercase leading-none mb-1">Inference Engine</p>
-                    <span className="text-sm font-bold text-primary">{isProfileLoading ? '...' : currentConfig.preferredModel}</span>
-                </div>
-              </div>
             </div>
           </CardContent>
           {currentConfig.exists && (
-            <CardFooter className="bg-red-50/50 border-t border-red-100 p-4 justify-between">
-                <p className="text-[10px] font-bold text-red-600 uppercase tracking-tight">Danger Zone</p>
-                <Button variant="ghost" size="sm" onClick={handleRemoveKey} disabled={isDeleting} className="h-8 text-red-600 hover:text-red-700 hover:bg-red-100 font-bold">
-                    {isDeleting ? <Loader2 className="h-3 w-3 animate-spin mr-2" /> : <Trash2 className="h-3 w-3 mr-2" />}
-                    Disconnect Workspace
+            <CardFooter className="bg-red-50/50 border-t border-red-100 p-4 justify-end">
+                <Button variant="ghost" size="sm" onClick={handleRemoveKey} disabled={isDeleting} className="text-red-600 hover:text-red-700 hover:bg-red-100 font-bold">
+                    <Trash2 className="h-3 w-3 mr-2" /> Disconnect
                 </Button>
             </CardFooter>
           )}
@@ -209,20 +164,20 @@ export default function AIWorkspacePage() {
           <CardHeader>
             <CardTitle className="text-lg font-bold flex items-center gap-2">
                 <Zap className="h-5 w-5 text-amber-500 fill-amber-500" />
-                Configure Connection
+                Connect Personal Key
             </CardTitle>
-            <CardDescription className="font-medium">Obtain your API key from <a href="https://openrouter.ai/keys" target="_blank" className="text-[#8B5CF6] underline hover:text-[#7C3AED]">OpenRouter.ai</a></CardDescription>
+            <CardDescription className="font-medium">Update or replace your OpenRouter API key.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="apiKey" className="text-xs font-black uppercase tracking-wider text-slate-500">OpenRouter API Key</Label>
-              <Input id="apiKey" type="password" placeholder="sk-or-v1-..." value={newKey} onChange={(e) => setNewKey(e.target.value)} className="h-12 text-sm font-mono focus-visible:ring-[#8B5CF6]" />
+              <Label>API Key</Label>
+              <Input type="password" placeholder="sk-or-v1-..." value={newKey} onChange={(e) => setNewKey(e.target.value)} className="h-12 font-mono" />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="model" className="text-xs font-black uppercase tracking-wider text-slate-500">Preferred LLM</Label>
+              <Label>Model Preference</Label>
               <Select value={preferredModel} onValueChange={setPreferredModel}>
-                <SelectTrigger id="model" className="h-12 font-bold focus:ring-[#8B5CF6]">
-                  <SelectValue placeholder="Select a model" />
+                <SelectTrigger className="h-12 font-bold">
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {AVAILABLE_MODELS.map((m) => (
@@ -233,9 +188,9 @@ export default function AIWorkspacePage() {
             </div>
           </CardContent>
           <CardFooter className="bg-slate-50/80 border-t p-6">
-            <Button onClick={handleSave} disabled={isSaving || !newKey.trim()} className="w-full h-12 bg-[#8B5CF6] hover:bg-[#7C3AED] shadow-xl shadow-[#8B5CF6]/20 font-black uppercase tracking-widest text-xs transition-all active:scale-[0.98]">
+            <Button onClick={handleSave} disabled={isSaving || !newKey.trim()} className="w-full h-12 bg-[#8B5CF6] hover:bg-[#7C3AED] shadow-xl font-black uppercase tracking-widest text-xs">
                 {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-2 h-4 w-4" />}
-                Validate & Save Connection
+                Validate & Save
             </Button>
           </CardFooter>
         </Card>

@@ -1,15 +1,18 @@
 'use server';
 
 import { getFirebaseServices } from '@/firebase/config';
-import { doc, getDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { neetBiologyFlashcards } from '@/lib/neet-biology-flashcards-seed';
 import { neetBiologyMCQs } from '@/lib/neet-biology-mcqs-seed';
 
 /**
- * Validates an OpenRouter API Key using a lightweight completion probe.
- * Uses credentials: 'omit' to prevent session cookie conflicts.
+ * Validates an OpenRouter API Key using a tiered diagnostic approach.
  */
-async function validateKeyWithProbe(apiKey: string): Promise<boolean> {
+export async function validateOpenRouterKey(apiKey: string) {
+  if (!apiKey || apiKey.length < 10) {
+    throw new Error("Invalid Format: API key is too short.");
+  }
+
   try {
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
@@ -23,32 +26,33 @@ async function validateKeyWithProbe(apiKey: string): Promise<boolean> {
       cache: 'no-store',
       body: JSON.stringify({
         model: "openai/gpt-4o-mini",
-        messages: [{ role: "user", content: "ok" }],
+        messages: [{ role: "user", content: "hi" }],
         max_tokens: 1
       })
     });
 
-    return response.ok;
-  } catch (error) {
-    console.error("Key probe failed:", error);
-    return false;
+    if (response.status === 401) {
+      throw new Error("Authentication Failed: This API key is invalid or has been revoked by OpenRouter.");
+    }
+
+    // We accept 402 (Payment Required) or 429 (Rate Limit) as "Valid Keys" 
+    // because the key itself is authorized, even if the account is currently restricted.
+    if (response.ok || response.status === 402 || response.status === 429) {
+      return { 
+        success: true, 
+        warning: response.status === 402 ? "Key is valid but has 0 balance." : null 
+      };
+    }
+
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.error?.message || `Provider Error (${response.status})`);
+
+  } catch (error: any) {
+    console.error("Validation probe failed:", error.message);
+    throw new Error(error.message || "Network error during validation.");
   }
 }
 
-/**
- * Validates an OpenRouter API Key.
- */
-export async function validateOpenRouterKey(apiKey: string) {
-  const isValid = await validateKeyWithProbe(apiKey.trim());
-  if (!isValid) {
-    throw new Error("Validation Failed: The key could not complete a test request. Please check your OpenRouter balance or permissions.");
-  }
-  return { success: true };
-}
-
-/**
- * Retrieves the masked AI config for the user.
- */
 export async function getUserAIConfig(userId: string) {
   const { firestore } = getFirebaseServices();
   try {
@@ -61,8 +65,7 @@ export async function getUserAIConfig(userId: string) {
           ? `${key.substring(0, 6)}...${key.substring(key.length - 4)}` 
           : key ? '********' : 'Not configured',
         exists: !!key,
-        preferredModel: data.preferredModel || 'openai/gpt-4o-mini',
-        rawKey: key 
+        preferredModel: data.preferredModel || 'openai/gpt-4o-mini'
       };
     }
     return { exists: false, maskedKey: 'Not configured', preferredModel: 'openai/gpt-4o-mini' };
@@ -71,9 +74,6 @@ export async function getUserAIConfig(userId: string) {
   }
 }
 
-/**
- * Returns the raw seed data for client-side processing.
- */
 export async function getSeedData() {
   return {
     flashcards: neetBiologyFlashcards,
