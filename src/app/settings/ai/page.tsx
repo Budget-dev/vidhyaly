@@ -73,8 +73,11 @@ export default function AIWorkspacePage() {
     
     setIsSaving(true);
     try {
-      await validateOpenRouterKey(newKey.trim());
+      // 1. Pre-validate key
+      const result = await validateOpenRouterKey(newKey.trim());
+      if (!result.success) throw new Error(result.warning || "Invalid API key.");
 
+      // 2. Persist to Firestore with merge:true to ensure ID and email are present
       await setDoc(userRef, {
         id: user.uid,
         email: user.email,

@@ -10,6 +10,7 @@ async function getAIContext(userId?: string) {
   // 1. Try User-specific Key
   if (userId) {
     try {
+      // Use a direct path check to avoid permission loops
       const userSnap = await getDoc(doc(firestore, 'users', userId));
       if (userSnap.exists()) {
         const data = userSnap.data();
@@ -18,12 +19,12 @@ async function getAIContext(userId?: string) {
           return { 
             key: userKey.trim(), 
             model: data.preferredModel || "openai/gpt-4o-mini",
-            source: 'User'
+            source: 'User Workspace'
           };
         }
       }
     } catch (e) {
-      console.warn("[AI-BRIDGE] User key lookup failed (likely permission issue), checking system fallback.");
+      console.warn("[AI-BRIDGE] User key lookup skipped or failed permissions.");
     }
   }
 
@@ -36,7 +37,7 @@ async function getAIContext(userId?: string) {
         return { 
           key: data.apiKey.trim(), 
           model: data.preferredModel || "openai/gpt-4o-mini",
-          source: 'Global'
+          source: 'Global Settings'
         };
       }
     }
@@ -47,45 +48,33 @@ async function getAIContext(userId?: string) {
   // 3. Fallback to Environment
   const envKey = process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY;
   if (!envKey || envKey.length < 10) {
-    throw new Error("AI OFFLINE: No valid API key detected. Please visit 'AI Workspace' in Settings to connect your key.");
+    throw new Error("AI SERVICES DOWN: No valid API key found. Please visit 'AI Workspace' in Settings to connect your key.");
   }
 
   return { 
     key: envKey.trim(), 
     model: process.env.PREFERRED_AI_MODEL || "openai/gpt-4o-mini",
-    source: 'Environment'
+    source: 'System Environment'
   };
 }
 
 /**
  * Robust JSON extraction from LLM text.
- * Some models return text surrounding the JSON block.
  */
 function extractJson(text: string) {
   try {
-    // 1. Try direct parse
     return JSON.parse(text);
   } catch (e) {
-    // 2. Try to find JSON block in markdown
     const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
     if (match && match[1]) {
-      try {
-        return JSON.parse(match[1]);
-      } catch (innerE) {
-        // Fall through
-      }
+      try { return JSON.parse(match[1]); } catch (inner) {}
     }
-    // 3. Try to find anything between { and }
     const firstBrace = text.indexOf('{');
     const lastBrace = text.lastIndexOf('}');
     if (firstBrace !== -1 && lastBrace !== -1) {
-      try {
-        return JSON.parse(text.substring(firstBrace, lastBrace + 1));
-      } catch (braceE) {
-        // Fall through
-      }
+      try { return JSON.parse(text.substring(firstBrace, lastBrace + 1)); } catch (brace) {}
     }
-    throw new Error("AI response was not in a valid JSON format.");
+    throw new Error("AI response was malformed. Please try rephrasing your request.");
   }
 }
 
@@ -100,8 +89,7 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
         "Authorization": `Bearer ${key}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://vidhyaly.com",
-        "X-Title": "Vidhyaly AI Platform",
-        "X-OpenRouter-Source": "Vidhyaly-Bridge"
+        "X-Title": "Vidhyaly AI Platform"
       },
       credentials: 'omit', 
       cache: 'no-store',
@@ -115,23 +103,18 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      if (response.status === 401) {
-        throw new Error(`AI AUTH ERROR (${source}): Your API key is invalid or unauthorized. Please re-save it in AI Workspace.`);
-      }
-      if (response.status === 402) {
-        throw new Error(`AI BALANCE ERROR (${source}): Your account has no remaining credits.`);
-      }
-      throw new Error(data.error?.message || `AI Provider Error (Status: ${response.status})`);
+      const errorMsg = data.error?.message || `Provider Error (Status: ${response.status})`;
+      throw new Error(`AI AUTH ERROR (${source}): ${errorMsg}`);
     }
 
     const content = data?.choices?.[0]?.message?.content;
     if (!content) {
-      throw new Error(`AI ERROR (${source}): The provider returned an empty response. Check model availability for: ${targetModel}`);
+      throw new Error(`AI ERROR (${source}): Received empty response from provider.`);
     }
 
     return extractJson(content);
   } catch (error: any) {
-    console.error("[AI-BRIDGE] Request Failed:", error.message);
+    console.error("[AI-BRIDGE] Execution Failure:", error.message);
     throw error;
   }
 }
@@ -139,7 +122,6 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
 export async function explainImageOpenRouter(imageDataUri: string, question: string, userId?: string) {
   const { key, model, source } = await getAIContext(userId);
   
-  // Enforce vision model if not explicitly capable
   let visionModel = model;
   if (!model.includes('gpt-4o') && !model.includes('claude-3') && !model.includes('gemini-1.5')) {
     visionModel = "google/gemini-flash-1.5";
@@ -173,16 +155,13 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-        if (response.status === 401) {
-          throw new Error(`AI AUTH ERROR (${source}): Vision analysis unauthorized. Please check your API key.`);
-        }
-        throw new Error(data?.error?.message || `Vision analysis failed (Status: ${response.status})`);
+        throw new Error(`AI AUTH ERROR (${source}): Vision analysis failed. ${data.error?.message || ''}`);
     }
     
     const text = data?.choices?.[0]?.message?.content || "No explanation generated.";
     return { explanation: text };
   } catch (error: any) {
-    console.error("[AI-BRIDGE] Vision Failed:", error.message);
+    console.error("[AI-BRIDGE] Vision Failure:", error.message);
     throw error;
   }
 }
