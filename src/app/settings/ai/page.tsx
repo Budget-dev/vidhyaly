@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { ShieldAlert, Key, Loader2, Bot, CheckCircle2, AlertTriangle, Globe, Trash2, Sparkles, Zap } from 'lucide-react';
+import { ShieldAlert, Key, Loader2, Bot, CheckCircle2, Globe, Trash2, Sparkles, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { getFirebaseServices } from '@/firebase/config';
 import { doc, setDoc, serverTimestamp, deleteField } from 'firebase/firestore';
@@ -77,19 +77,13 @@ export default function AIWorkspacePage() {
         updatedAt: serverTimestamp(),
       };
 
-      // IDEMPOTENT WRITE: ensures document exists
+      // 2. Perform Idempotent Write
       await setDoc(userRef, {
         id: user.uid,
         email: user.email,
         username: user.displayName || 'Learner',
         ...updateData
-      }, { merge: true }).catch(err => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: userRef.path,
-          operation: 'write',
-          requestResourceData: updateData
-        }));
-      });
+      }, { merge: true });
 
       toast({
         title: "Workspace Activated",
@@ -98,9 +92,19 @@ export default function AIWorkspacePage() {
       setNewKey('');
       await fetchConfig();
     } catch (error: any) {
+      console.error("Save failed:", error);
+      
+      // Emit permission error if relevant
+      if (error.code === 'permission-denied') {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: `users/${user?.uid}`,
+          operation: 'write'
+        }));
+      }
+
       toast({
         variant: "destructive",
-        title: "Validation Failed",
+        title: "Configuration Failed",
         description: error.message || "Ensure your API key is valid and has credits.",
       });
     } finally {
@@ -120,13 +124,7 @@ export default function AIWorkspacePage() {
         updatedAt: serverTimestamp(),
       };
 
-      await setDoc(userRef, updateData, { merge: true }).catch(err => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: userRef.path,
-          operation: 'update',
-          requestResourceData: updateData
-        }));
-      });
+      await setDoc(userRef, updateData, { merge: true });
 
       toast({
         title: "Key Removed",

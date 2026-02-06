@@ -20,16 +20,14 @@ service cloud.firestore {
     }
 
     // --- ADMINISTRATIVE OVERRIDE ---
-    // Top-level priority for admin operations
+    // Top-level priority for admin operations across ALL collections
     match /{allPaths=**} {
       allow read, write: if isAdmin();
     }
 
-    // --- CURRICULUM DATA ---
-    // Explicit list/get patterns to resolve query denials
-    
+    // --- CURRICULUM DATA (Explicit Patterns) ---
     match /mcqs {
-      allow list: if true; // Publicly searchable
+      allow list: if true; 
     }
     match /mcqs/{id} {
       allow get: if true;
@@ -60,7 +58,7 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // --- USER DATA ---
+    // --- USER & SETTINGS DATA (Critical for Key Storage) ---
     match /users/{userId} {
       allow get: if isAuthed();
       allow list: if isAdmin();
@@ -75,18 +73,20 @@ service cloud.firestore {
       allow get: if isOwner(userId) || isAdmin();
       allow write: if isOwner(userId) || isAdmin();
     }
+
+    match /settings {
+      allow list: if isAdmin();
+    }
+    match /settings/{id} {
+      allow get: if isAuthed();
+      allow write: if isAdmin();
+    }
     
     // --- COLLABORATION ---
     match /group-messages/{messageId} {
         allow list, get: if isAuthed();
         allow create: if isAuthed() && request.resource.data.userId == request.auth.uid;
         allow delete: if isAdmin();
-    }
-
-    // --- SYSTEM CONFIG ---
-    match /settings/{id} {
-      allow get: if isAuthed(); // Needed to check system AI defaults
-      allow list, write: if isAdmin();
     }
   }
 }

@@ -9,8 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { ShieldAlert, Key, Loader2, Bot, CheckCircle2, AlertTriangle, Globe, Database, Sparkles } from 'lucide-react';
-import Link from 'next/link';
+import { Globe, Database, Loader2 } from 'lucide-react';
 import { getFirebaseServices } from '@/firebase/config';
 import { doc, setDoc, serverTimestamp, writeBatch, collection } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -28,29 +27,9 @@ export default function AIConfigPage() {
   const { user, isUserLoading } = useUser();
   const [newKey, setNewKey] = useState('');
   const [preferredModel, setPreferredModel] = useState('openai/gpt-4o-mini');
-  const [currentConfig, setCurrentConfig] = useState<{ maskedKey: string; exists: boolean; preferredModel: string; rawKey?: string } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [isLoadingConfig, setIsLoadingConfig] = useState(true);
   const [isSeeding, setIsSeeding] = useState(false);
   const { toast } = useToast();
-
-  const fetchConfig = async () => {
-    if (!user) return;
-    setIsLoadingConfig(true);
-    try {
-      const config = await getUserAIConfig(user.uid);
-      setCurrentConfig(config as any);
-      if (config.preferredModel) setPreferredModel(config.preferredModel);
-    } catch (e) {
-      console.error("Failed to load config");
-    } finally {
-      setIsLoadingConfig(false);
-    }
-  };
-
-  useEffect(() => {
-    if (user) fetchConfig();
-  }, [user]);
 
   const handleSave = async (isGlobal = false) => {
     if (!newKey.trim() || !user) return;
@@ -68,13 +47,7 @@ export default function AIConfigPage() {
           updatedAt: serverTimestamp(),
           updatedBy: user.uid
         };
-        await setDoc(globalRef, globalData, { merge: true }).catch(err => {
-          errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: globalRef.path,
-            operation: 'write',
-            requestResourceData: globalData
-          }));
-        });
+        await setDoc(globalRef, globalData, { merge: true });
       } else {
         const userRef = doc(firestore, 'users', user.uid);
         const updateData = {
@@ -83,19 +56,12 @@ export default function AIConfigPage() {
           updatedAt: serverTimestamp(),
         };
 
-        // IDEMPOTENT WRITE
         await setDoc(userRef, {
           id: user.uid,
           username: user.displayName || 'Learner',
           email: user.email,
           ...updateData
-        }, { merge: true }).catch(err => {
-          errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: userRef.path,
-            operation: 'write',
-            requestResourceData: updateData
-          }));
-        });
+        }, { merge: true });
       }
 
       toast({
@@ -103,8 +69,16 @@ export default function AIConfigPage() {
         description: `Your settings are now active.`,
       });
       setNewKey('');
-      await fetchConfig();
     } catch (error: any) {
+      console.error("Admin save failed:", error);
+      
+      if (error.code === 'permission-denied') {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: isGlobal ? 'settings/ai' : `users/${user?.uid}`,
+          operation: 'write'
+        }));
+      }
+
       toast({
         variant: "destructive",
         title: "Configuration Failed",

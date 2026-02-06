@@ -7,6 +7,7 @@ import { neetBiologyMCQs } from '@/lib/neet-biology-mcqs-seed';
 
 /**
  * Validates an OpenRouter API Key using a lightweight completion probe.
+ * Uses credentials: 'omit' to prevent session cookie conflicts.
  */
 async function validateKeyWithProbe(apiKey: string): Promise<boolean> {
   try {
@@ -18,7 +19,7 @@ async function validateKeyWithProbe(apiKey: string): Promise<boolean> {
         "HTTP-Referer": "https://vidhyaly.com",
         "X-Title": "Vidhyaly Validation"
       },
-      credentials: 'omit', // Fixes 401 errors
+      credentials: 'omit', 
       body: JSON.stringify({
         model: "openai/gpt-4o-mini",
         messages: [{ role: "user", content: "ok" }],
