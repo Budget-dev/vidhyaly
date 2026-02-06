@@ -75,12 +75,19 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
     }
 
     const data = await response.json();
-    const content = data.choices?.[0]?.message?.content;
-    if (!content) throw new Error("AI ERROR: Empty response.");
+    const content = data?.choices?.[0]?.message?.content;
+    
+    if (!content) {
+      if (data?.error) {
+        throw new Error(`AI Gateway Error: ${data.error.message || 'Unknown error'}`);
+      }
+      throw new Error("AI ERROR: Empty response from provider.");
+    }
 
     try {
       return JSON.parse(content);
     } catch (e) {
+      // If requested JSON but got text, wrap it
       return { answer: content };
     }
   } catch (error: any) {
@@ -123,11 +130,16 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
       })
     });
 
-    if (!response.ok) throw new Error("Vision analysis failed.");
+    if (!response.ok) {
+        const errorBody = await response.json().catch(() => ({}));
+        throw new Error(errorBody?.error?.message || "Vision analysis failed.");
+    }
+    
     const data = await response.json();
-    const text = data.choices?.[0]?.message?.content || "No explanation generated.";
+    const text = data?.choices?.[0]?.message?.content || "No explanation generated.";
     return { explanation: text };
   } catch (error: any) {
-    throw new Error(error.message);
+    console.error("OpenRouter Vision Failed:", error.message);
+    throw error;
   }
 }

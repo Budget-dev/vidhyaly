@@ -9,5 +9,13 @@ import type {
 export async function explainImageWithText(
   input: ExplainImageInput
 ): Promise<ExplainImageOutput> {
-  return explainImageWithTextFlow(input);
+  try {
+    const result = await explainImageWithTextFlow(input);
+    return result;
+  } catch (error: any) {
+    console.error("explainImageWithText Action Error:", error.message);
+    return {
+      explanation: `Analysis Failure: ${error.message || "The vision model could not process this image. Please ensure your API key has access to vision models like Gemini 1.5 or GPT-4o."}`
+    };
+  }
 }

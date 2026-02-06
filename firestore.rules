@@ -14,45 +14,44 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
-    // --- ADMINISTRATIVE OVERRIDE ---
-    match /{allPaths=**} {
-      allow read, write: if isAdmin();
-    }
-
-    // --- CURRICULUM COLLECTIONS (Public Read, Admin Write) ---
+    // --- CURRICULUM COLLECTIONS (Admin Only Access) ---
+    // Using explicit list/get patterns to ensure query authorization
+    
     match /mcqs {
-      allow list: if request.auth != null;
+      allow list: if isAdmin();
     }
     match /mcqs/{docId} {
-      allow get: if request.auth != null;
+      allow get, write: if isAdmin();
     }
 
     match /flashcards {
-      allow list: if request.auth != null;
+      allow list: if isAdmin();
     }
     match /flashcards/{docId} {
-      allow get: if request.auth != null;
+      allow get, write: if isAdmin();
     }
 
     match /chapters {
-      allow list: if request.auth != null;
+      allow list: if isAdmin();
     }
     match /chapters/{docId} {
-      allow get: if request.auth != null;
+      allow get, write: if isAdmin();
     }
 
     match /lessons {
-      allow list: if request.auth != null;
+      allow list: if isAdmin();
     }
     match /lessons/{docId} {
-      allow get: if request.auth != null;
+      allow get, write: if isAdmin();
     }
 
     // --- USER DATA (Strict Ownership) ---
     match /users/{userId} {
       // Allow user to see and update their own profile
-      // Allow creation if the UID matches the path
-      allow read, write: if isOwner(userId);
+      allow get, write: if isOwner(userId);
+      // Admin can list and view all users for management
+      allow list: if isAdmin();
+      allow get: if isAdmin();
       
       match /progress/{lessonId} {
         allow read, write: if isOwner(userId);
@@ -61,12 +60,19 @@ service cloud.firestore {
     
     match /analytics/{userId} {
       allow read, write: if isOwner(userId);
+      allow read: if isAdmin();
     }
 
     match /group-messages/{messageId} {
         allow list: if request.auth != null;
         allow get: if request.auth != null;
         allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+        allow delete: if isAdmin();
+    }
+
+    // --- SETTINGS (Admin Only) ---
+    match /settings/{docId} {
+      allow read, write: if isAdmin();
     }
   }
 }
