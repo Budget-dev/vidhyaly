@@ -47,6 +47,7 @@ export async function validateOpenRouterKey(apiKey: string) {
 
 /**
  * Retrieves the masked AI config for the user.
+ * Note: Use real-time hooks (useDoc) in components for better reactivity.
  */
 export async function getUserAIConfig(userId: string) {
   const { firestore } = getFirebaseServices();
@@ -64,9 +65,9 @@ export async function getUserAIConfig(userId: string) {
         rawKey: key 
       };
     }
-    return { exists: false };
+    return { exists: false, maskedKey: 'Not configured', preferredModel: 'openai/gpt-4o-mini' };
   } catch (error) {
-    return { exists: false };
+    return { exists: false, maskedKey: 'Access Denied', preferredModel: 'openai/gpt-4o-mini' };
   }
 }
 

@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/firebase/auth/use-user';
-import { getUserAIConfig, validateOpenRouterKey } from '@/ai/actions/admin-actions';
+import { validateOpenRouterKey } from '@/ai/actions/admin-actions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +14,7 @@ import { ShieldAlert, Key, Loader2, Bot, CheckCircle2, Globe, Trash2, Sparkles, 
 import Link from 'next/link';
 import { getFirebaseServices } from '@/firebase/config';
 import { doc, setDoc, serverTimestamp, deleteField } from 'firebase/firestore';
+import { useDoc } from '@/firebase/firestore/use-doc';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -30,11 +31,11 @@ export default function AIWorkspacePage() {
   const router = useRouter();
   const [newKey, setNewKey] = useState('');
   const [preferredModel, setPreferredModel] = useState('openai/gpt-4o-mini');
-  const [currentConfig, setCurrentConfig] = useState<{ maskedKey: string; exists: boolean; preferredModel: string; rawKey?: string } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [isLoadingConfig, setIsLoadingConfig] = useState(true);
   const { toast } = useToast();
+
+  const { firestore } = getFirebaseServices();
 
   // AUTH GUARD
   useEffect(() => {
@@ -43,34 +44,39 @@ export default function AIWorkspacePage() {
     }
   }, [user, isUserLoading, router]);
 
-  const fetchConfig = async () => {
-    if (!user) return;
-    setIsLoadingConfig(true);
-    try {
-      const config = await getUserAIConfig(user.uid);
-      setCurrentConfig(config as any);
-      if (config.preferredModel) setPreferredModel(config.preferredModel);
-    } catch (e) {
-      console.error("Failed to load config");
-    } finally {
-      setIsLoadingConfig(false);
-    }
-  };
+  // Real-time listener for user profile config
+  const userRef = useMemo(() => {
+    if (!user || !firestore) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [user, firestore]);
+
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc(userRef);
+
+  const currentConfig = useMemo(() => {
+    if (!userProfile) return { exists: false, maskedKey: 'Not detected', preferredModel: 'openai/gpt-4o-mini' };
+    const key = userProfile.geminiApiKey || '';
+    return {
+      exists: !!key,
+      maskedKey: key.length > 10 
+        ? `${key.substring(0, 6)}...${key.substring(key.length - 4)}` 
+        : key ? '********' : 'Not configured',
+      preferredModel: userProfile.preferredModel || 'openai/gpt-4o-mini'
+    };
+  }, [userProfile]);
 
   useEffect(() => {
-    if (user) fetchConfig();
-  }, [user]);
+    if (userProfile?.preferredModel) {
+      setPreferredModel(userProfile.preferredModel);
+    }
+  }, [userProfile]);
 
   const handleSave = async () => {
-    if (!newKey.trim() || !user) return;
+    if (!newKey.trim() || !user || !userRef) return;
     setIsSaving(true);
     try {
-      // 1. Validate the key with a probe
+      // 1. Validate the key with a probe (credentials: 'omit' handled in action)
       await validateOpenRouterKey(newKey.trim());
 
-      const { firestore } = getFirebaseServices();
-      const userRef = doc(firestore, 'users', user.uid);
-      
       const updateData = {
         geminiApiKey: newKey.trim(),
         preferredModel: preferredModel,
@@ -90,11 +96,9 @@ export default function AIWorkspacePage() {
         description: "Your personal OpenRouter settings are now active.",
       });
       setNewKey('');
-      await fetchConfig();
     } catch (error: any) {
       console.error("Save failed:", error);
       
-      // Emit permission error if relevant
       if (error.code === 'permission-denied') {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: `users/${user?.uid}`,
@@ -113,12 +117,9 @@ export default function AIWorkspacePage() {
   };
 
   const handleRemoveKey = async () => {
-    if (!user || !currentConfig?.exists) return;
+    if (!user || !userRef || !currentConfig.exists) return;
     setIsDeleting(true);
     try {
-      const { firestore } = getFirebaseServices();
-      const userRef = doc(firestore, 'users', user.uid);
-      
       const updateData = {
         geminiApiKey: deleteField(),
         updatedAt: serverTimestamp(),
@@ -130,7 +131,6 @@ export default function AIWorkspacePage() {
         title: "Key Removed",
         description: "Your personal key has been cleared.",
       });
-      await fetchConfig();
     } catch (e: any) {
       toast({ variant: "destructive", title: "Error", description: e.message });
     } finally {
@@ -157,7 +157,7 @@ export default function AIWorkspacePage() {
       <div className="grid gap-8">
         <Card className="border-primary/10 bg-slate-50/50 shadow-soft overflow-hidden relative">
           <div className="absolute top-0 right-0 p-4">
-             {currentConfig?.exists ? (
+             {currentConfig.exists ? (
                 <div className="flex items-center gap-1.5 px-3 py-1 bg-green-100 text-green-700 rounded-full border border-green-200">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     <span className="text-[10px] font-black uppercase tracking-wider">Active Workspace</span>
@@ -178,19 +178,19 @@ export default function AIWorkspacePage() {
                 <div className="p-2 bg-slate-100 rounded-lg"><Key className="h-5 w-5 text-slate-500" /></div>
                 <div>
                     <p className="text-[10px] font-black text-slate-400 uppercase leading-none mb-1">Access Token</p>
-                    <code className="text-sm font-mono font-bold text-primary">{isLoadingConfig ? '...' : (currentConfig?.maskedKey || 'No personal key detected')}</code>
+                    <code className="text-sm font-mono font-bold text-primary">{isProfileLoading ? '...' : currentConfig.maskedKey}</code>
                 </div>
               </div>
               <div className="flex items-center gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                 <div className="p-2 bg-[#8B5CF6]/10 rounded-lg"><Bot className="h-5 w-5 text-[#8B5CF6]" /></div>
                 <div>
                     <p className="text-[10px] font-black text-slate-400 uppercase leading-none mb-1">Inference Engine</p>
-                    <span className="text-sm font-bold text-primary">{currentConfig?.preferredModel}</span>
+                    <span className="text-sm font-bold text-primary">{isProfileLoading ? '...' : currentConfig.preferredModel}</span>
                 </div>
               </div>
             </div>
           </CardContent>
-          {currentConfig?.exists && (
+          {currentConfig.exists && (
             <CardFooter className="bg-red-50/50 border-t border-red-100 p-4 justify-between">
                 <p className="text-[10px] font-bold text-red-600 uppercase tracking-tight">Danger Zone</p>
                 <Button variant="ghost" size="sm" onClick={handleRemoveKey} disabled={isDeleting} className="h-8 text-red-600 hover:text-red-700 hover:bg-red-100 font-bold">

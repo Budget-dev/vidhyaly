@@ -25,42 +25,38 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
-    // --- CURRICULUM DATA (Explicit Patterns) ---
+    // --- EXPLICIT CURRICULUM DATA (Admin Restricted as requested) ---
     match /mcqs {
-      allow list: if true; 
+      allow list: if isAdmin();
     }
     match /mcqs/{id} {
-      allow get: if true;
-      allow write: if isAdmin();
+      allow get, write: if isAdmin();
     }
 
     match /flashcards {
-      allow list: if true;
+      allow list: if isAdmin();
     }
     match /flashcards/{id} {
-      allow get: if true;
-      allow write: if isAdmin();
+      allow get, write: if isAdmin();
     }
 
     match /chapters {
-      allow list: if true;
+      allow list: if isAdmin();
     }
     match /chapters/{id} {
-      allow get: if true;
-      allow write: if isAdmin();
+      allow get, write: if isAdmin();
     }
 
     match /lessons {
-      allow list: if true;
+      allow list: if isAdmin();
     }
     match /lessons/{id} {
-      allow get: if true;
-      allow write: if isAdmin();
+      allow get, write: if isAdmin();
     }
 
-    // --- USER & SETTINGS DATA (Critical for Key Storage) ---
+    // --- USER & SETTINGS DATA ---
     match /users/{userId} {
-      allow get: if isAuthed();
+      allow get: if isAuthed(); // Allow authed users to get their own or others for chat
       allow list: if isAdmin();
       allow write: if isOwner(userId) || isAdmin();
       
