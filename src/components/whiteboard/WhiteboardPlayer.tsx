@@ -158,7 +158,9 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
 
         window.speechSynthesis.cancel();
         
-        const utterance = new SpeechSynthesisUtterance(step.voice);
+        // Clean symbols from step voice for natural reading
+        const cleanedVoice = step.voice.replace(/[#$%\!&*()={}\[\]<>|\\\/_\-+\*]/g, ' ');
+        const utterance = new SpeechSynthesisUtterance(cleanedVoice);
         utterance.rate = 0.95;
         utterance.pitch = 1.0;
 

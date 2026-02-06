@@ -74,12 +74,14 @@ export default function TutorAssistantPage() {
     window.speechSynthesis.cancel();
     setIsPaused(false);
 
-    const utterance = new SpeechSynthesisUtterance(text);
+    // Clean text for natural TTS output (ignore symbols like #$%!&*)
+    const cleanedText = text.replace(/[#$%\!&*()={}\[\]<>|\\\/_\-+*]/g, ' ');
+    const utterance = new SpeechSynthesisUtterance(cleanedText);
     utterance.rate = 0.95;
     utterance.pitch = 1.0;
     
     if (roadmap && roadmap.branches.length > 0) {
-      const totalChars = text.length;
+      const totalChars = cleanedText.length;
       const stepInterval = totalChars / roadmap.branches.length;
       
       utterance.onboundary = (event) => {

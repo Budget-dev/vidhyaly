@@ -40,7 +40,9 @@ const ChatMessage = memo(function ChatMessage({ message, avatarIcon, userInitial
       }
     } else {
       window.speechSynthesis.cancel();
-      const ut = new SpeechSynthesisUtterance(message.content);
+      // Clean symbols for speech synthesis (ignore #$%!&*() and Markdown formatting)
+      const cleanedText = message.content.replace(/[#$%\!&*()={}\[\]<>|\\\/_\-+\*]/g, ' ');
+      const ut = new SpeechSynthesisUtterance(cleanedText);
       ut.onstart = () => {
         setIsSpeaking(true);
         setIsPaused(false);

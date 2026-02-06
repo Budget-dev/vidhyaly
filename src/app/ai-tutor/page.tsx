@@ -595,7 +595,9 @@ export default function AiTutorPage() {
                 userInitials={user?.displayName?.[0] || 'U'}
                 onSpeak={(text) => {
                   window.speechSynthesis.cancel();
-                  const ut = new SpeechSynthesisUtterance(text);
+                  // Clean symbols like #$%!&*() for natural TTS
+                  const cleanedText = text.replace(/[#$%\!&*()={}\[\]<>|\\\/_\-+*]/g, ' ');
+                  const ut = new SpeechSynthesisUtterance(cleanedText);
                   window.speechSynthesis.speak(ut);
                 }}
               />
