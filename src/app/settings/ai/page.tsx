@@ -72,9 +72,10 @@ export default function AIWorkspacePage() {
 
   const handleSave = async () => {
     if (!newKey.trim() || !user || !userRef) return;
+    
     setIsSaving(true);
     try {
-      // 1. Validate the key with a probe (credentials: 'omit' handled in action)
+      // 1. Validate the key with a clean probe
       await validateOpenRouterKey(newKey.trim());
 
       const updateData = {
@@ -83,11 +84,13 @@ export default function AIWorkspacePage() {
         updatedAt: serverTimestamp(),
       };
 
-      // 2. Perform Idempotent Write
+      // 2. Perform Idempotent Write with all required schema fields
       await setDoc(userRef, {
         id: user.uid,
         email: user.email,
         username: user.displayName || 'Learner',
+        age: userProfile?.age || 18, // Default age to satisfy schema if new
+        createdAt: userProfile?.createdAt || serverTimestamp(),
         ...updateData
       }, { merge: true });
 
@@ -97,9 +100,11 @@ export default function AIWorkspacePage() {
       });
       setNewKey('');
     } catch (error: any) {
-      console.error("Save failed:", error);
+      console.error("Critical Save Failure:", error);
       
-      if (error.code === 'permission-denied') {
+      const isPermissionError = error.code === 'permission-denied' || error.message?.includes('permissions');
+      
+      if (isPermissionError) {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: `users/${user?.uid}`,
           operation: 'write'
@@ -109,7 +114,7 @@ export default function AIWorkspacePage() {
       toast({
         variant: "destructive",
         title: "Configuration Failed",
-        description: error.message || "Ensure your API key is valid and has credits.",
+        description: error.message || "The database refused the connection. Please try again.",
       });
     } finally {
       setIsSaving(false);

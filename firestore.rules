@@ -25,39 +25,45 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
-    // --- EXPLICIT CURRICULUM DATA (Admin Restricted as requested) ---
+    // --- CURRICULUM DATA (Explicit List/Get Pattern) ---
     match /mcqs {
-      allow list: if isAdmin();
+      allow list: if isAuthed();
     }
     match /mcqs/{id} {
-      allow get, write: if isAdmin();
+      allow get: if isAuthed();
+      allow write: if isAdmin();
     }
 
     match /flashcards {
-      allow list: if isAdmin();
+      allow list: if isAuthed();
     }
     match /flashcards/{id} {
-      allow get, write: if isAdmin();
+      allow get: if isAuthed();
+      allow write: if isAdmin();
     }
 
     match /chapters {
-      allow list: if isAdmin();
+      allow list: if isAuthed();
     }
     match /chapters/{id} {
-      allow get, write: if isAdmin();
+      allow get: if isAuthed();
+      allow write: if isAdmin();
     }
 
     match /lessons {
-      allow list: if isAdmin();
+      allow list: if isAuthed();
     }
     match /lessons/{id} {
-      allow get, write: if isAdmin();
+      allow get: if isAuthed();
+      allow write: if isAdmin();
     }
 
     // --- USER & SETTINGS DATA ---
-    match /users/{userId} {
-      allow get: if isAuthed(); // Allow authed users to get their own or others for chat
+    match /users {
       allow list: if isAdmin();
+    }
+    match /users/{userId} {
+      allow get: if isAuthed();
       allow write: if isOwner(userId) || isAdmin();
       
       match /progress/{lessonId} {
@@ -65,6 +71,9 @@ service cloud.firestore {
       }
     }
     
+    match /analytics {
+      allow list: if isAdmin();
+    }
     match /analytics/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow write: if isOwner(userId) || isAdmin();
@@ -79,8 +88,11 @@ service cloud.firestore {
     }
     
     // --- COLLABORATION ---
+    match /group-messages {
+        allow list: if isAuthed();
+    }
     match /group-messages/{messageId} {
-        allow list, get: if isAuthed();
+        allow get: if isAuthed();
         allow create: if isAuthed() && request.resource.data.userId == request.auth.uid;
         allow delete: if isAdmin();
     }

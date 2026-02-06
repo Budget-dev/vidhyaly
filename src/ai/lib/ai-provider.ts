@@ -48,8 +48,8 @@ async function getAIContext(userId?: string, manualKey?: string) {
   const envKey = process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY;
   const envModel = process.env.PREFERRED_AI_MODEL || "openai/gpt-4o-mini";
   
-  if (!envKey || envKey.includes('your-api-key')) {
-    // If we're here, we really don't have a key. We throw a clear error for the UI.
+  // Validate fallback key isn't a placeholder
+  if (!envKey || envKey.includes('your-api-key') || envKey.length < 10) {
     throw new Error("AI CONFIG ERROR: No valid API key found. Please configure your personal key in Settings.");
   }
 
@@ -68,12 +68,13 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${key.replace(/\s+/g, '')}`,
+        "Authorization": `Bearer ${key.trim()}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://vidhyaly.com",
         "X-Title": "Vidhyaly AI Tutor"
       },
-      credentials: 'omit', // CRITICAL: Fixes 401 "No cookie auth" errors
+      credentials: 'omit', // CRITICAL: Prevents 401 session conflicts
+      cache: 'no-store',
       body: JSON.stringify({
         model: targetModel,
         messages,
@@ -130,12 +131,13 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${key.replace(/\s+/g, '')}`,
+        "Authorization": `Bearer ${key.trim()}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://vidhyaly.com",
         "X-Title": "Vidhyaly Vision"
       },
       credentials: 'omit', // CRITICAL
+      cache: 'no-store',
       body: JSON.stringify({
         model: visionModel,
         messages: [

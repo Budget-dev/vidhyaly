@@ -14,12 +14,13 @@ async function validateKeyWithProbe(apiKey: string): Promise<boolean> {
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${apiKey.trim().replace(/\s+/g, '')}`,
+        "Authorization": `Bearer ${apiKey.trim()}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://vidhyaly.com",
         "X-Title": "Vidhyaly Validation"
       },
       credentials: 'omit', 
+      cache: 'no-store',
       body: JSON.stringify({
         model: "openai/gpt-4o-mini",
         messages: [{ role: "user", content: "ok" }],
@@ -47,7 +48,6 @@ export async function validateOpenRouterKey(apiKey: string) {
 
 /**
  * Retrieves the masked AI config for the user.
- * Note: Use real-time hooks (useDoc) in components for better reactivity.
  */
 export async function getUserAIConfig(userId: string) {
   const { firestore } = getFirebaseServices();
