@@ -1,9 +1,9 @@
 'use client';
-import { memo } from 'react';
+import { memo, useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Volume2, BookOpen, ChevronRight } from 'lucide-react';
+import { Volume2, BookOpen, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react';
 import { MindmapData } from '@/lib/types';
 
 interface Message {
@@ -16,10 +16,49 @@ interface ChatMessageProps {
   message: Message;
   avatarIcon: string;
   userInitials: string;
-  onSpeak: (text: string) => void;
+  onSpeak?: (text: string) => void;
 }
 
-const ChatMessage = memo(function ChatMessage({ message, avatarIcon, userInitials, onSpeak }: ChatMessageProps) {
+const ChatMessage = memo(function ChatMessage({ message, avatarIcon, userInitials }: ChatMessageProps) {
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (isSpeaking) window.speechSynthesis.cancel();
+    };
+  }, [isSpeaking]);
+
+  const handleToggleAudio = () => {
+    if (isSpeaking) {
+      if (isPaused) {
+        window.speechSynthesis.resume();
+        setIsPaused(false);
+      } else {
+        window.speechSynthesis.pause();
+        setIsPaused(true);
+      }
+    } else {
+      window.speechSynthesis.cancel();
+      const ut = new SpeechSynthesisUtterance(message.content);
+      ut.onstart = () => {
+        setIsSpeaking(true);
+        setIsPaused(false);
+      };
+      ut.onend = () => {
+        setIsSpeaking(false);
+        setIsPaused(false);
+      };
+      window.speechSynthesis.speak(ut);
+    }
+  };
+
+  const handleStop = () => {
+    window.speechSynthesis.cancel();
+    setIsSpeaking(false);
+    setIsPaused(false);
+  };
+
   return (
     <div className="space-y-3 w-full">
       <div className={cn("flex items-start gap-3 w-full", message.role === 'user' ? 'justify-end' : '')}>
@@ -38,9 +77,30 @@ const ChatMessage = memo(function ChatMessage({ message, avatarIcon, userInitial
         )}>
           <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.content}</p>
           {message.role === 'model' && (
-              <Button variant="ghost" size="icon" className="mt-3 h-7 w-7 rounded-full hover:bg-slate-100" onClick={() => onSpeak(message.content)}>
-                  <Volume2 className="h-3.5 w-3.5 text-slate-400" />
-              </Button>
+              <div className="flex items-center gap-1 mt-3">
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="h-7 w-7 rounded-full hover:bg-slate-100" 
+                  onClick={handleToggleAudio}
+                >
+                  {isSpeaking ? (
+                    isPaused ? <Play className="h-3.5 w-3.5 text-slate-400" /> : <Pause className="h-3.5 w-3.5 text-[#8B5CF6]" />
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5 text-slate-400" />
+                  )}
+                </Button>
+                {isSpeaking && (
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    className="h-7 w-7 rounded-full hover:bg-slate-100" 
+                    onClick={handleStop}
+                  >
+                    <RotateCcw className="h-3.5 w-3.5 text-slate-400" />
+                  </Button>
+                )}
+              </div>
           )}
         </div>
         {message.role === 'user' && (
@@ -50,7 +110,6 @@ const ChatMessage = memo(function ChatMessage({ message, avatarIcon, userInitial
         )}
       </div>
       
-      {/* Compact Concept Summary Grid - Themed for Light Mode */}
       {message.role === 'model' && message.mindmapData && (
         <div className="ml-11 mr-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
             <div className="p-3 bg-white rounded-xl border border-slate-200 border-l-4 border-l-[#8B5CF6] shadow-sm overflow-hidden">

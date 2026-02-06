@@ -1,22 +1,22 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { askAITutor } from '@/ai/actions/ai-tutor';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { 
-  X, ChevronLeft, Volume2, VolumeX, Mic, MicOff, 
-  Loader2, Sparkles, Smile, MessageSquare, 
-  Workflow, ChevronRight, CircleDot, Info, 
-  PlayCircle, CheckCircle2, LayoutList, Target, Zap, Brain, Dna
+  ChevronLeft, Volume2, VolumeX, Mic, MicOff, 
+  Loader2, Smile, MessageSquare, 
+  Workflow, CircleDot, 
+  CheckCircle2, LayoutList, Zap,
+  Pause, Play, RotateCcw
 } from 'lucide-react';
 import { useUser } from '@/firebase/auth/use-user';
-import Link from 'next/link';
 import { LoadingAnimation } from '@/components/ui/loading-animation';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { MindmapData, MindmapBranch } from '@/lib/types';
+import { MindmapData } from '@/lib/types';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -31,6 +31,7 @@ export default function TutorAssistantPage() {
 
   const [isStarted, setIsStarted] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
@@ -64,6 +65,7 @@ export default function TutorAssistantPage() {
   const speakResponse = useCallback((text: string, roadmap?: MindmapData) => {
     if (!text || isMuted) return;
     window.speechSynthesis.cancel();
+    setIsPaused(false);
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = 0.95;
@@ -81,14 +83,40 @@ export default function TutorAssistantPage() {
       };
     }
 
-    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onstart = () => {
+      setIsSpeaking(true);
+      setIsPaused(false);
+    };
     utterance.onend = () => {
       setIsSpeaking(false);
+      setIsPaused(false);
     };
-    utterance.onerror = () => setIsSpeaking(false);
+    utterance.onerror = () => {
+      setIsSpeaking(false);
+      setIsPaused(false);
+    };
 
     window.speechSynthesis.speak(utterance);
   }, [isMuted]);
+
+  const handleToggleAudio = () => {
+    if (window.speechSynthesis.speaking) {
+      if (isPaused) {
+        window.speechSynthesis.resume();
+        setIsPaused(false);
+      } else {
+        window.speechSynthesis.pause();
+        setIsPaused(true);
+      }
+    }
+  };
+
+  const handleReplay = () => {
+    const lastMsg = [...messages].reverse().find(m => m.role === 'assistant');
+    if (lastMsg) {
+      speakResponse(lastMsg.content, lastMsg.roadmap);
+    }
+  };
 
   const handleMitraRequest = useCallback(async (question: string) => {
     if (!user) return;
@@ -263,7 +291,7 @@ export default function TutorAssistantPage() {
               <div className="absolute left-[19px] top-10 bottom-10 w-0.5 bg-slate-200" />
               
               {latestRoadmap?.branches.map((branch, idx) => {
-                const isActive = idx === activeRoadmapStep;
+                const isActive = idx === activeRoadmapStep && !isPaused;
                 const isCompleted = idx < activeRoadmapStep;
                 
                 return (
@@ -312,7 +340,7 @@ export default function TutorAssistantPage() {
             <div className="mitra-wrap">
               <div className="mitra-card">
                 <div className="mitra-outline" />
-                <div className="mitra-circle-1">
+                <div className="mitra-circle-1" style={{ animationPlayState: isPaused ? 'paused' : 'running' }}>
                   <div className="mitra-lines">
                     <svg width="220" height="220" viewBox="0 0 463 462" fill="none">
                       {[...Array(20)].map((_, i) => (
@@ -336,24 +364,51 @@ export default function TutorAssistantPage() {
                   </button>
                 </div>
                 <div className="mitra-footer-status">
-                  <p>{isProcessing ? "Mitra is thinking..." : isListening ? "Listening..." : isSpeaking ? "Explaining..." : "Tap to Speak"}</p>
+                  <p>{isProcessing ? "Mitra is thinking..." : isListening ? "Listening..." : isSpeaking ? (isPaused ? "Paused" : "Explaining...") : "Tap to Speak"}</p>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="absolute bottom-12 left-1/2 -translate-x-1/2 z-30 flex items-center gap-6">
-            <div className="flex gap-2">
+          <div className="absolute bottom-12 left-1/2 -translate-x-1/2 z-30 flex items-center gap-4">
+            <div className="flex gap-2 mr-4">
               {[1, 2, 3].map(i => (
-                <div key={i} className={cn("w-1.5 h-1.5 rounded-full bg-slate-300", isSpeaking && "bg-black animate-bounce")} style={{ animationDelay: `${i * 0.1}s` }} />
+                <div key={i} className={cn("w-1.5 h-1.5 rounded-full bg-slate-300", isSpeaking && !isPaused && "bg-black animate-bounce")} style={{ animationDelay: `${i * 0.1}s` }} />
               ))}
             </div>
-            <button 
-              onClick={() => setIsMuted(!isMuted)}
-              className="p-4 rounded-2xl bg-white border border-slate-200 shadow-lg hover:bg-slate-50 transition-all"
-            >
-              {isMuted ? <VolumeX className="h-5 w-5 text-slate-400" /> : <Volume2 className="h-5 w-5 text-black" />}
-            </button>
+            
+            <div className="flex items-center gap-2 bg-white p-2 rounded-2xl shadow-lg border border-slate-100">
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={handleToggleAudio}
+                disabled={!isSpeaking}
+                className="h-10 w-10 rounded-xl hover:bg-slate-50"
+              >
+                {isPaused ? <Play className="h-5 w-5 text-black" /> : <Pause className="h-5 w-5 text-black" />}
+              </Button>
+              
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={handleReplay}
+                disabled={messages.length <= 1}
+                className="h-10 w-10 rounded-xl hover:bg-slate-50"
+              >
+                <RotateCcw className="h-5 w-5 text-black" />
+              </Button>
+
+              <div className="w-px h-6 bg-slate-100 mx-1" />
+
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={() => setIsMuted(!isMuted)}
+                className="h-10 w-10 rounded-xl hover:bg-slate-50"
+              >
+                {isMuted ? <VolumeX className="h-5 w-5 text-slate-400" /> : <Volume2 className="h-5 w-5 text-black" />}
+              </Button>
+            </div>
           </div>
         </div>
       </div>
@@ -392,9 +447,21 @@ export default function TutorAssistantPage() {
                 >
                   {msg.content}
                 </div>
-                <span className="text-[8px] font-black uppercase text-slate-400 mt-1.5 tracking-widest">
-                  {msg.role === 'user' ? 'You' : 'Mitra'}
-                </span>
+                <div className="flex items-center gap-2 mt-1.5">
+                  <span className="text-[8px] font-black uppercase text-slate-400 tracking-widest">
+                    {msg.role === 'user' ? 'You' : 'Mitra'}
+                  </span>
+                  {msg.role === 'assistant' && (
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-4 w-4" 
+                      onClick={() => speakResponse(msg.content, msg.roadmap)}
+                    >
+                      <Volume2 className="h-3 w-3 text-slate-300" />
+                    </Button>
+                  )}
+                </div>
               </div>
             ))}
             {isProcessing && (
