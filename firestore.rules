@@ -2,9 +2,11 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper: Master Admin Check
+    // Helper: Master Admin Check (Explicit UID and Email)
     function isAdmin() {
-      return request.auth != null && request.auth.token.email == 'venkateshchop14@gmail.com';
+      return request.auth != null && 
+        (request.auth.uid == 'fbkUi5oaNPe0tZdLJfkqivnuBHC3' || 
+         request.auth.token.email == 'venkateshchop14@gmail.com');
     }
 
     // Helper: Owner Check
@@ -17,42 +19,74 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // --- CURRICULUM DATA (Publicly Readable) ---
-    // Using {path=**} allows read access to the collection and any sub-documents
-    match /chapters/{id} { allow read: if true; }
-    match /flashcards/{id} { allow read: if true; }
-    match /mcqs/{id} { allow read: if true; }
-    match /lessons/{id} { allow read: if true; }
-    match /settings/{id} { allow read: if true; }
-    
-    // Support for older syllabus paths
-    match /syllabus_subjects/{id} { allow read: if true; }
-    match /syllabus_units/{id} { allow read: if true; }
-    match /syllabus_lessons/{id} { allow read: if true; }
+    // --- ADMINISTRATIVE OVERRIDE ---
+    // Top-level priority for admin operations
+    match /{allPaths=**} {
+      allow read, write: if isAdmin();
+    }
 
-    // --- USER DATA (Strictly Scoped) ---
+    // --- CURRICULUM DATA ---
+    // Explicit list/get patterns to resolve query denials
+    
+    match /mcqs {
+      allow list: if true; // Publicly searchable
+    }
+    match /mcqs/{id} {
+      allow get: if true;
+      allow write: if isAdmin();
+    }
+
+    match /flashcards {
+      allow list: if true;
+    }
+    match /flashcards/{id} {
+      allow get: if true;
+      allow write: if isAdmin();
+    }
+
+    match /chapters {
+      allow list: if true;
+    }
+    match /chapters/{id} {
+      allow get: if true;
+      allow write: if isAdmin();
+    }
+
+    match /lessons {
+      allow list: if true;
+    }
+    match /lessons/{id} {
+      allow get: if true;
+      allow write: if isAdmin();
+    }
+
+    // --- USER DATA ---
     match /users/{userId} {
-      allow read: if isAuthed(); // Needed for profile lookups in groups
-      allow write: if isOwner(userId);
+      allow get: if isAuthed();
+      allow list: if isAdmin();
+      allow write: if isOwner(userId) || isAdmin();
       
       match /progress/{lessonId} {
-        allow read, write: if isOwner(userId);
+        allow read, write: if isOwner(userId) || isAdmin();
       }
     }
     
     match /analytics/{userId} {
-      allow read, write: if isOwner(userId);
+      allow get: if isOwner(userId) || isAdmin();
+      allow write: if isOwner(userId) || isAdmin();
     }
     
     // --- COLLABORATION ---
     match /group-messages/{messageId} {
-        allow read: if isAuthed();
+        allow list, get: if isAuthed();
         allow create: if isAuthed() && request.resource.data.userId == request.auth.uid;
+        allow delete: if isAdmin();
     }
 
-    // --- GLOBAL ADMIN WRITE OVERRIDE ---
-    match /{allPaths=**} {
-      allow write: if isAdmin();
+    // --- SYSTEM CONFIG ---
+    match /settings/{id} {
+      allow get: if isAuthed(); // Needed to check system AI defaults
+      allow list, write: if isAdmin();
     }
   }
 }

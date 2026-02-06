@@ -49,7 +49,8 @@ async function getAIContext(userId?: string, manualKey?: string) {
   const envModel = process.env.PREFERRED_AI_MODEL || "openai/gpt-4o-mini";
   
   if (!envKey || envKey.includes('your-api-key')) {
-    throw new Error("AI CONFIG ERROR: No valid API key found. Please configure your key in Admin Settings.");
+    // If we're here, we really don't have a key. We throw a clear error for the UI.
+    throw new Error("AI CONFIG ERROR: No valid API key found. Please configure your personal key in Settings.");
   }
 
   return { key: envKey.trim(), model: envModel };
@@ -69,10 +70,10 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
       headers: {
         "Authorization": `Bearer ${key.replace(/\s+/g, '')}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": "https://quizpro.ai",
-        "X-Title": "QuizPro AI Tutor"
+        "HTTP-Referer": "https://vidhyaly.com",
+        "X-Title": "Vidhyaly AI Tutor"
       },
-      credentials: 'omit', // Crucial to prevent accidental session cookie leakage to provider
+      credentials: 'omit', // CRITICAL: Fixes 401 "No cookie auth" errors
       body: JSON.stringify({
         model: targetModel,
         messages,
@@ -90,9 +91,8 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
       }
       const message = errorData.error?.message || "Unknown Provider Error";
       
-      // Handle the specific "No cookie auth" error from Google/OpenRouter proxy
       if (message.includes("No cookie auth credentials found")) {
-        throw new Error("AI PROVIDER ERROR: The model provider (Google) rejected the request due to missing session credentials. This is usually a temporary issue with the provider's proxy. Please try switching your Preferred Model to GPT-4o Mini in your AI Configuration.");
+        throw new Error("AI PROVIDER AUTH ERROR: Credentials mismatch. Please refresh your OpenRouter key in Settings.");
       }
       
       throw new Error(`AI ERROR (${response.status}): ${message}`);
@@ -116,7 +116,6 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
 export async function explainImageOpenRouter(imageDataUri: string, question: string, userId?: string) {
   const { key, model } = await getAIContext(userId);
   
-  // Resilient model selection: prioritize vision-capable models
   let visionModel = model;
   const isVisionCapable = model.includes('gpt-4o') || 
                           model.includes('claude-3.5') || 
@@ -124,7 +123,7 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
                           model.includes('vision');
                           
   if (!isVisionCapable) {
-    visionModel = "openai/gpt-4o-mini"; // Fallback to a highly reliable vision model
+    visionModel = "openai/gpt-4o-mini"; 
   }
 
   try {
@@ -133,10 +132,10 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
       headers: {
         "Authorization": `Bearer ${key.replace(/\s+/g, '')}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": "https://quizpro.ai",
-        "X-Title": "QuizPro Vision"
+        "HTTP-Referer": "https://vidhyaly.com",
+        "X-Title": "Vidhyaly Vision"
       },
-      credentials: 'omit',
+      credentials: 'omit', // CRITICAL
       body: JSON.stringify({
         model: visionModel,
         messages: [
@@ -148,7 +147,7 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
             ]
           }
         ],
-        max_tokens: 1000 // Required for some vision models
+        max_tokens: 1000 
       })
     });
 
@@ -162,11 +161,6 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
       }
       
       const message = errorData.error?.message || "Image analysis failed.";
-      
-      if (message.includes("No cookie auth credentials found")) {
-        throw new Error("AI PROVIDER ERROR: The model provider (Google) rejected the request due to missing session credentials. Try selecting a different vision model like 'GPT-4o Mini' in your settings.");
-      }
-      
       throw new Error(message);
     }
 

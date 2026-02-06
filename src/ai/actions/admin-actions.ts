@@ -15,10 +15,10 @@ async function validateKeyWithProbe(apiKey: string): Promise<boolean> {
       headers: {
         "Authorization": `Bearer ${apiKey.trim().replace(/\s+/g, '')}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": "https://quizpro.ai",
-        "X-Title": "QuizPro Validation"
+        "HTTP-Referer": "https://vidhyaly.com",
+        "X-Title": "Vidhyaly Validation"
       },
-      credentials: 'omit',
+      credentials: 'omit', // Fixes 401 errors
       body: JSON.stringify({
         model: "openai/gpt-4o-mini",
         messages: [{ role: "user", content: "ok" }],
@@ -39,7 +39,7 @@ async function validateKeyWithProbe(apiKey: string): Promise<boolean> {
 export async function validateOpenRouterKey(apiKey: string) {
   const isValid = await validateKeyWithProbe(apiKey.trim());
   if (!isValid) {
-    throw new Error("Validation Failed: The OpenRouter key could not complete a test request. Please check your balance or key permissions.");
+    throw new Error("Validation Failed: The key could not complete a test request. Please check your OpenRouter balance or permissions.");
   }
   return { success: true };
 }
@@ -71,7 +71,6 @@ export async function getUserAIConfig(userId: string) {
 
 /**
  * Returns the raw seed data for client-side processing.
- * Mutations are performed on the client to ensure auth context is passed to rules.
  */
 export async function getSeedData() {
   return {

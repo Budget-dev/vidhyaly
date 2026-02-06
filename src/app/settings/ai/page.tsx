@@ -1,7 +1,7 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useUser } from '@/firebase/auth/use-user';
 import { getUserAIConfig, validateOpenRouterKey } from '@/ai/actions/admin-actions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { ShieldAlert, Key, Loader2, Bot, CheckCircle2, AlertTriangle, Globe, Trash2, Sparkles, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { getFirebaseServices } from '@/firebase/config';
-import { doc, getDoc, updateDoc, setDoc, serverTimestamp, deleteField } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, deleteField } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -27,6 +27,7 @@ const AVAILABLE_MODELS = [
 
 export default function AIWorkspacePage() {
   const { user, isUserLoading } = useUser();
+  const router = useRouter();
   const [newKey, setNewKey] = useState('');
   const [preferredModel, setPreferredModel] = useState('openai/gpt-4o-mini');
   const [currentConfig, setCurrentConfig] = useState<{ maskedKey: string; exists: boolean; preferredModel: string; rawKey?: string } | null>(null);
@@ -34,6 +35,13 @@ export default function AIWorkspacePage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isLoadingConfig, setIsLoadingConfig] = useState(true);
   const { toast } = useToast();
+
+  // AUTH GUARD
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.replace('/login');
+    }
+  }, [user, isUserLoading, router]);
 
   const fetchConfig = async () => {
     if (!user) return;
@@ -69,31 +77,19 @@ export default function AIWorkspacePage() {
         updatedAt: serverTimestamp(),
       };
 
-      const snap = await getDoc(userRef);
-      if (!snap.exists()) {
-        const createData = {
-          id: user.uid,
-          createdAt: serverTimestamp(),
-          username: user.displayName || 'Learner',
-          email: user.email,
-          ...updateData
-        };
-        await setDoc(userRef, createData).catch(err => {
-          errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: userRef.path,
-            operation: 'create',
-            requestResourceData: createData
-          }));
-        });
-      } else {
-        await updateDoc(userRef, updateData).catch(err => {
-          errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: userRef.path,
-            operation: 'update',
-            requestResourceData: updateData
-          }));
-        });
-      }
+      // IDEMPOTENT WRITE: ensures document exists
+      await setDoc(userRef, {
+        id: user.uid,
+        email: user.email,
+        username: user.displayName || 'Learner',
+        ...updateData
+      }, { merge: true }).catch(err => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: userRef.path,
+          operation: 'write',
+          requestResourceData: updateData
+        }));
+      });
 
       toast({
         title: "Workspace Activated",
@@ -124,7 +120,7 @@ export default function AIWorkspacePage() {
         updatedAt: serverTimestamp(),
       };
 
-      await updateDoc(userRef, updateData).catch(err => {
+      await setDoc(userRef, updateData, { merge: true }).catch(err => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: userRef.path,
           operation: 'update',
@@ -134,7 +130,7 @@ export default function AIWorkspacePage() {
 
       toast({
         title: "Key Removed",
-        description: "Your personal key has been cleared. Reverting to system defaults.",
+        description: "Your personal key has been cleared.",
       });
       await fetchConfig();
     } catch (e: any) {
@@ -146,16 +142,7 @@ export default function AIWorkspacePage() {
 
   if (isUserLoading) return <div className="p-8 text-center"><Loader2 className="animate-spin mx-auto text-primary" /></div>;
 
-  if (!user) {
-    return (
-      <div className="container mx-auto py-16 text-center">
-        <ShieldAlert className="mx-auto h-12 w-12 text-destructive mb-4" />
-        <h1 className="text-2xl font-bold text-primary uppercase tracking-tighter">Identity Verification Required</h1>
-        <p className="text-muted-foreground mt-2 font-medium">Log in to unlock your personal AI Workspace.</p>
-        <Button asChild className="mt-6 font-bold h-12 bg-primary"><Link href="/login">Authenticate Now</Link></Button>
-      </div>
-    );
-  }
+  if (!user) return null;
 
   return (
     <div className="container mx-auto max-w-2xl py-12 px-4">
@@ -170,7 +157,6 @@ export default function AIWorkspacePage() {
       </div>
 
       <div className="grid gap-8">
-        {/* CURRENT STATUS */}
         <Card className="border-primary/10 bg-slate-50/50 shadow-soft overflow-hidden relative">
           <div className="absolute top-0 right-0 p-4">
              {currentConfig?.exists ? (
@@ -217,7 +203,6 @@ export default function AIWorkspacePage() {
           )}
         </Card>
 
-        {/* SETUP FORM */}
         <Card className="shadow-soft border-2 border-[#8B5CF6]/10">
           <CardHeader>
             <CardTitle className="text-lg font-bold flex items-center gap-2">
@@ -252,15 +237,6 @@ export default function AIWorkspacePage() {
             </Button>
           </CardFooter>
         </Card>
-
-        {/* INFO FOOTER */}
-        <div className="p-6 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/30 text-center">
-            <AlertTriangle className="h-6 w-6 text-amber-500 mx-auto mb-3" />
-            <h4 className="text-xs font-black uppercase tracking-tighter text-primary mb-1">Privacy Notice</h4>
-            <p className="text-[10px] text-muted-foreground font-bold leading-relaxed max-w-sm mx-auto">
-                Your API keys are stored directly in your Firebase User Profile and are only used to authenticate your personal requests to OpenRouter. We never share or leak your keys.
-            </p>
-        </div>
       </div>
     </div>
   );
