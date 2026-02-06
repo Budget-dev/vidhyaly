@@ -69,7 +69,7 @@ export async function generateWhiteboardLesson(input: { subject: string; chapter
       console.warn("Cache check failed, proceeding with generation:", cacheError);
     }
 
-    // 2. If not found or failed, generate the lesson using OpenRouter bridge
+    // 2. Generate using OpenRouter bridge with user context
     const messages = [
       { role: "system", content: systemPrompt },
       { role: "user", content: `Create a detailed step-by-step whiteboard lesson for: ${input.subject} - ${input.chapter} - ${input.topic}` }
@@ -78,7 +78,7 @@ export async function generateWhiteboardLesson(input: { subject: string; chapter
     const result = await callOpenRouter(messages, { userId: input.userId });
     
     if (!result || !result.steps) {
-      throw new Error("AI failed to generate structured lesson content. Please try a different topic.");
+      throw new Error("AI failed to generate structured lesson content. The response was not in the expected format.");
     }
     
     const lessonData = {
@@ -87,9 +87,9 @@ export async function generateWhiteboardLesson(input: { subject: string; chapter
       createdAt: new Date().toISOString(),
     };
 
-    // 3. Attempt to save to Firestore (Background/Fire-and-forget style to avoid blocking)
+    // 3. Attempt to save to Firestore
     try {
-      setDoc(lessonRef, {
+      await setDoc(lessonRef, {
         ...lessonData,
         createdAt: serverTimestamp(),
       });
@@ -100,7 +100,7 @@ export async function generateWhiteboardLesson(input: { subject: string; chapter
     return lessonData as WhiteboardLessonOutput;
   } catch (error: any) {
     console.error("Server Action generateWhiteboardLesson Error:", error);
-    // Throwing a structured error message that the client can handle
+    // Surfacing the specific Auth/Provider error to the user
     throw new Error(error.message || "An unexpected error occurred in the teaching node.");
   }
 }

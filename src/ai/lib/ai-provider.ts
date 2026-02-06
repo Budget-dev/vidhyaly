@@ -18,7 +18,8 @@ async function getAIContext(userId?: string) {
           console.log(`[AI-BRIDGE] Using User Key for UID: ${userId}`);
           return { 
             key: userKey.trim(), 
-            model: data.preferredModel || "openai/gpt-4o-mini" 
+            model: data.preferredModel || "openai/gpt-4o-mini",
+            source: 'user'
           };
         }
       }
@@ -36,7 +37,8 @@ async function getAIContext(userId?: string) {
         console.log(`[AI-BRIDGE] Using Global Admin Key`);
         return { 
           key: data.apiKey.trim(), 
-          model: data.preferredModel || "openai/gpt-4o-mini" 
+          model: data.preferredModel || "openai/gpt-4o-mini",
+          source: 'global'
         };
       }
     }
@@ -51,11 +53,15 @@ async function getAIContext(userId?: string) {
   }
 
   console.log(`[AI-BRIDGE] Using Environment Fallback Key`);
-  return { key: envKey.trim(), model: process.env.PREFERRED_AI_MODEL || "openai/gpt-4o-mini" };
+  return { 
+    key: envKey.trim(), 
+    model: process.env.PREFERRED_AI_MODEL || "openai/gpt-4o-mini",
+    source: 'env'
+  };
 }
 
 export async function callOpenRouter(messages: any[], options?: { model?: string; userId?: string }) {
-  const { key, model } = await getAIContext(options?.userId);
+  const { key, model, source } = await getAIContext(options?.userId);
   const targetModel = options?.model || model;
 
   try {
@@ -65,7 +71,7 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
         "Authorization": `Bearer ${key}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://vidhyaly.com",
-        "X-Title": "Vidhyaly AI Tutor"
+        "X-Title": "Vidhyaly AI Platform"
       },
       credentials: 'omit', 
       cache: 'no-store',
@@ -79,8 +85,12 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      if (response.status === 401) throw new Error("AI PROVIDER AUTH ERROR: Your API key is invalid or unauthorized.");
-      if (response.status === 402) throw new Error("AI PROVIDER BALANCE ERROR: Your OpenRouter account has no remaining credits.");
+      if (response.status === 401) {
+        throw new Error(`AI AUTH ERROR (${source}): Your API key is invalid or unauthorized. Please re-save it in Settings.`);
+      }
+      if (response.status === 402) {
+        throw new Error(`AI BALANCE ERROR (${source}): Your OpenRouter account has no remaining credits.`);
+      }
       
       throw new Error(data.error?.message || `AI Provider Error (Status: ${response.status})`);
     }
@@ -94,7 +104,8 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
     try {
       return JSON.parse(content);
     } catch (e) {
-      return { answer: content };
+      // If not JSON but requested, wrap it
+      return { answer: content, explanation: content };
     }
   } catch (error: any) {
     console.error("[AI-BRIDGE] Request Failed:", error.message);
@@ -103,7 +114,7 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
 }
 
 export async function explainImageOpenRouter(imageDataUri: string, question: string, userId?: string) {
-  const { key, model } = await getAIContext(userId);
+  const { key, model, source } = await getAIContext(userId);
   
   let visionModel = model;
   if (!model.includes('gpt-4o') && !model.includes('claude-3') && !model.includes('gemini-1.5')) {
@@ -138,6 +149,9 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
+        if (response.status === 401) {
+          throw new Error(`AI AUTH ERROR (${source}): Vision analysis unauthorized. Please check your API key.`);
+        }
         throw new Error(data?.error?.message || `Vision analysis failed (Status: ${response.status})`);
     }
     

@@ -33,7 +33,12 @@ export const aiTutorFlow = ai.defineFlow(
       { role: "user", content: input.question }
     ];
 
+    // Crucial: The userId is passed here to ensure the bridge uses the correct key
     const result = await callOpenRouter(messages, { userId: input.userId });
-    return result as AITutorOutput;
+    
+    return {
+      answer: result.answer || result.explanation || "I've processed your request but couldn't format the text perfectly.",
+      mindmapData: result.mindmapData
+    } as AITutorOutput;
   }
 );
