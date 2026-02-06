@@ -19,42 +19,50 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // --- ADMINISTRATIVE OVERRIDE ---
-    // Top-level priority for admin operations across ALL collections
-    match /{allPaths=**} {
-      allow read, write: if isAdmin();
-    }
-
-    // --- CURRICULUM DATA (Explicit List/Get Pattern) ---
+    // --- EXPLICIT ADMINISTRATIVE RULES (Requested Pattern) ---
+    
+    // MCQs
     match /mcqs {
-      allow list: if isAuthed();
+      allow list: if isAdmin() || isAuthed();
     }
-    match /mcqs/{id} {
+    match /mcqs/{docId} {
       allow get: if isAuthed();
       allow write: if isAdmin();
     }
 
+    // Flashcards
     match /flashcards {
-      allow list: if isAuthed();
+      allow list: if isAdmin() || isAuthed();
     }
-    match /flashcards/{id} {
+    match /flashcards/{docId} {
       allow get: if isAuthed();
       allow write: if isAdmin();
     }
 
+    // Chapters
     match /chapters {
-      allow list: if isAuthed();
+      allow list: if isAdmin() || isAuthed();
     }
-    match /chapters/{id} {
+    match /chapters/{docId} {
       allow get: if isAuthed();
       allow write: if isAdmin();
     }
 
+    // Lessons
     match /lessons {
-      allow list: if isAuthed();
+      allow list: if isAdmin() || isAuthed();
     }
-    match /lessons/{id} {
+    match /lessons/{docId} {
       allow get: if isAuthed();
+      allow write: if isAdmin();
+    }
+
+    // Settings
+    match /settings {
+      allow list: if isAdmin();
+    }
+    match /settings/{docId} {
+      allow get: if isAdmin() || isAuthed();
       allow write: if isAdmin();
     }
 
@@ -78,14 +86,6 @@ service cloud.firestore {
       allow get: if isOwner(userId) || isAdmin();
       allow write: if isOwner(userId) || isAdmin();
     }
-
-    match /settings {
-      allow list: if isAdmin();
-    }
-    match /settings/{id} {
-      allow get: if isAuthed();
-      allow write: if isAdmin();
-    }
     
     // --- COLLABORATION ---
     match /group-messages {
@@ -95,6 +95,11 @@ service cloud.firestore {
         allow get: if isAuthed();
         allow create: if isAuthed() && request.resource.data.userId == request.auth.uid;
         allow delete: if isAdmin();
+    }
+
+    // --- GLOBAL OVERRIDE ---
+    match /{allPaths=**} {
+      allow read, write: if isAdmin();
     }
   }
 }

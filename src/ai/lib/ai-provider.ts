@@ -136,7 +136,7 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
         "HTTP-Referer": "https://vidhyaly.com",
         "X-Title": "Vidhyaly Vision"
       },
-      credentials: 'omit', // CRITICAL
+      credentials: 'omit', // CRITICAL: Prevents 401 session conflicts
       cache: 'no-store',
       body: JSON.stringify({
         model: visionModel,
