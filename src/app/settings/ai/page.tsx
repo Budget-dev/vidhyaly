@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Key, Loader2, Bot, CheckCircle2, Globe, Trash2, Sparkles, Zap, ShieldAlert } from 'lucide-react';
+import { Key, Loader2, CheckCircle2, Globe, Trash2, Zap, ShieldAlert } from 'lucide-react';
 import { getFirebaseServices } from '@/firebase/config';
 import { doc, setDoc, serverTimestamp, deleteField } from 'firebase/firestore';
 import { useDoc } from '@/firebase/firestore/use-doc';
@@ -40,13 +40,13 @@ export default function AIWorkspacePage() {
     }
   }, [user, isUserLoading, router]);
 
-  // Real-time listener for reliable state
+  // STABLE REFERENCE: Essential to prevent useDoc from triggering infinite loops
   const userRef = useMemo(() => {
     if (!user || !firestore) return null;
     return doc(firestore, 'users', user.uid);
-  }, [user, firestore]);
+  }, [user?.uid, !!firestore]);
 
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc(userRef);
+  const { data: userProfile } = useDoc(userRef);
 
   const currentConfig = useMemo(() => {
     if (!userProfile) return { exists: false, maskedKey: 'None', preferredModel: 'openai/gpt-4o-mini' };
@@ -64,17 +64,15 @@ export default function AIWorkspacePage() {
     if (userProfile?.preferredModel) {
       setPreferredModel(userProfile.preferredModel);
     }
-  }, [userProfile]);
+  }, [userProfile?.preferredModel]);
 
   const handleSave = async () => {
     if (!newKey.trim() || !user || !userRef) return;
     
     setIsSaving(true);
     try {
-      // 1. Functional Probe
       await validateOpenRouterKey(newKey.trim());
 
-      // 2. Idempotent Write (Ensures creation and persistence)
       await setDoc(userRef, {
         id: user.uid,
         email: user.email,

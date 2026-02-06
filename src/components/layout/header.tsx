@@ -1,7 +1,6 @@
-
 "use client";
 
-import React, { useCallback } from "react";
+import React, { useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -80,7 +79,7 @@ export function Header() {
     router.push(href, { scroll: false });
   }, [router]);
 
-  const isAdmin = user?.email === ADMIN_EMAIL;
+  const isAdmin = useMemo(() => user?.email === ADMIN_EMAIL, [user?.email]);
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 border-b bg-background/80 backdrop-blur-sm transition-all duration-300">
@@ -89,7 +88,7 @@ export function Header() {
           <Logo />
         </div>
 
-        {/* Desktop Navigation */}
+        {/* Desktop Navigation - Using modal={false} to prevent portal-related layout loops */}
         <nav className="hidden flex-1 items-center justify-center gap-6 lg:flex">
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus:outline-none data-[state=open]:text-primary [&[data-state=open]>svg]:rotate-180">

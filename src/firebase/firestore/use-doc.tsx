@@ -1,6 +1,6 @@
 'use client';
     
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   DocumentReference,
   onSnapshot,
@@ -11,13 +11,8 @@ import {
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
 
-/** Utility type to add an 'id' field to a given type T. */
 type WithId<T> = T & { id: string };
 
-/**
- * Interface for the return value of the useDoc hook.
- * @template T Type of the document data.
- */
 export interface UseDocResult<T> {
   data: WithId<T> | null; 
   isLoading: boolean;       
@@ -25,17 +20,18 @@ export interface UseDocResult<T> {
 }
 
 /**
- * React hook to subscribe to a single Firestore document in real-time.
- * Optimized to prevent hung loading states and surfaces contextual security errors.
+ * Optimized React hook to subscribe to a Firestore document.
+ * Features a data-stability guard to prevent infinite render loops.
  */
 export function useDoc<T = any>(
   memoizedDocRef: DocumentReference<DocumentData> | null | undefined,
 ): UseDocResult<T> {
-  type StateDataType = WithId<T> | null;
-
-  const [data, setData] = useState<StateDataType>(null);
+  const [data, setData] = useState<WithId<T> | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<FirestoreError | Error | null>(null);
+  
+  // Ref to track the stringified data to prevent redundant state updates
+  const lastDataJson = useRef<string>('');
 
   useEffect(() => {
     if (!memoizedDocRef) {
@@ -52,14 +48,24 @@ export function useDoc<T = any>(
       memoizedDocRef,
       (snapshot: DocumentSnapshot<DocumentData>) => {
         if (snapshot.exists()) {
-          setData({ ...(snapshot.data() as T), id: snapshot.id });
+          const newData = { ...(snapshot.data() as T), id: snapshot.id };
+          const newDataJson = JSON.stringify(newData);
+          
+          // CRITICAL GUARD: Only update state if the actual content has changed
+          if (newDataJson !== lastDataJson.current) {
+            lastDataJson.current = newDataJson;
+            setData(newData);
+          }
         } else {
-          setData(null);
+          if (lastDataJson.current !== 'null') {
+            lastDataJson.current = 'null';
+            setData(null);
+          }
         }
         setError(null); 
         setIsLoading(false);
       },
-      async (error: FirestoreError) => {
+      async (err: FirestoreError) => {
         const contextualError = new FirestorePermissionError({
           operation: 'get',
           path: memoizedDocRef.path,
@@ -68,14 +74,12 @@ export function useDoc<T = any>(
         setError(contextualError);
         setData(null);
         setIsLoading(false);
-
-        // Emit the error to the global listener
         errorEmitter.emit('permission-error', contextualError);
       }
     );
 
     return () => unsubscribe();
-  }, [memoizedDocRef]);
+  }, [memoizedDocRef?.path]); // Depend on the path string for maximum stability
 
   return { data, isLoading, error };
 }

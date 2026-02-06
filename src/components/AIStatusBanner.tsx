@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { checkAIServiceStatus } from '@/ai/actions/check-status';
 import { getFirebaseServices } from '@/firebase/config';
 import { doc } from 'firebase/firestore';
 import { useDoc } from '@/firebase/firestore/use-doc';
 import { useUser } from '@/firebase/auth/use-user';
-import { X, CheckCircle2, ShieldCheck, Globe, AlertTriangle, Loader2, Key, Zap, ExternalLink } from 'lucide-react';
+import { X, CheckCircle2, ShieldCheck, Globe, AlertTriangle, Loader2, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Dialog,
@@ -26,38 +26,52 @@ export function AIStatusBanner() {
   const [status, setStatus] = useState<'loading' | 'success' | 'error' | null>(null);
   const [isVisible, setIsVisible] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  
+  // Track last check to prevent infinite loops during render storms
+  const lastProbeTime = useRef<number>(0);
+  const isChecking = useRef<boolean>(false);
 
-  // Real-time listener for the user config
-  const userRef = user ? doc(firestore, 'users', user.uid) : null;
+  // STABLE REFERENCE: Memoize the doc ref to prevent useDoc from looping
+  const userRef = useMemo(() => {
+    if (!user || !firestore) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [user?.uid, !!firestore]);
+
   const { data: userProfile } = useDoc(userRef);
   const hasPersonalKey = !!userProfile?.geminiApiKey;
 
   const performCheck = useCallback(async () => {
-    if (!user) return;
+    // Throttling: Only check once every 30 seconds unless manually triggered
+    const now = Date.now();
+    if (!user || isChecking.current || (now - lastProbeTime.current < 30000)) return;
+    
+    isChecking.current = true;
     setStatus('loading');
     
     try {
       const result = await checkAIServiceStatus(user.uid);
+      lastProbeTime.current = Date.now();
+      
       if (result.success) {
         setStatus('success');
         setIsVisible(true);
       } else {
         setStatus('error');
-        // Only open modal if they DON'T have a key saved, to prevent annoying users who already tried
         if (!hasPersonalKey) setIsModalOpen(true);
       }
     } catch (e) {
       setStatus('error');
+    } finally {
+      isChecking.current = false;
     }
-  }, [user, hasPersonalKey]);
+  }, [user?.uid, hasPersonalKey]);
 
   useEffect(() => {
     if (!isUserLoading && user) {
       performCheck();
     }
-  }, [isUserLoading, user, performCheck]);
+  }, [isUserLoading, user?.uid, performCheck]);
 
-  // Auto-hide success message
   useEffect(() => {
     if (status === 'success') {
       const timer = setTimeout(() => setIsVisible(false), 5000);
@@ -105,7 +119,7 @@ export function AIStatusBanner() {
           <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3 my-4">
             <h4 className="text-xs font-black uppercase tracking-widest text-slate-500">Quick Setup:</h4>
             <ol className="text-sm font-bold text-slate-700 space-y-2 list-decimal list-inside">
-              <li>Get your key from <a href="https://openrouter.ai/keys" target="_blank" className="text-primary underline">OpenRouter.ai</a></li>
+              <li>Get your key from <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer" className="text-primary underline">OpenRouter.ai</a></li>
               <li>Paste it in your AI Workspace settings.</li>
             </ol>
           </div>

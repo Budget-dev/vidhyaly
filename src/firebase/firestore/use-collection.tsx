@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Query,
   onSnapshot,
@@ -12,8 +12,6 @@ import {
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
 
-
-/** Utility type to add an 'id' field to a given type T. */
 export type WithId<T> = T & { id: string };
 
 export interface UseCollectionResult<T> {
@@ -23,8 +21,8 @@ export interface UseCollectionResult<T> {
 }
 
 /**
- * React hook to subscribe to a Firestore collection or query in real-time.
- * Optimized to prevent hung loading states and surfaces contextual security errors.
+ * Optimized React hook to subscribe to a Firestore collection or query.
+ * Features a data-stability guard to prevent infinite render loops.
  */
 export function useCollection<T = any>(
   memoizedTargetRefOrQuery:
@@ -33,14 +31,14 @@ export function useCollection<T = any>(
     | null
     | undefined,
 ): UseCollectionResult<T> {
-  type ResultItemType = WithId<T>;
-
-  const [data, setData] = useState<ResultItemType[] | null>(null);
+  const [data, setData] = useState<WithId<T>[] | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<FirestoreError | Error | null>(null);
+  
+  // Ref to track the stringified data to prevent redundant state updates
+  const lastDataJson = useRef<string>('');
 
   useEffect(() => {
-    // Reset state when the query changes to prevent showing stale data from previous subjects/chapters
     if (!memoizedTargetRefOrQuery) {
       setData(null);
       setError(null);
@@ -54,17 +52,23 @@ export function useCollection<T = any>(
     const unsubscribe = onSnapshot(
       memoizedTargetRefOrQuery,
       (snapshot: QuerySnapshot<DocumentData>) => {
-        const results: ResultItemType[] = snapshot.docs.map(doc => ({
+        const results: WithId<T>[] = snapshot.docs.map(doc => ({
           ...(doc.data() as T),
           id: doc.id,
         }));
 
-        setData(results);
+        const resultsJson = JSON.stringify(results);
+        
+        // CRITICAL GUARD: Only update state if the collection content has actually changed
+        if (resultsJson !== lastDataJson.current) {
+          lastDataJson.current = resultsJson;
+          setData(results);
+        }
+        
         setError(null);
         setIsLoading(false);
       },
       async (err: FirestoreError) => {
-        // Defensive: Check for path availability in Query vs Collection
         const path = 'path' in (memoizedTargetRefOrQuery as any) 
           ? (memoizedTargetRefOrQuery as any).path 
           : 'query';
@@ -77,14 +81,12 @@ export function useCollection<T = any>(
         setError(contextualError);
         setData(null);
         setIsLoading(false);
-
-        // Emit the error to the global listener for production monitoring
         errorEmitter.emit('permission-error', contextualError);
       }
     );
 
     return () => unsubscribe();
-  }, [memoizedTargetRefOrQuery]);
+  }, [memoizedTargetRefOrQuery]); // Consuming component MUST useMemo for this to work
 
   return { data, isLoading, error };
 }

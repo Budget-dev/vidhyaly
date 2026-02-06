@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
-import { getUserAIConfig, validateOpenRouterKey, getSeedData } from '@/ai/actions/admin-actions';
+import { validateOpenRouterKey, getSeedData } from '@/ai/actions/admin-actions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
