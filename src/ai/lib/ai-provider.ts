@@ -23,7 +23,7 @@ async function getAIContext(userId?: string) {
         }
       }
     } catch (e) {
-      console.warn("[AI-BRIDGE] User key lookup failed permissions or doc missing.");
+      console.warn("[AI-BRIDGE] User key lookup failed or document missing.");
     }
   }
 
@@ -47,7 +47,12 @@ async function getAIContext(userId?: string) {
   // 3. Fallback to Environment
   const envKey = process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY;
   if (!envKey || envKey.length < 10) {
-    throw new Error("AI SERVICES DOWN: No valid API key found. Please visit 'AI Workspace' in Settings to connect your key.");
+    return { 
+      key: '', 
+      model: "openai/gpt-4o-mini",
+      source: 'None',
+      error: "AI SERVICES DOWN: No valid API key detected. Please connect your key in Settings > AI Workspace."
+    };
   }
 
   return { 
@@ -63,15 +68,12 @@ async function getAIContext(userId?: string) {
  */
 function extractJson(text: string) {
   try {
-    // Attempt direct parse
     return JSON.parse(text);
   } catch (e) {
-    // Attempt to find markdown code block
     const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
     if (match && match[1]) {
       try { return JSON.parse(match[1].trim()); } catch (inner) {}
     }
-    // Attempt to find raw braces
     const firstBrace = text.indexOf('{');
     const lastBrace = text.lastIndexOf('}');
     if (firstBrace !== -1 && lastBrace !== -1) {
@@ -85,14 +87,16 @@ function extractJson(text: string) {
 }
 
 export async function callOpenRouter(messages: any[], options?: { model?: string; userId?: string }) {
-  const { key, model, source } = await getAIContext(options?.userId);
-  const targetModel = options?.model || model;
+  const context = await getAIContext(options?.userId);
+  if (context.error) throw new Error(context.error);
+  
+  const targetModel = options?.model || context.model;
 
   try {
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${key}`,
+        "Authorization": `Bearer ${context.key}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://vidhyaly.com",
         "X-Title": "Vidhyaly AI Platform"
@@ -109,14 +113,12 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      const errorMsg = data.error?.message || `Provider Error (Status: ${response.status})`;
-      throw new Error(`AI AUTH ERROR (${source}): ${errorMsg}`);
+      const errorMsg = data.error?.message || `Provider Error (${response.status})`;
+      throw new Error(`AI AUTH ERROR (${context.source}): ${errorMsg}`);
     }
 
     const content = data?.choices?.[0]?.message?.content;
-    if (!content) {
-      throw new Error(`AI ERROR (${source}): Received empty response from provider.`);
-    }
+    if (!content) throw new Error(`AI ERROR (${context.source}): Empty response from provider.`);
 
     return extractJson(content);
   } catch (error: any) {
@@ -126,10 +128,11 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
 }
 
 export async function explainImageOpenRouter(imageDataUri: string, question: string, userId?: string) {
-  const { key, model, source } = await getAIContext(userId);
+  const context = await getAIContext(userId);
+  if (context.error) throw new Error(context.error);
   
-  let visionModel = model;
-  if (!model.includes('gpt-4o') && !model.includes('claude-3') && !model.includes('gemini-1.5')) {
+  let visionModel = context.model;
+  if (!context.model.includes('gpt-4o') && !context.model.includes('claude-3') && !context.model.includes('gemini-1.5')) {
     visionModel = "google/gemini-flash-1.5";
   }
 
@@ -137,7 +140,7 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${key}`,
+        "Authorization": `Bearer ${context.key}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://vidhyaly.com",
         "X-Title": "Vidhyaly Vision"
@@ -161,7 +164,7 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-        throw new Error(`AI AUTH ERROR (${source}): Vision failed. ${data.error?.message || ''}`);
+        throw new Error(`AI AUTH ERROR (${context.source}): Vision failed. ${data.error?.message || ''}`);
     }
     
     const text = data?.choices?.[0]?.message?.content || "No explanation generated.";

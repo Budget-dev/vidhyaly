@@ -42,6 +42,7 @@ export default function AIWorkspacePage() {
     }
   }, [user, isUserLoading, router]);
 
+  // STABLE REF: Memoized to prevent hook trigger loops
   const userRef = useMemo(() => {
     if (!user || !firestore) return null;
     return doc(firestore, 'users', user.uid);
@@ -73,11 +74,9 @@ export default function AIWorkspacePage() {
     
     setIsSaving(true);
     try {
-      // 1. Pre-validate key
       const result = await validateOpenRouterKey(newKey.trim());
       if (!result.success) throw new Error(result.warning || "Invalid API key.");
 
-      // 2. Persist to Firestore with merge:true to ensure ID and email are present
       await setDoc(userRef, {
         id: user.uid,
         email: user.email,

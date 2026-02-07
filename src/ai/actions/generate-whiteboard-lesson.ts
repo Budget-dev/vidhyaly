@@ -69,6 +69,7 @@ export async function generateWhiteboardLesson(input: { subject: string; chapter
     return lessonData as WhiteboardLessonOutput;
   } catch (error: any) {
     console.error("Whiteboard Generation Error:", error.message);
+    // Returning error object instead of throwing to prevent 500 status
     return { error: error.message || "Failed to generate lesson." };
   }
 }
