@@ -19,9 +19,13 @@ export function ServiceNoticeModal() {
 
   useEffect(() => {
     if (user) {
-      const hasSeenNotice = sessionStorage.getItem(`notice_seen_${user.uid}`);
-      if (!hasSeenNotice) {
-        const timer = setTimeout(() => setIsOpen(true), 1500);
+      const STORAGE_KEY = `notice_last_seen_${user.uid}`;
+      const lastSeen = localStorage.getItem(STORAGE_KEY);
+      const now = Date.now();
+      
+      // Show only if never seen or if last seen more than 24 hours ago
+      if (!lastSeen || (now - parseInt(lastSeen)) > 24 * 60 * 60 * 1000) {
+        const timer = setTimeout(() => setIsOpen(true), 2500);
         return () => clearTimeout(timer);
       }
     }
@@ -29,35 +33,34 @@ export function ServiceNoticeModal() {
 
   const handleClose = () => {
     if (user) {
-      sessionStorage.setItem(`notice_seen_${user.uid}`, 'true');
+      localStorage.setItem(`notice_last_seen_${user.uid}`, Date.now().toString());
     }
     setIsOpen(false);
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md border-2 border-primary/10 shadow-2xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-primary">
-            <Sparkles className="h-5 w-5 text-accent" />
+          <DialogTitle className="flex items-center gap-2 text-primary font-black uppercase tracking-tight">
+            <Sparkles className="h-5 w-5 text-accent animate-pulse" />
             Study Assistant Status
           </DialogTitle>
-          <DialogDescription className="pt-4 text-base leading-relaxed">
-            Welcome to Vidhyaly! We are currently operating in a limited beta phase. 
-            To ensure high-quality support for all students while managing our AI infrastructure costs, 
-            some advanced features like the AI Tutor and Live Teacher may have usage limits or occasional downtime.
+          <DialogDescription className="pt-4 text-base leading-relaxed font-medium">
+            Welcome to Vidhyaly! We are currently in a limited beta phase. 
+            Advanced AI features like the Tutor and Live Teacher have high infrastructure costs and may have usage limits.
           </DialogDescription>
         </DialogHeader>
-        <div className="bg-secondary/50 p-4 rounded-lg flex items-start gap-3 my-2">
+        <div className="bg-secondary/50 p-4 rounded-xl flex items-start gap-3 my-2 border border-slate-100">
           <Info className="h-5 w-5 text-accent shrink-0 mt-0.5" />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-muted-foreground font-bold leading-normal">
             Core features like Flashcards and Practice MCQs remain fully available 24/7. 
-            Thank you for your patience as we scale our capacity.
+            Thank you for helping us build the future of education!
           </p>
         </div>
         <DialogFooter>
-          <Button onClick={handleClose} className="w-full sm:w-auto font-bold bg-primary">
-            Got it, thanks!
+          <Button onClick={handleClose} className="w-full font-black uppercase tracking-widest text-[10px] h-12 bg-primary shadow-lg">
+            Understood
           </Button>
         </DialogFooter>
       </DialogContent>
