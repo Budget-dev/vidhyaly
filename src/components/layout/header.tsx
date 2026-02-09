@@ -48,7 +48,7 @@ import { ThemeSwitch } from "@/components/theme-switch";
 const STUDENT_TOOLS = [
   { href: '/flashcards', label: 'Flashcards', icon: Layers },
   { href: '/smart-learn', label: 'Learn', icon: RefreshCw },
-  { href: '/study-guides', label: 'Study Guides', icon: FileText },
+  { href: '/study-materials', label: 'Study Materials', icon: FileText },
   { href: '/practice', label: 'Practice MCQs', icon: FileCheck },
   { href: '/ai-tutor', label: 'AI Tutor', icon: Bot },
   { href: '/expert-solutions', label: 'Expert solutions', icon: BookOpen },
@@ -88,7 +88,7 @@ export function Header() {
           <Logo />
         </div>
 
-        {/* Desktop Navigation - Using modal={false} to prevent portal-related layout loops */}
+        {/* Desktop Navigation */}
         <nav className="hidden flex-1 items-center justify-center gap-6 lg:flex">
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus:outline-none data-[state=open]:text-primary [&[data-state=open]>svg]:rotate-180">
@@ -190,7 +190,6 @@ export function Header() {
         </nav>
         
         <div className="flex flex-1 items-center justify-end gap-2 sm:gap-4">
-          {/* Mobile Menu Trigger */}
           <div className="lg:hidden">
             <Sheet>
               <SheetTrigger asChild>

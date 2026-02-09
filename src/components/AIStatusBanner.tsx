@@ -26,7 +26,6 @@ const AI_TOOL_ROUTES = [
   '/live',
   '/smart-learn',
   '/tutor-assistant',
-  '/expert-solutions'
 ];
 
 export function AIStatusBanner() {
