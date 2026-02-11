@@ -36,10 +36,10 @@ const iconDataUri = `data:image/svg+xml,${logoSvg}`;
 export const metadata: Metadata = {
   metadataBase: new URL('https://vidhyaly.com'),
   title: {
-    default: 'Vidhyaly - Master NEET 2026 with AI Study Tools',
+    default: 'NEET exam preparation | Vidhyaly',
     template: '%s | Vidhyaly'
   },
-  description: 'Master NEET exam preparation with detailed NCERT notes, AI-powered flashcards, and chapter-wise practice MCQs for Biology, Physics, and Chemistry.',
+  description: 'Master NEET exam preparation with detailed NCERT notes, AI-powered flashcards, and chapter-wise practice MCQs for Biology, Physics, and Chemistry. Get expert tips and previous year papers.',
   keywords: [
     'NEET exam preparation',
     'NCERT chapter-wise notes',
@@ -49,10 +49,7 @@ export const metadata: Metadata = {
     'High Volume Keywords',
     'neet notes',
     'neet chapter wise notes',
-    'neet exam preparation books',
-    'neet exam preparation tips',
-    'neet exam preparation app',
-    'neet exam preparation time'
+    'neet exam preparation app'
   ],
   authors: [{ name: 'Vidhyaly Team' }],
   creator: 'Vidhyaly',
@@ -67,8 +64,8 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     url: 'https://vidhyaly.com',
     siteName: 'Vidhyaly',
-    title: 'Vidhyaly - AI-Powered NEET Preparation Platform',
-    description: 'Optimize your NEET 30-day revision plan with mind maps, short notes, and labeled biology diagrams. The ultimate app for medical aspirants.',
+    title: 'NEET exam preparation | Vidhyaly',
+    description: 'Optimize your NEET revision with mind maps, short notes, and labeled biology diagrams. The ultimate AI-powered app for medical aspirants.',
     images: [
       {
         url: '/og-image.png',
@@ -80,7 +77,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Vidhyaly - NEET Exam Preparation & NCERT Notes',
+    title: 'NEET exam preparation | Vidhyaly',
     description: 'Get free NEET notes, previous year papers, and daily practice questions. Study smarter with AI.',
     images: ['/og-image.png'],
   },
