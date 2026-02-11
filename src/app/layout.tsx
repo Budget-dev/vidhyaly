@@ -36,11 +36,11 @@ const iconDataUri = `data:image/svg+xml,${logoSvg}`;
 export const metadata: Metadata = {
   metadataBase: new URL('https://vidhyaly.com'),
   title: {
-    default: 'Vidhyaly - Master Anything, Remember Everything',
+    default: 'Vidhyaly - Master NEET 2026 with AI Study Tools',
     template: '%s | Vidhyaly'
   },
-  description: 'The intelligent study platform built for NEET and competitive exam aspirants. Use AI-powered flashcards, practice MCQs, and real-time study groups to master your curriculum.',
-  keywords: ['NEET preparation', 'AI study tutor', 'Biology flashcards', 'Physics MCQs', 'Chemistry study guides', 'interactive learning', 'Quizlet alternative'],
+  description: 'Master NEET exam preparation with detailed NCERT notes, AI-powered flashcards, and chapter-wise practice MCQs for Biology, Physics, and Chemistry.',
+  keywords: ['NEET exam preparation', 'NCERT chapter-wise notes', 'NEET Biology important topics', 'NEET previous year questions', 'NEET revision plan', 'NEET preparation app'],
   authors: [{ name: 'Vidhyaly Team' }],
   creator: 'Vidhyaly',
   publisher: 'Vidhyaly',
@@ -54,21 +54,21 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     url: 'https://vidhyaly.com',
     siteName: 'Vidhyaly',
-    title: 'Vidhyaly - Master Anything, Remember Everything',
-    description: 'Revolutionizing how students prepare for competitive exams with AI-driven mastery tools.',
+    title: 'Vidhyaly - AI-Powered NEET Preparation Platform',
+    description: 'Optimize your NEET 30-day revision plan with mind maps, short notes, and labeled biology diagrams. The ultimate app for medical aspirants.',
     images: [
       {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Vidhyaly - Intelligent Learning Platform',
+        alt: 'Vidhyaly - Master NEET Prep',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Vidhyaly - AI Study Platform',
-    description: 'Master your subjects with high-yield flashcards and AI tutoring.',
+    title: 'Vidhyaly - NEET Exam Preparation & NCERT Notes',
+    description: 'Get free NEET notes, previous year papers, and daily practice questions. Study smarter with AI.',
     images: ['/og-image.png'],
   },
   robots: {
