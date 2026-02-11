@@ -40,7 +40,20 @@ export const metadata: Metadata = {
     template: '%s | Vidhyaly'
   },
   description: 'Master NEET exam preparation with detailed NCERT notes, AI-powered flashcards, and chapter-wise practice MCQs for Biology, Physics, and Chemistry.',
-  keywords: ['NEET exam preparation', 'NCERT chapter-wise notes', 'NEET Biology important topics', 'NEET previous year questions', 'NEET revision plan', 'NEET preparation app'],
+  keywords: [
+    'NEET exam preparation',
+    'NCERT chapter-wise notes',
+    'Biology, Chemistry, Physics concepts',
+    'MCQs & practice tests',
+    'Exam tips, previous year papers',
+    'High Volume Keywords',
+    'neet notes',
+    'neet chapter wise notes',
+    'neet exam preparation books',
+    'neet exam preparation tips',
+    'neet exam preparation app',
+    'neet exam preparation time'
+  ],
   authors: [{ name: 'Vidhyaly Team' }],
   creator: 'Vidhyaly',
   publisher: 'Vidhyaly',
