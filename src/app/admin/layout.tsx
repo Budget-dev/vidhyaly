@@ -72,6 +72,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <FileCheck className="h-4 w-4" />
             MCQ Bank
           </Link>
+          <Link href="/admin/ai-config" className="flex items-center gap-3 p-3 rounded-lg hover:bg-secondary text-sm font-bold transition-colors">
+            <Database className="h-4 w-4" />
+            AI & PDF Manager
+          </Link>
         </nav>
 
         <div className="p-4 border-t">
