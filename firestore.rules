@@ -1,15 +1,14 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     // Helper: Master Admin Check
-    // Grants full access to the owner accounts
     function isAdmin() {
       return request.auth != null && (
         request.auth.uid == 'fbkUi5oaNPe0tZdLJfkqivnuBHC3' || 
         request.auth.uid == 'QysLvISQJEYf0KSCv2mPWOFKoww2' ||
-        request.auth.token.email == 'venkateshchop14@gmail.com'
+        request.auth.token.email == 'venkateshchop14@gmail.com' ||
+        request.auth.token.email == 'venkateshcop14@gmail.com'
       );
     }
 
@@ -18,20 +17,26 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
-    // --- GLOBAL READ ACCESS ---
-    // Explicitly allow anyone to read any document for debugging and public access
+    // --- GLOBAL PUBLIC READ ACCESS ---
+    // Explicitly allow read for all collections to support unhindered learning
     match /{allPaths=**} {
       allow read: if true;
     }
 
+    // --- SPECIFIC COLLECTION OVERRIDES (For Queries) ---
+    match /pdfs/{docId} { allow read: if true; }
+    match /flashcards/{docId} { allow read: if true; }
+    match /mcqs/{docId} { allow read: if true; }
+    match /syllabus_subjects/{docId} { allow read: if true; }
+    match /chapters/{docId} { allow read: if true; }
+    match /lessons/{docId} { allow read: if true; }
+
     // --- ADMINISTRATIVE WRITE ACCESS ---
-    // Universal override for admins
     match /{allPaths=**} {
       allow write: if isAdmin();
     }
 
     // --- USER DATA & PROFILE WRITES ---
-    // Users can write to their own profile and sub-collections
     match /users/{userId} {
       allow write: if isOwner(userId);
       

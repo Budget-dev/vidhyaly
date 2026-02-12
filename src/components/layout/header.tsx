@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useCallback, useMemo } from "react";
@@ -72,7 +71,7 @@ const SUBJECT_AREAS = [
   { href: '/subject-areas', label: 'All Subjects', icon: LayoutGrid },
 ] as const;
 
-const ADMIN_EMAIL = 'venkateshchop14@gmail.com';
+const ADMIN_EMAILS = ['venkateshchop14@gmail.com', 'venkateshcop14@gmail.com'];
 
 export function Header() {
   const router = useRouter();
@@ -82,7 +81,7 @@ export function Header() {
     router.push(href, { scroll: false });
   }, [router]);
 
-  const isAdmin = useMemo(() => user?.email === ADMIN_EMAIL, [user?.email]);
+  const isAdmin = useMemo(() => user?.email && ADMIN_EMAILS.includes(user.email), [user?.email]);
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 border-b bg-background/80 backdrop-blur-sm transition-all duration-300">
