@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useUser } from '@/firebase/auth/use-user';
 import { getFirebaseServices } from '@/firebase/config';
@@ -12,12 +11,14 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   ChevronLeft, ChevronRight, Highlighter, Trash2, 
-  Loader2, Save, FileText, Download, Info,
+  Loader2, FileText, Download, Info,
   AlertCircle, CheckCircle2
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { HighlightData } from '@/lib/types';
+import { Badge } from '@/components/ui/badge';
+import Link from 'next/link';
 
 // PDF.js worker setup
 const PDF_JS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
@@ -31,7 +32,7 @@ const COLORS = [
   { name: 'Orange', value: '#FFB347' },
 ];
 
-export default function RevisionsPage() {
+function RevisionsContent() {
   const { user, isUserLoading } = useUser();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -102,13 +103,17 @@ export default function RevisionsPage() {
       const canvas = canvasRef.current;
       const context = canvas.getContext('2d');
 
+      if (!context) return;
+
       canvas.width = viewport.width;
       canvas.height = viewport.height;
 
       // Update layer sizes
       [textLayerRef.current, highlightLayerRef.current].forEach(layer => {
-        layer.style.width = `${viewport.width}px`;
-        layer.style.height = `${viewport.height}px`;
+        if (layer) {
+          layer.style.width = `${viewport.width}px`;
+          layer.style.height = `${viewport.height}px`;
+        }
       });
 
       // Render PDF into canvas
@@ -117,9 +122,9 @@ export default function RevisionsPage() {
       // Render Text Layer
       const textContent = await page.getTextContent();
       const textLayer = textLayerRef.current;
+      if (!textLayer) return;
       textLayer.innerHTML = '';
 
-      // Import standard utility via CDN style access or global
       const pdfjs = (window as any).pdfjsLib;
       
       textContent.items.forEach((item: any) => {
@@ -196,7 +201,7 @@ export default function RevisionsPage() {
     };
 
     loadPDF();
-  }, [pdfUrl, renderPage]);
+  }, [pdfUrl, renderPage, toast]);
 
   // Highlighting Logic
   const handleHighlight = () => {
@@ -240,7 +245,7 @@ export default function RevisionsPage() {
     if (pdfDoc) renderPage(currentPage, pdfDoc);
   }, [currentPage, highlights, pdfDoc, renderPage]);
 
-  if (isUserLoading || !user) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin" /></div>;
+  if (isUserLoading || !user) return <div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>;
 
   if (!pdfUrl) {
     return (
@@ -394,4 +399,10 @@ export default function RevisionsPage() {
   );
 }
 
-import Link from 'next/link';
+export default function RevisionsPage() {
+  return (
+    <Suspense fallback={<div className="h-screen flex items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>}>
+      <RevisionsContent />
+    </Suspense>
+  );
+}
