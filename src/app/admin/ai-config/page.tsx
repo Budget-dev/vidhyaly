@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -9,11 +10,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Globe, Database, Loader2 } from 'lucide-react';
+import { Globe, Database, Loader2, FileUp, Trash2 } from 'lucide-react';
 import { getFirebaseServices } from '@/firebase/config';
-import { doc, setDoc, serverTimestamp, writeBatch, collection } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, writeBatch, collection, addDoc, query, orderBy, deleteDoc } from 'firebase/firestore';
+import { useCollection } from '@/firebase/firestore/use-collection';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { StudyPDF } from '@/lib/types';
 
 const AVAILABLE_MODELS = [
   { value: 'openai/gpt-4o-mini', label: 'GPT-4o Mini' },
@@ -23,13 +26,30 @@ const AVAILABLE_MODELS = [
   { value: 'google/gemini-pro-1.5', label: 'Gemini 1.5 Pro' },
 ];
 
+const SUBJECTS = ['Biology', 'Physics', 'Chemistry'];
+
 export default function AIConfigPage() {
   const { user, isUserLoading } = useUser();
   const [newKey, setNewKey] = useState('');
   const [preferredModel, setPreferredModel] = useState('openai/gpt-4o-mini');
   const [isSaving, setIsSaving] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
+  
+  // PDF Upload State
+  const [pdfTitle, setPdfTitle] = useState('');
+  const [pdfSubject, setPdfSubject] = useState('Biology');
+  const [pdfUrl, setPdfUrl] = useState('');
+  const [isUploadingPdf, setIsUploadingPdf] = useState(false);
+
   const { toast } = useToast();
+  const { firestore } = getFirebaseServices();
+
+  const pdfsQuery = useMemo(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'pdfs'), orderBy('uploadDate', 'desc'));
+  }, [firestore]);
+
+  const { data: pdfs, isLoading: isLoadingPdfs } = useCollection<StudyPDF>(pdfsQuery);
 
   const handleSave = async (isGlobal = false) => {
     if (!newKey.trim() || !user) return;
@@ -37,8 +57,6 @@ export default function AIConfigPage() {
     try {
       await validateOpenRouterKey(newKey.trim());
 
-      const { firestore } = getFirebaseServices();
-      
       if (isGlobal) {
         const globalRef = doc(firestore, 'settings', 'ai');
         const globalData = {
@@ -71,14 +89,6 @@ export default function AIConfigPage() {
       setNewKey('');
     } catch (error: any) {
       console.error("Admin save failed:", error);
-      
-      if (error.code === 'permission-denied') {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: isGlobal ? 'settings/ai' : `users/${user?.uid}`,
-          operation: 'write'
-        }));
-      }
-
       toast({
         variant: "destructive",
         title: "Configuration Failed",
@@ -89,12 +99,47 @@ export default function AIConfigPage() {
     }
   };
 
+  const handleUploadPdf = async () => {
+    if (!pdfTitle || !pdfUrl || !user || !firestore) {
+      toast({ variant: "destructive", title: "Missing Data", description: "Title and URL are required." });
+      return;
+    }
+
+    setIsUploadingPdf(true);
+    try {
+      await addDoc(collection(firestore, 'pdfs'), {
+        title: pdfTitle,
+        subject: pdfSubject,
+        url: pdfUrl,
+        uploadDate: serverTimestamp(),
+        uploadedBy: user.uid,
+      });
+
+      toast({ title: "PDF Added", description: "Material is now available for students." });
+      setPdfTitle('');
+      setPdfUrl('');
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Upload Failed", description: e.message });
+    } finally {
+      setIsUploadingPdf(false);
+    }
+  };
+
+  const handleDeletePdf = async (id: string) => {
+    if (!confirm('Delete this PDF?')) return;
+    try {
+      await deleteDoc(doc(firestore, 'pdfs', id));
+      toast({ title: "Deleted", description: "PDF removed from library." });
+    } catch (e: any) {
+      toast({ variant: "destructive", title: "Error", description: e.message });
+    }
+  };
+
   const handleSeed = async () => {
     if (!user) return;
     setIsSeeding(true);
     try {
       const { flashcards, mcqs } = await getSeedData();
-      const { firestore } = getFirebaseServices();
       const batch = writeBatch(firestore);
 
       flashcards.forEach((card) => {
@@ -119,19 +164,20 @@ export default function AIConfigPage() {
   if (isUserLoading) return <div className="p-8 text-center"><Loader2 className="animate-spin mx-auto" /></div>;
 
   return (
-    <div className="container mx-auto max-w-2xl py-12 px-4">
+    <div className="container mx-auto max-w-4xl py-12 px-4">
       <div className="mb-8">
-        <h1 className="text-3xl font-black flex items-center gap-3">
+        <h1 className="text-3xl font-black flex items-center gap-3 uppercase tracking-tighter">
           <Globe className="text-primary" />
-          ADMIN AI CONFIG
+          Admin Workspace
         </h1>
       </div>
 
-      <div className="grid gap-6">
+      <div className="grid gap-8">
+        {/* AI API CONFIG */}
         <Card className="shadow-soft">
           <CardHeader>
-            <CardTitle>Global / Personal Keys</CardTitle>
-            <CardDescription>Update OpenRouter credentials using idempotent setDoc.</CardDescription>
+            <CardTitle>AI Provider Settings</CardTitle>
+            <CardDescription>Configure the global OpenRouter gateway.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-2">
@@ -139,7 +185,7 @@ export default function AIConfigPage() {
               <Input type="password" placeholder="sk-or-v1-..." value={newKey} onChange={(e) => setNewKey(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label>Model</Label>
+              <Label>Default Model</Label>
               <Select value={preferredModel} onValueChange={setPreferredModel}>
                 <SelectTrigger>
                   <SelectValue />
@@ -162,13 +208,73 @@ export default function AIConfigPage() {
           </CardFooter>
         </Card>
 
+        {/* STUDY MATERIALS MANAGER */}
+        <Card className="shadow-soft border-2 border-primary/10">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileUp className="h-5 w-5 text-[#8B5CF6]" />
+              Study Materials Manager
+            </CardTitle>
+            <CardDescription>Upload PDFs directly to subject paths.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Document Title</Label>
+                <Input placeholder="e.g. Glycolysis Summary" value={pdfTitle} onChange={(e) => setPdfTitle(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>Subject</Label>
+                <Select value={pdfSubject} onValueChange={setPdfSubject}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SUBJECTS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>PDF URL (Google Drive/Firebase Storage Link)</Label>
+              <Input placeholder="https://..." value={pdfUrl} onChange={(e) => setPdfUrl(e.target.value)} />
+              <p className="text-[10px] text-muted-foreground italic">Note: For demo, provide a direct URL to a public PDF.</p>
+            </div>
+            <Button onClick={handleUploadPdf} disabled={isUploadingPdf} className="w-full bg-[#8B5CF6] font-bold">
+              {isUploadingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileUp className="mr-2 h-4 w-4" />}
+              Publish to Subject Path
+            </Button>
+
+            <div className="pt-6 border-t mt-6">
+              <h4 className="text-xs font-black uppercase tracking-widest text-slate-400 mb-4">Live Materials</h4>
+              <div className="space-y-2">
+                {isLoadingPdfs ? <Loader2 className="animate-spin h-4 w-4 mx-auto" /> : 
+                 pdfs?.length === 0 ? <p className="text-xs text-muted-foreground text-center">No documents uploaded.</p> :
+                 pdfs?.map(pdf => (
+                   <div key={pdf.id} className="flex items-center justify-between p-3 rounded-lg bg-secondary/50 border group">
+                     <div className="min-w-0">
+                       <p className="text-sm font-bold truncate">{pdf.title}</p>
+                       <p className="text-[10px] uppercase font-black text-[#8B5CF6]">{pdf.subject}</p>
+                     </div>
+                     <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => handleDeletePdf(pdf.id)}>
+                       <Trash2 className="h-4 w-4" />
+                     </Button>
+                   </div>
+                 ))
+                }
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* SYSTEM SEEDS */}
         <Card className="border-dashed border-2">
             <CardHeader>
-                <CardTitle className="text-sm flex items-center gap-2"><Database className="h-4 w-4" /> Curriculum Seeds</CardTitle>
+                <CardTitle className="text-sm flex items-center gap-2 text-muted-foreground"><Database className="h-4 w-4" /> System Core Seeds</CardTitle>
             </CardHeader>
             <CardContent>
-                <Button onClick={handleSeed} disabled={isSeeding} className="w-full">
-                    {isSeeding ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Seed Curriculum"}
+                <Button variant="outline" onClick={handleSeed} disabled={isSeeding} className="w-full">
+                    {isSeeding ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Seed NEET Core Curriculum"}
                 </Button>
             </CardContent>
         </Card>

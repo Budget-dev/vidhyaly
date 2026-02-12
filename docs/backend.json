@@ -11,12 +11,38 @@
         "email": { "type": "string", "format": "email" },
         "age": { "type": "number" },
         "phoneNumber": { "type": "string" },
-        "geminiApiKey": { "type": "string", "description": "User-provided API key for personalized AI usage." },
-        "preferredModel": { "type": "string", "enum": ["gemini-1.5-flash", "gemini-1.5-pro", "gemini-pro"], "default": "gemini-1.5-flash" },
+        "geminiApiKey": { "type": "string" },
+        "preferredModel": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "username", "email", "age", "createdAt", "updatedAt"]
+    },
+    "StudyPDF": {
+      "title": "Study PDF",
+      "type": "object",
+      "description": "Metadata for a study material document.",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string", "enum": ["Biology", "Physics", "Chemistry"] },
+        "url": { "type": "string", "format": "uri" },
+        "uploadDate": { "type": "string", "format": "date-time" },
+        "uploadedBy": { "type": "string" }
+      },
+      "required": ["title", "subject", "url", "uploadDate"]
+    },
+    "Highlight": {
+      "title": "Highlight",
+      "type": "object",
+      "description": "A user-saved text highlight from a PDF.",
+      "properties": {
+        "text": { "type": "string" },
+        "color": { "type": "string" },
+        "page": { "type": "number" },
+        "rects": { "type": "array" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      }
     },
     "Analytics": {
       "title": "Analytics",
@@ -33,179 +59,16 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "lastActivityDate", "updatedAt"]
-    },
-    "NEETFlashcard": {
-      "title": "NEET Flashcard",
-      "type": "object",
-      "description": "Represents a public flashcard for NEET preparation.",
-      "properties": {
-        "exam": { "type": "string", "enum": ["NEET"] },
-        "subject": { "type": "string", "enum": ["Biology", "Physics", "Chemistry"] },
-        "unit": { "type": "string" },
-        "chapter": { "type": "string" },
-        "front": { "type": "string" },
-        "back": { "type": "string" },
-        "order": { "type": "number" },
-        "isFree": { "type": "boolean" }
-      },
-      "required": ["exam", "subject", "chapter", "front", "back", "order", "isFree"]
-    },
-    "NEETMCQ": {
-      "title": "NEET MCQ",
-      "type": "object",
-      "description": "Represents a public multiple-choice question for NEET preparation.",
-      "properties": {
-        "exam": { "type": "string", "enum": ["NEET"] },
-        "subject": { "type": "string", "enum": ["Biology", "Physics", "Chemistry"] },
-        "chapter": { "type": "string" },
-        "question": { "type": "string" },
-        "options": { "type": "array", "items": { "type": "string" }},
-        "correctIndex": { "type": "number" },
-        "explanation": { "type": "string" },
-        "difficulty": { "type": "string", "enum": ["Easy", "Medium", "Hard"] },
-        "isFree": { "type": "boolean" }
-      },
-      "required": ["exam", "subject", "chapter", "question", "options", "correctIndex", "explanation", "difficulty", "isFree"]
-    },
-    "Chapter": {
-      "title": "Chapter",
-      "type": "object",
-      "description": "Metadata for a specific chapter, including content counts.",
-      "properties": {
-        "exam": { "type": "string", "enum": ["NEET"] },
-        "subject": { "type": "string" },
-        "unit": { "type": "string" },
-        "chapterName": { "type": "string" },
-        "flashcardCount": { "type": "number" },
-        "mcqCount": { "type": "number" }
-      },
-      "required": ["exam", "subject", "chapterName", "flashcardCount", "mcqCount"]
-    },
-    "GroupMessage": {
-      "title": "Group Message",
-      "description": "A message sent in a subject/chapter-specific study group.",
-      "type": "object",
-      "properties": {
-        "userId": {
-          "type": "string",
-          "description": "The ID of the user who sent the message."
-        },
-        "username": {
-          "type": "string",
-          "description": "The display name of the user who sent the message."
-        },
-        "subject": {
-          "type": "string",
-          "description": "The subject the message belongs to (e.g., 'Biology')."
-        },
-        "chapter": {
-          "type": "string",
-          "description": "The chapter the message belongs to."
-        },
-        "text": {
-          "type": "string",
-          "description": "The content of the message."
-        },
-        "timestamp": {
-          "type": "string",
-          "format": "date-time",
-          "description": "The server timestamp when the message was created."
-        }
-      },
-      "required": ["userId", "username", "subject", "chapter", "text", "timestamp"]
-    },
-    "WhiteboardLesson": {
-      "title": "Whiteboard Lesson",
-      "description": "A structured, step-by-step lesson generated by the AI Teacher.",
-      "type": "object",
-      "properties": {
-        "lessonId": { "type": "string" },
-        "steps": { "type": "array", "items": { "$ref": "#/entities/WhiteboardStep" }},
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["lessonId", "steps", "createdAt"]
-    },
-    "WhiteboardStep": {
-      "title": "Whiteboard Step",
-      "description": "A single step within an AI-generated lesson.",
-      "type": "object",
-      "properties": {
-        "step": { "type": "number" },
-        "voice": { "type": "string" },
-        "elements": { "type": "array", "items": { "$ref": "#/entities/WhiteboardElement" }}
-      },
-      "required": ["step", "voice", "elements"]
-    },
-    "WhiteboardElement": {
-      "title": "Whiteboard Element",
-      "description": "A visual element to be drawn on the whiteboard.",
-      "type": "object",
-      "properties": {
-        "type": { "type": "string", "enum": ["text", "formula"] },
-        "content": { "type": "string" },
-        "latex": { "type": "string" },
-        "position": {
-          "type": "object",
-          "properties": {
-            "x": { "type": "number" },
-            "y": { "type": "number" }
-          },
-          "required": ["x", "y"]
-        }
-      },
-      "required": ["type", "position"]
-    },
-    "UserProgress": {
-      "title": "User Progress",
-      "description": "Tracks a user's progress through a specific whiteboard lesson.",
-      "type": "object",
-      "properties": {
-        "lessonId": { "type": "string" },
-        "currentStep": { "type": "number" },
-        "completed": { "type": "boolean" },
-        "lastUpdated": { "type": "string", "format": "date-time" }
-      },
-      "required": ["lessonId", "currentStep", "completed", "lastUpdated"]
     }
   },
-  "auth": {
-    "providers": [
-      "password",
-      "anonymous"
-    ]
-  },
   "firestore": {
-    "/users/{userId}": {
-      "schema": { "$ref": "#/entities/User" },
-      "description": "Stores user profiles. Only the user can access their own profile."
+    "/users/{userId}/highlights/{pdfId}": {
+      "schema": { "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/entities/Highlight" } } } },
+      "description": "Stores user-specific highlights for each PDF."
     },
-    "/users/{userId}/progress/{lessonId}": {
-      "schema": { "$ref": "#/entities/UserProgress" },
-      "description": "Stores user-specific progress for each whiteboard lesson."
-    },
-    "/analytics/{userId}": {
-      "schema": { "$ref": "#/entities/Analytics" },
-      "description": "Stores individual user analytics and progress data."
-    },
-    "/flashcards/{flashcardId}": {
-      "schema": { "$ref": "#/entities/NEETFlashcard" },
-      "description": "Public collection of NEET flashcards."
-    },
-    "/mcqs/{mcqId}": {
-      "schema": { "$ref": "#/entities/NEETMCQ" },
-      "description": "Public collection of NEET MCQs."
-    },
-    "/chapters/{chapterId}": {
-      "schema": { "$ref": "#/entities/Chapter" },
-      "description": "Public collection of chapter metadata for efficient querying."
-    },
-    "/group-messages/{messageId}": {
-      "schema": { "$ref": "#/entities/GroupMessage" },
-      "description": "Stores all messages for the group study chats."
-    },
-    "/lessons/{lessonId}": {
-      "schema": { "$ref": "#/entities/WhiteboardLesson" },
-      "description": "Public collection of AI-generated whiteboard lessons."
+    "/pdfs/{pdfId}": {
+      "schema": { "$ref": "#/entities/StudyPDF" },
+      "description": "Public library of study documents."
     }
   }
 }

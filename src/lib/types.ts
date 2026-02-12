@@ -1,11 +1,12 @@
+
 import { z } from 'zod';
 
 export interface NEETFlashcard {
   id?: string;
   exam: "NEET";
   subject: "Biology" | "Physics" | "Chemistry";
-  unit?: string; // New field for hierarchical grouping
-  chapter: string; // Used as "Lesson" name in the new hierarchy
+  unit?: string;
+  chapter: string;
   front: string;
   back: string;
   order: number;
@@ -33,6 +34,28 @@ export interface Chapter {
   chapterName: string;
   flashcardCount: number;
   mcqCount: number;
+}
+
+export interface StudyPDF {
+  id: string;
+  title: string;
+  subject: string;
+  url: string;
+  uploadDate: any;
+  description?: string;
+}
+
+export interface HighlightData {
+  text: string;
+  color: string;
+  rects: {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  }[];
+  timestamp: string;
+  page: number;
 }
 
 export interface AnalyticsData {

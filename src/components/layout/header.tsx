@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useCallback, useMemo } from "react";
@@ -39,7 +40,8 @@ import {
   LayoutGrid,
   Menu,
   Sparkles,
-  Smile
+  Smile,
+  Highlighter
 } from 'lucide-react';
 import { useUser } from "@/firebase/auth/use-user";
 import { UserMenu } from "@/components/auth/user-menu";
@@ -48,11 +50,12 @@ import { ThemeSwitch } from "@/components/theme-switch";
 const STUDENT_TOOLS = [
   { href: '/flashcards', label: 'Flashcards', icon: Layers },
   { href: '/smart-learn', label: 'Learn', icon: RefreshCw },
-  { href: '/study-materials', label: 'Study Materials', icon: FileText },
+  { href: '/study-materials', label: 'Materials', icon: FileText },
+  { href: '/revisions', label: 'Revisions', icon: Highlighter },
   { href: '/practice', label: 'Practice MCQs', icon: FileCheck },
   { href: '/ai-tutor', label: 'AI Tutor', icon: Bot },
-  { href: '/expert-solutions', label: 'Expert solutions', icon: BookOpen },
-  { href: '/group-study', label: 'Study groups', icon: Users },
+  { href: '/expert-solutions', label: 'Achievers', icon: BookOpen },
+  { href: '/group-study', label: 'Communities', icon: Users },
 ] as const;
 
 const AI_FRIEND_TOOLS = [

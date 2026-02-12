@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -35,6 +36,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    match /pdfs/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /lessons/{docId} {
       allow read: if true;
       allow write: if isAdmin();
@@ -42,11 +48,14 @@ service cloud.firestore {
 
     // --- USER DATA & PROFILE ---
     match /users/{userId} {
-      // allow get without auth to support server-side AI bridge lookups
       allow get: if true; 
       allow write: if isOwner(userId);
       
       match /progress/{lessonId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      match /highlights/{pdfId} {
         allow read, write: if isOwner(userId);
       }
     }
