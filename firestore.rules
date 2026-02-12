@@ -16,11 +16,18 @@ service cloud.firestore {
     }
 
     // --- ADMINISTRATIVE OVERRIDE ---
+    // Universal access for master administrators
     match /{allPaths=**} {
       allow read, write: if isAdmin();
     }
 
     // --- CURRICULUM COLLECTIONS ---
+    
+    match /syllabus_subjects/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /mcqs/{docId} {
       allow read: if true;
       allow write: if isAdmin();
