@@ -15,72 +15,35 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
-    // --- ADMINISTRATIVE OVERRIDE ---
-    // Universal access for master administrators
+    // --- GLOBAL PERMISSIONS ---
+    // Universal Read Access: Allows anyone to read any document (Subjects, PDFs, MCQs, etc.)
+    // Universal Admin Access: Allows master admins to perform any operation
     match /{allPaths=**} {
-      allow read, write: if isAdmin();
-    }
-
-    // --- CURRICULUM COLLECTIONS ---
-    
-    match /syllabus_subjects/{docId} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    match /mcqs/{docId} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-
-    match /flashcards/{docId} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-
-    match /chapters/{docId} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-
-    match /pdfs/{docId} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-
-    match /lessons/{docId} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-
-    // --- USER DATA & PROFILE ---
+    // --- USER DATA & PROFILE WRITES ---
+    // Specifically ensuring users can write their own data even if not admins
     match /users/{userId} {
-      allow get: if true; 
       allow write: if isOwner(userId);
       
       match /progress/{lessonId} {
-        allow read, write: if isOwner(userId);
+        allow write: if isOwner(userId);
       }
 
       match /highlights/{pdfId} {
-        allow read, write: if isOwner(userId);
+        allow write: if isOwner(userId);
       }
     }
     
     match /analytics/{userId} {
-      allow read, write: if isOwner(userId);
+      allow write: if isOwner(userId);
     }
 
-    // --- STUDY COMMUNICATION ---
+    // --- STUDY COMMUNICATION WRITES ---
     match /group-messages/{messageId} {
-        allow read: if true;
         allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-    }
-
-    // --- SYSTEM CONFIGURATION ---
-    match /settings/{docId} {
-      allow get: if true; 
-      allow write: if isAdmin();
     }
   }
 }
