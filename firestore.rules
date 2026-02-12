@@ -4,10 +4,11 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Helper: Master Admin Check
-    // Grants full access to the owner account
+    // Grants full access to the owner accounts
     function isAdmin() {
       return request.auth != null && (
         request.auth.uid == 'fbkUi5oaNPe0tZdLJfkqivnuBHC3' || 
+        request.auth.uid == 'QysLvISQJEYf0KSCv2mPWOFKoww2' ||
         request.auth.token.email == 'venkateshchop14@gmail.com'
       );
     }
@@ -18,43 +19,38 @@ service cloud.firestore {
     }
 
     // --- GLOBAL READ ACCESS ---
-    // Explicitly allow anyone to read curriculum data
-    // This covers MCQs, Flashcards, Syllabus, and Study Materials (PDFs)
+    // Explicitly allow anyone to read any document for debugging and public access
     match /{allPaths=**} {
       allow read: if true;
     }
 
     // --- ADMINISTRATIVE WRITE ACCESS ---
-    // Only admins can modify the master curriculum bank
-    match /pdfs/{pdfId} { allow write: if isAdmin(); }
-    match /mcqs/{mcqId} { allow write: if isAdmin(); }
-    match /flashcards/{cardId} { allow write: if isAdmin(); }
-    match /chapters/{chapterId} { allow write: if isAdmin(); }
-    match /syllabus_subjects/{subId} { allow write: if isAdmin(); }
-    match /lessons/{lessonId} { allow write: if isAdmin(); }
-    match /settings/{settingId} { allow write: if isAdmin(); }
+    // Universal override for admins
+    match /{allPaths=**} {
+      allow write: if isAdmin();
+    }
 
     // --- USER DATA & PROFILE WRITES ---
     // Users can write to their own profile and sub-collections
     match /users/{userId} {
-      allow write: if isOwner(userId) || isAdmin();
+      allow write: if isOwner(userId);
       
       match /progress/{lessonId} {
-        allow write: if isOwner(userId) || isAdmin();
+        allow write: if isOwner(userId);
       }
 
       match /highlights/{pdfId} {
-        allow write: if isOwner(userId) || isAdmin();
+        allow write: if isOwner(userId);
       }
     }
     
     match /analytics/{userId} {
-      allow write: if isOwner(userId) || isAdmin();
+      allow write: if isOwner(userId);
     }
 
     // --- STUDY COMMUNICATION ---
     match /group-messages/{messageId} {
-        allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+        allow create: if request.auth != null;
         allow delete: if isAdmin();
     }
   }

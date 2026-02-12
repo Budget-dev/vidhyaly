@@ -3,7 +3,7 @@
 
 import { useMemo, useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { collection, query, where, orderBy, type Firestore } from 'firebase/firestore';
+import { collection, query, where, type Firestore } from 'firebase/firestore';
 import { getFirebaseServices } from '@/firebase/config';
 import { useUser } from '@/firebase/auth/use-user';
 import { useCollection } from '@/firebase/firestore/use-collection';
@@ -32,18 +32,28 @@ export default function SubjectMaterialsPage() {
     setFirestore(services.firestore);
   }, []);
 
+  const decodedSubject = useMemo(() => decodeURIComponent(subject || ''), [subject]);
+
   const pdfsQuery = useMemo(() => {
-    if (!firestore || !subject) return null;
+    if (!firestore || !decodedSubject) return null;
+    // We remove orderBy temporarily to avoid Indexing errors masquerading as Permission errors
     return query(
       collection(firestore, 'pdfs'),
-      where('subject', '==', subject),
-      orderBy('uploadDate', 'desc')
+      where('subject', '==', decodedSubject)
     );
-  }, [firestore, subject]);
+  }, [firestore, decodedSubject]);
 
   const { data: pdfs, isLoading } = useCollection<StudyPDF>(pdfsQuery);
   
-  const decodedSubject = decodeURIComponent(subject);
+  // Sort manually in memory to ensure UI consistency without requiring a composite index
+  const sortedPdfs = useMemo(() => {
+    if (!pdfs) return [];
+    return [...pdfs].sort((a, b) => {
+      const dateA = a.uploadDate?.toDate?.() || new Date(0);
+      const dateB = b.uploadDate?.toDate?.() || new Date(0);
+      return dateB.getTime() - dateA.getTime();
+    });
+  }, [pdfs]);
 
   if (isLoading || isUserLoading) {
     return (
@@ -68,8 +78,8 @@ export default function SubjectMaterialsPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-4">
-        {pdfs && pdfs.length > 0 ? (
-          pdfs.map((pdf) => (
+        {sortedPdfs.length > 0 ? (
+          sortedPdfs.map((pdf) => (
             <Link
               key={pdf.id}
               href={`/revisions?pdfId=${pdf.id}&url=${encodeURIComponent(pdf.url)}`}
