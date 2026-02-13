@@ -75,6 +75,9 @@ export async function validateOpenRouterKey(apiKey: string) {
   return { success: true };
 }
 
+/**
+ * Fetches the current AI configuration for a user, including global fallback status.
+ */
 export async function getUserAIConfig(userId: string) {
   const { firestore } = getFirebaseServices();
   try {
@@ -84,7 +87,7 @@ export async function getUserAIConfig(userId: string) {
     const data = snap.exists() ? snap.data() : {};
     const globalData = globalSnap.exists() ? globalSnap.data() : {};
     
-    // Support all common field variations
+    // Support all common field variations for reading masked key
     const key = data.apiKey || data.geminiApiKey || data.openRouterKey || data.api_key || '';
     const hasGlobal = !!(globalData.apiKey || globalData.geminiApiKey || globalData.api_key);
 
