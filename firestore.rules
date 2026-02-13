@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper: Master Admin Check
+    // --- HELPER FUNCTIONS ---
     function isAdmin() {
       return request.auth != null && (
         request.auth.uid == 'fbkUi5oaNPe0tZdLJfkqivnuBHC3' || 
@@ -12,39 +12,73 @@ service cloud.firestore {
       );
     }
 
-    // --- GLOBAL READ ACCESS (MANDATORY FOR DEMO) ---
-    // Explicitly allowing 'get' and 'list' ensures queries (list) are authorized correctly.
-    match /{allPaths=**} {
-      allow get, list: if true;
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
     }
 
-    // --- ADMIN WRITE ACCESS ---
-    // Admins can perform any write operation in the system.
-    match /{allPaths=**} {
+    // --- GLOBAL CURRICULUM (READABLE BY ALL) ---
+    // Explicitly allow get (single doc) and list (queries)
+    match /pdfs/{docId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+    match /flashcards/{docId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+    match /mcqs/{docId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+    match /chapters/{docId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+    match /lessons/{docId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+    match /syllabus_subjects/{docId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+    match /settings/{docId} {
+      allow get, list: if true;
       allow create, update, delete: if isAdmin();
     }
 
-    // --- USER DATA WRITES ---
-    // Specific rules for users managing their own progress and highlights.
+    // --- USER DATA (PRIVATE TO OWNER) ---
     match /users/{userId} {
-      allow create, update, delete: if request.auth != null && request.auth.uid == userId;
+      allow get, list: if true; // User profiles public for study groups
+      allow create, update, delete: if isOwner(userId);
       
       match /progress/{lessonId} {
-        allow create, update, delete: if request.auth != null && request.auth.uid == userId;
+        allow get, list: if isOwner(userId);
+        allow create, update, delete: if isOwner(userId);
       }
 
       match /highlights/{pdfId} {
-        allow create, update, delete: if request.auth != null && request.auth.uid == userId;
+        allow get, list: if isOwner(userId);
+        allow create, update, delete: if isOwner(userId);
       }
     }
     
     match /analytics/{userId} {
-      allow create, update, delete: if request.auth != null && request.auth.uid == userId;
+      allow get, list: if isOwner(userId);
+      allow create, update, delete: if isOwner(userId);
     }
 
-    // --- STUDY COMMUNICATION ---
+    // --- STUDY COMMUNICATION (PUBLIC READ, AUTH WRITE) ---
     match /group-messages/{messageId} {
+        allow get, list: if true;
         allow create: if request.auth != null;
+        allow update, delete: if isAdmin();
+    }
+
+    // --- CATCH-ALL QUERY PROTECTION ---
+    match /{allPaths=**} {
+      allow get, list: if true; 
+      allow create, update, delete: if isAdmin();
     }
   }
 }

@@ -69,13 +69,21 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       async (err: FirestoreError) => {
-        const path = 'path' in (memoizedTargetRefOrQuery as any) 
-          ? (memoizedTargetRefOrQuery as any).path 
-          : 'query';
+        // More robust path extraction for error context
+        let errorPath = 'query';
+        try {
+          if ('path' in memoizedTargetRefOrQuery) {
+            errorPath = (memoizedTargetRefOrQuery as CollectionReference).path;
+          } else if ((memoizedTargetRefOrQuery as any)._query?.path) {
+            errorPath = (memoizedTargetRefOrQuery as any)._query.path.toString();
+          }
+        } catch (e) {
+          errorPath = 'collection_query';
+        }
           
         const contextualError = new FirestorePermissionError({
           operation: 'list',
-          path: path,
+          path: errorPath,
         } satisfies SecurityRuleContext);
 
         setError(contextualError);
