@@ -70,9 +70,8 @@ export function useCollection<T = any>(
       },
       async (err: FirestoreError) => {
         // More robust path extraction for error context
-        let errorPath = 'query';
+        let errorPath = 'unknown_collection';
         try {
-          // Attempt to extract path from internal _query if it's a Query object
           if ('path' in memoizedTargetRefOrQuery) {
             errorPath = (memoizedTargetRefOrQuery as CollectionReference).path;
           } else {
@@ -83,7 +82,7 @@ export function useCollection<T = any>(
             }
           }
         } catch (e) {
-          errorPath = 'collection_query';
+          errorPath = 'collection_query_failed';
         }
           
         const contextualError = new FirestorePermissionError({
@@ -99,7 +98,7 @@ export function useCollection<T = any>(
     );
 
     return () => unsubscribe();
-  }, [memoizedTargetRefOrQuery]); // Consuming component MUST useMemo for this to work
+  }, [memoizedTargetRefOrQuery]);
 
   return { data, isLoading, error };
 }

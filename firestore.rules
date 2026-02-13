@@ -6,7 +6,8 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null && (
         request.auth.uid in ['fbkUi5oaNPe0tZdLJfkqivnuBHC3', 'QysLvISQJEYf0KSCv2mPWOFKoww2'] || 
-        request.auth.token.email == 'venkateshchop14@gmail.com'
+        request.auth.token.email == 'venkateshchop14@gmail.com' ||
+        request.auth.token.email == 'venkateshcop14@gmail.com'
       );
     }
 
@@ -15,7 +16,7 @@ service cloud.firestore {
     }
 
     // --- CURRICULUM (Public Read, Admin Write) ---
-    // Includes subjects, chapters, lessons, mcqs, and flashcards
+    // Explicitly authorize both 'get' (single doc) and 'list' (collection query)
     match /syllabus_subjects/{docId} { allow get, list: if true; allow create, update, delete: if isAdmin(); }
     match /chapters/{docId} { allow get, list: if true; allow create, update, delete: if isAdmin(); }
     match /lessons/{docId} { allow get, list: if true; allow create, update, delete: if isAdmin(); }
@@ -25,7 +26,8 @@ service cloud.firestore {
 
     // --- USER DATA (Private & Owner-Centric) ---
     match /users/{userId} {
-      allow get: if true; // Allow profiles to be visible for study groups
+      // User profiles are publicly readable for study group identification
+      allow get: if true; 
       allow list: if isAdmin(); 
       allow create, update, delete: if isOwner(userId);
       
@@ -54,7 +56,7 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
-    // Explicitly authorize query history
+    // Auth history and general query logs
     match /query/{docId} {
       allow get, list: if true;
       allow create, update, delete: if request.auth != null;

@@ -9,6 +9,7 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 import { ServiceNoticeModal } from '@/components/ServiceNoticeModal';
 import { AIStatusBanner } from '@/components/AIStatusBanner';
+import Script from 'next/script';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -80,17 +81,6 @@ export const metadata: Metadata = {
     description: 'Get free NEET notes, previous year papers, and daily practice questions. Study smarter with AI.',
     images: ['/og-image.png'],
   },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      'max-video-preview': -1,
-      'max-image-preview': 'large',
-      'max-snippet': -1,
-    },
-  },
   icons: {
     icon: iconDataUri,
     shortcut: iconDataUri,
@@ -111,14 +101,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`} suppressHydrationWarning>
-      <head>
-        {/* Use standard script tag for AdSense to avoid data-nscript hydration errors */}
-        <script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9091998410523458"
-          crossOrigin="anonymous"
-        />
-      </head>
       <body className="font-body antialiased selection:bg-accent/30" suppressHydrationWarning>
         <ThemeProvider
           attribute="class"
@@ -138,6 +120,13 @@ export default function RootLayout({
             <AIStatusBanner />
           </FirebaseClientProvider>
         </ThemeProvider>
+        {/* Load AdSense script using Next.js Script component to avoid hydration mismatches */}
+        <Script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9091998410523458"
+          crossOrigin="anonymous"
+          strategy="afterInteractive"
+        />
       </body>
     </html>
   );
