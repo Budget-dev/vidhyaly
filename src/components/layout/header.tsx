@@ -259,7 +259,7 @@ export function Header() {
           )}
 
           <div className="flex items-center justify-end gap-2 min-w-[40px] sm:min-w-[120px]">
-            {isUserLoading ? (
+            {mounted && (isUserLoading ? (
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
             ) : user ? (
               <UserMenu user={user} />
@@ -272,7 +272,7 @@ export function Header() {
                    <Link href="/signup" scroll={false}>Sign Up</Link>
                 </Button>
               </div>
-            )}
+            ))}
           </div>
           <ThemeSwitch />
         </div>
