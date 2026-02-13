@@ -1,5 +1,7 @@
+
 "use client";
 
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { placeHolderImages } from '@/lib/placeholder-images';
@@ -9,7 +11,7 @@ import { useUser } from "@/firebase/auth/use-user";
 import Link from "next/link";
 
 const HeroBackgroundIcons = () => (
-  <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+  <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none" suppressHydrationWarning>
     <Dna className="absolute -top-8 -left-12 h-48 w-48 text-primary/5 opacity-50 -rotate-12" strokeWidth={1} />
     <FlaskConical className="absolute -bottom-12 -right-12 h-56 w-56 text-primary/5 opacity-50 rotate-12" strokeWidth={1} />
     <Atom className="absolute top-1/4 -right-16 h-64 w-64 text-primary/5 opacity-50 -rotate-12" strokeWidth={1} />
@@ -20,11 +22,19 @@ const HeroBackgroundIcons = () => (
 
 export function Hero() {
   const { user } = useUser();
+  const [mounted, setMounted] = useState(false);
   const heroImage1 = placeHolderImages.find(img => img.id === "hero-1");
-  const conversionLink = user ? "/practice-tests" : "/signup";
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Default to signup for SSR to match initial client state
+  const conversionLink = (mounted && user) ? "/practice-tests" : "/signup";
+  const buttonText = (mounted && user) ? "Continue Studying" : "Start Learning Free";
 
   return (
-    <section className="relative flex min-h-[calc(100vh-64px)] w-full items-center justify-center overflow-hidden py-8 md:py-12 lg:py-0">
+    <section className="relative flex min-h-[calc(100vh-64px)] w-full items-center justify-center overflow-hidden py-8 md:py-12 lg:py-0" suppressHydrationWarning>
       <div className="absolute inset-0 h-full w-full animated-gradient" />
       <div className="absolute inset-0 bg-background/80" />
 
@@ -62,7 +72,7 @@ export function Hero() {
           </p>
           <div className="flex w-full flex-col gap-5 sm:w-auto sm:flex-row sm:items-center mt-2">
             <AnimatedButton href={conversionLink}>
-              {user ? "Continue Studying" : "Start Learning Free"}
+              {buttonText}
             </AnimatedButton>
             
             <Link href="/features" scroll={false} className="cta-underline group">

@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useCallback, useState, useEffect } from "react";
@@ -86,7 +87,7 @@ export function Header() {
   }, [router]);
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 border-b bg-background/80 backdrop-blur-sm transition-all duration-300">
+    <header className="fixed top-0 left-0 right-0 z-50 border-b bg-background/80 backdrop-blur-sm transition-all duration-300" suppressHydrationWarning>
       <div className="container mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
         <div className="flex flex-1 items-center justify-start">
           <Logo />
@@ -133,7 +134,7 @@ export function Header() {
                     <DropdownMenuGroup>
                       <DropdownMenuLabel>Workspace</DropdownMenuLabel>
                       <DropdownMenuItem onSelect={() => navigateTo('/settings/ai')} className="cursor-pointer focus:bg-primary focus:text-primary-foreground">
-                        <padding className="mr-2 h-4 w-4 text-[#8B5CF6]" />
+                        <Sparkles className="mr-2 h-4 w-4 text-[#8B5CF6]" />
                         <span>AI Workspace</span>
                       </DropdownMenuItem>
                     </DropdownMenuGroup>
