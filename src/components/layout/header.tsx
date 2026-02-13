@@ -76,6 +76,7 @@ export function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const navigateTo = useCallback((href: string) => {
+    setIsMobileMenuOpen(false);
     router.push(href, { scroll: false });
   }, [router]);
 
