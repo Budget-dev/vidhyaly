@@ -64,7 +64,6 @@ async function getAIContext(userId?: string) {
 
 /**
  * Robust JSON extraction from LLM text.
- * Handles markdown blocks and conversational noise.
  */
 function extractJson(text: string) {
   try {
@@ -93,12 +92,14 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
   const targetModel = options?.model || context.model;
 
   try {
-    // OpenRouter requires explicit headers for some models to prevent "Clerk" auth errors or similar provider rejections
+    // OpenRouter headers cleaned to avoid Clerk/Proxy errors
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${context.key}`,
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://vidhyaly.com", // Standardized referer
+        "X-Title": "Vidhyaly Academic Platform"
       },
       credentials: 'omit', 
       cache: 'no-store',
@@ -131,7 +132,6 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
   if (context.error) throw new Error(context.error);
   
   let visionModel = context.model;
-  // Auto-switch to vision model if the preferred model isn't vision-capable
   if (!context.model.includes('gpt-4o') && !context.model.includes('claude-3') && !context.model.includes('gemini-1.5')) {
     visionModel = "google/gemini-flash-1.5";
   }
@@ -141,7 +141,9 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
       method: "POST",
       headers: {
         "Authorization": `Bearer ${context.key}`,
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://vidhyaly.com",
+        "X-Title": "Vidhyaly Vision Engine"
       },
       credentials: 'omit',
       cache: 'no-store',

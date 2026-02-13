@@ -35,7 +35,6 @@ export function useCollection<T = any>(
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<FirestoreError | Error | null>(null);
   
-  // Ref to track the stringified data to prevent redundant state updates
   const lastDataJson = useRef<string>('');
 
   useEffect(() => {
@@ -59,7 +58,6 @@ export function useCollection<T = any>(
 
         const resultsJson = JSON.stringify(results);
         
-        // CRITICAL GUARD: Only update state if the collection content has actually changed
         if (resultsJson !== lastDataJson.current) {
           lastDataJson.current = resultsJson;
           setData(results);
@@ -69,25 +67,20 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       async (err: FirestoreError) => {
-        // Resolve more robust path extraction for error context
-        let errorPath = 'unknown_collection';
+        // More robust path resolution for debugging
+        let path = 'query';
         try {
-          if ('path' in memoizedTargetRefOrQuery) {
-            errorPath = (memoizedTargetRefOrQuery as CollectionReference).path;
-          } else {
-            // Attempt to resolve path from internal query state
-            const internalQuery = (memoizedTargetRefOrQuery as any)._query || (memoizedTargetRefOrQuery as any).query;
-            if (internalQuery?.path?.segments) {
-              errorPath = internalQuery.path.segments.join('/');
-            }
+          const queryAny = memoizedTargetRefOrQuery as any;
+          if (queryAny?._query?.path?.segments) {
+            path = queryAny._query.path.segments.join('/');
+          } else if (queryAny?.path) {
+            path = queryAny.path;
           }
-        } catch (e) {
-          errorPath = 'collection_query_failed';
-        }
+        } catch (e) {}
           
         const contextualError = new FirestorePermissionError({
           operation: 'list',
-          path: errorPath,
+          path: path,
         } satisfies SecurityRuleContext);
 
         setError(contextualError);

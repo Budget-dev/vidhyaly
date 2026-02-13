@@ -80,8 +80,6 @@ export function Header() {
     router.push(href, { scroll: false });
   }, [router]);
 
-  const closeMenu = () => setIsMobileMenuOpen(false);
-
   return (
     <header className="fixed top-0 left-0 right-0 z-50 border-b bg-background/80 backdrop-blur-sm transition-all duration-300" suppressHydrationWarning>
       <div className="container mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
@@ -209,7 +207,7 @@ export function Header() {
                         <Link 
                           key={tool.href} 
                           href={tool.href} 
-                          onClick={closeMenu}
+                          onClick={() => setIsMobileMenuOpen(false)}
                           className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
                         >
                           <tool.icon className="h-4 w-4 text-[#8B5CF6]" />
@@ -225,7 +223,7 @@ export function Header() {
                         <Link 
                           key={tool.href} 
                           href={tool.href} 
-                          onClick={closeMenu}
+                          onClick={() => setIsMobileMenuOpen(false)}
                           className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
                         >
                           <tool.icon className="h-4 w-4 text-accent" />
@@ -238,7 +236,7 @@ export function Header() {
                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3 px-2">Personal AI</p>
                     <Link 
                       href="/settings/ai" 
-                      onClick={closeMenu}
+                      onClick={() => setIsMobileMenuOpen(false)}
                       className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
                     >
                       <Sparkles className="mr-2 h-4 w-4 text-[#8B5CF6]" />

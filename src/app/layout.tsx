@@ -9,7 +9,6 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 import { ServiceNoticeModal } from '@/components/ServiceNoticeModal';
 import { AIStatusBanner } from '@/components/AIStatusBanner';
-import Script from 'next/script';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -39,48 +38,18 @@ export const metadata: Metadata = {
     default: 'NEET exam preparation | Vidhyaly',
     template: '%s | Vidhyaly'
   },
-  description: 'Master NEET exam preparation with detailed NCERT notes, AI-powered flashcards, and chapter-wise practice MCQs for Biology, Physics, and Chemistry. Get expert tips and previous year papers.',
+  description: 'Master NEET exam preparation with detailed NCERT notes, AI-powered flashcards, and chapter-wise practice MCQs for Biology, Physics, and Chemistry.',
   keywords: [
     'NEET exam preparation',
     'NCERT chapter-wise notes',
     'Biology, Chemistry, Physics concepts',
     'MCQs & practice tests',
-    'Exam tips, previous year papers',
-    'High Volume Keywords',
     'neet notes',
-    'neet chapter wise notes',
     'neet exam preparation app'
   ],
   authors: [{ name: 'Vidhyaly Team' }],
   creator: 'Vidhyaly',
   publisher: 'Vidhyaly',
-  formatDetection: {
-    email: false,
-    address: false,
-    telephone: false,
-  },
-  openGraph: {
-    type: 'website',
-    locale: 'en_IN',
-    url: 'https://vidhyaly.com',
-    siteName: 'Vidhyaly',
-    title: 'NEET exam preparation | Vidhyaly',
-    description: 'Optimize your NEET revision with mind maps, short notes, and labeled biology diagrams. The ultimate AI-powered app for medical aspirants.',
-    images: [
-      {
-        url: '/og-image.png',
-        width: 1200,
-        height: 630,
-        alt: 'Vidhyaly - Master NEET Prep',
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'NEET exam preparation | Vidhyaly',
-    description: 'Get free NEET notes, previous year papers, and daily practice questions. Study smarter with AI.',
-    images: ['/og-image.png'],
-  },
   icons: {
     icon: iconDataUri,
     shortcut: iconDataUri,
@@ -88,9 +57,6 @@ export const metadata: Metadata = {
   },
   alternates: {
     canonical: '/',
-  },
-  other: {
-    'google-adsense-account': 'ca-pub-9091998410523458',
   },
 };
 
@@ -120,12 +86,11 @@ export default function RootLayout({
             <AIStatusBanner />
           </FirebaseClientProvider>
         </ThemeProvider>
-        {/* Load AdSense script using Next.js Script component to avoid hydration mismatches */}
-        <Script
+        {/* Load AdSense using standard script tag to avoid NextJS attribute mismatches */}
+        <script
           async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9091998410523458"
           crossOrigin="anonymous"
-          strategy="afterInteractive"
         />
       </body>
     </html>
