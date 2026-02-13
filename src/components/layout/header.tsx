@@ -71,8 +71,6 @@ const SUBJECT_AREAS = [
   { href: '/subject-areas', label: 'All Subjects', icon: LayoutGrid },
 ] as const;
 
-const ADMIN_EMAILS = ['venkateshchop14@gmail.com', 'venkateshcop14@gmail.com'];
-
 export function Header() {
   const router = useRouter();
   const { user, isUserLoading } = useUser();
@@ -80,8 +78,6 @@ export function Header() {
   const navigateTo = useCallback((href: string) => {
     router.push(href, { scroll: false });
   }, [router]);
-
-  const isAdmin = useMemo(() => user?.email && ADMIN_EMAILS.includes(user.email), [user?.email]);
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 border-b bg-background/80 backdrop-blur-sm transition-all duration-300" suppressHydrationWarning>
@@ -134,12 +130,6 @@ export function Header() {
                       <Sparkles className="mr-2 h-4 w-4 text-[#8B5CF6]" />
                       <span>AI Workspace</span>
                     </DropdownMenuItem>
-                    {isAdmin && (
-                      <DropdownMenuItem onSelect={() => navigateTo('/admin/ai-config')} className="cursor-pointer focus:bg-primary focus:text-primary-foreground">
-                        <Settings className="mr-2 h-4 w-4" />
-                        <span>Admin Config</span>
-                      </DropdownMenuItem>
-                    )}
                   </DropdownMenuGroup>
                 </>
               )}
@@ -249,18 +239,6 @@ export function Header() {
                       AI Workspace
                     </Link>
                   </div>
-                  {isAdmin && (
-                    <div>
-                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3 px-2">Control Center</p>
-                      <Link 
-                        href="/admin/ai-config" 
-                        className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
-                      >
-                        <Settings className="mr-2 h-4 w-4 text-slate-400" />
-                        Admin Panel
-                      </Link>
-                    </div>
-                  )}
                 </div>
               </SheetContent>
             </Sheet>
