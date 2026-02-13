@@ -65,8 +65,6 @@ export async function testKeyDiagnostics(apiKey: string) {
 export async function validateOpenRouterKey(apiKey: string) {
   const result = await testKeyDiagnostics(apiKey);
   if (!result.success) {
-    // If it's a balance issue (402) or rate limit (429), we still consider the key "Valid" 
-    // because it is authorized, even if unusable right now.
     if (result.status === 402 || result.status === 429) {
       return { success: true, warning: result.error };
     }
@@ -87,16 +85,18 @@ export async function getUserAIConfig(userId: string) {
     const data = snap.exists() ? snap.data() : {};
     const globalData = globalSnap.exists() ? globalSnap.data() : {};
     
-    // Support all common field variations for reading masked key
-    const key = data.apiKey || data.geminiApiKey || data.openRouterKey || data.api_key || '';
-    const hasGlobal = !!(globalData.apiKey || globalData.geminiApiKey || globalData.api_key);
+    // Support standard 'apiKey' first, fallback to legacy
+    const key = data.apiKey || data.geminiApiKey || data.api_key || '';
+    const globalKey = globalData.apiKey || globalData.api_key || '';
+    
+    const hasGlobal = !!(globalKey && globalKey.length > 10);
 
     return {
       maskedKey: key.length > 10 
         ? `${key.substring(0, 6)}...${key.substring(key.length - 4)}` 
         : key ? '********' : 'Not configured',
-      exists: !!key,
-      isUsingGlobal: !key && hasGlobal,
+      exists: !!(key && key.length > 10),
+      isUsingGlobal: !(key && key.length > 10) && hasGlobal,
       preferredModel: data.preferredModel || globalData.preferredModel || 'openai/gpt-4o-mini'
     };
   } catch (error) {

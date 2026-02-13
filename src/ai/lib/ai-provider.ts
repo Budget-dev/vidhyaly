@@ -15,18 +15,18 @@ async function getAIContext(userId?: string) {
   const { firestore, firebaseApp } = getFirebaseServices();
   const projectId = firebaseApp.options.projectId;
   
-  console.info(`[AI-BRIDGE] Resolving AI context for Project: ${projectId}`);
+  console.info(`[AI-BRIDGE] Starting key resolution for Project: ${projectId}`);
 
-  // 1. Try User-specific Key (AI Workspace)
+  // 1. Try User-specific Key (Personal Workspace)
   if (userId) {
     try {
       const userSnap = await getDoc(doc(firestore, 'users', userId));
       if (userSnap.exists()) {
         const data = userSnap.data();
-        // Check standard 'apiKey' first, then legacy field names
-        const userKey = data.apiKey || data.geminiApiKey || data.openRouterKey || data.api_key;
+        // Check standard 'apiKey' first
+        const userKey = data.apiKey || data.openRouterKey || data.api_key || data.geminiApiKey;
         if (userKey && typeof userKey === 'string' && userKey.trim().length > 10) {
-          console.info(`[AI-BRIDGE] Priority 1: Using User Workspace Key for user: ${userId}`);
+          console.info(`[AI-BRIDGE] Priority 1: Using User Workspace Key (ends in ...${userKey.substring(userKey.length - 4)})`);
           return { 
             key: userKey.trim(), 
             model: data.preferredModel || "openai/gpt-4o-mini",
@@ -35,42 +35,42 @@ async function getAIContext(userId?: string) {
         }
       }
     } catch (e: any) {
-      console.warn(`[AI-BRIDGE] User key lookup failed or skipped: ${e.message}`);
+      console.warn(`[AI-BRIDGE] User key lookup skipped: ${e.message}`);
     }
   }
 
-  // 2. Try Admin Global Key (Settings > AI Manager) - Platform Source of Truth
+  // 2. Try Admin Global Key (Admin Workspace > settings/ai)
   try {
     const configSnap = await getDoc(doc(firestore, 'settings', 'ai'));
     if (configSnap.exists()) {
       const data = configSnap.data();
-      // Check standard 'apiKey' first
-      const globalKey = data.apiKey || data.geminiApiKey || data.api_key || data.openRouterKey; 
+      // Look for the standard 'apiKey' field we save in the Admin UI
+      const globalKey = data.apiKey || data.api_key || data.openRouterKey; 
       if (globalKey && globalKey.trim().length > 10) {
-        console.info("[AI-BRIDGE] Priority 2: Using Global Platform Key from Firestore (settings/ai)");
+        console.info(`[AI-BRIDGE] Priority 2: Using Global Key from Firestore (ends in ...${globalKey.substring(globalKey.length - 4)})`);
         return { 
           key: globalKey.trim(), 
           model: data.preferredModel || "openai/gpt-4o-mini",
           source: 'Global Settings'
         };
+      } else {
+        console.warn("[AI-BRIDGE] Global key document exists but 'apiKey' field is empty or too short.");
       }
     } else {
-      console.warn("[AI-BRIDGE] Global settings document 'settings/ai' not found.");
+      console.warn("[AI-BRIDGE] Global settings document 'settings/ai' not found in Firestore.");
     }
   } catch (e: any) {
     console.error(`[AI-BRIDGE] Global key lookup error: ${e.message}`);
   }
 
-  // 3. Fallback to Environment Variables (Local Dev / CI)
+  // 3. Fallback to Environment Variables
   const envKey = 
     process.env.OPENROUTER_API_KEY || 
-    process.env.GEMINI_API_KEY || 
-    process.env.GOOGLE_GENAI_APIKEY ||
-    process.env.NEXT_PUBLIC_GEMINI_API_KEY ||
-    process.env.API_KEY;
+    process.env.API_KEY ||
+    process.env.NEXT_PUBLIC_OPENROUTER_API_KEY;
 
   if (envKey && envKey.length > 10) {
-    console.info(`[AI-BRIDGE] Priority 3: Using System Environment Variable (${envKey.substring(0, 6)}...)`);
+    console.info(`[AI-BRIDGE] Priority 3: Using System Environment Variable (...${envKey.substring(envKey.length - 4)})`);
     return { 
       key: envKey.trim(), 
       model: process.env.PREFERRED_AI_MODEL || "openai/gpt-4o-mini",
@@ -78,8 +78,8 @@ async function getAIContext(userId?: string) {
     };
   }
 
-  // FATAL: No key found anywhere
-  const errorMsg = `AI SERVICES UNAVAILABLE: No API key detected in Project [${projectId}]. Please save an OpenRouter key in Admin Workspace (settings/ai) or set OPENROUTER_API_KEY environment variable.`;
+  // FATAL: No key found
+  const errorMsg = `No OpenRouter API key detected. Please go to Admin Workspace (settings/ai) and save your key in the 'API Key' field.`;
   console.error(`[AI-BRIDGE] FATAL: ${errorMsg}`);
   
   return { 
@@ -97,16 +97,12 @@ function extractJson(text: string) {
   if (!text) return null;
   
   try {
-    // Attempt 1: Direct parse
     return JSON.parse(text);
   } catch (e) {
-    // Attempt 2: Extract from markdown code blocks
     const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
     if (match && match[1]) {
       try { return JSON.parse(match[1].trim()); } catch (inner) {}
     }
-    
-    // Attempt 3: Find the first { and last }
     const firstBrace = text.indexOf('{');
     const lastBrace = text.lastIndexOf('}');
     if (firstBrace !== -1 && lastBrace !== -1) {
@@ -115,8 +111,6 @@ function extractJson(text: string) {
         return JSON.parse(rawJson); 
       } catch (brace) {}
     }
-    
-    console.warn("[AI-BRIDGE] Failed to parse JSON, returning text as conversational answer.");
     return { answer: text };
   }
 }
@@ -137,7 +131,7 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
         "Authorization": `Bearer ${context.key}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://vidhyaly.com",
-        "X-Title": "Vidhyaly Academic Platform"
+        "X-Title": "Vidhyaly Platform"
       },
       credentials: 'omit', 
       cache: 'no-store',
@@ -156,7 +150,7 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
     }
 
     const content = data?.choices?.[0]?.message?.content;
-    if (!content) throw new Error(`AI ERROR (${context.source}): Empty response from provider.`);
+    if (!content) throw new Error(`AI ERROR (${context.source}): Empty response from OpenRouter.`);
 
     return extractJson(content);
   } catch (error: any) {
@@ -173,7 +167,6 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
   if (context.error) throw new Error(context.error);
   
   let visionModel = context.model;
-  // Force vision-capable model if current preference doesn't support it
   if (!context.model.includes('gpt-4o') && !context.model.includes('claude-3') && !context.model.includes('gemini-1.5')) {
     visionModel = "google/gemini-flash-1.5";
   }

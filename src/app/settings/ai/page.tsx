@@ -51,6 +51,7 @@ export default function AIWorkspacePage() {
 
   const currentConfig = useMemo(() => {
     if (!userProfile) return { exists: false, maskedKey: 'None', preferredModel: 'openai/gpt-4o-mini', fullKey: '' };
+    // Prioritize 'apiKey' field
     const key = userProfile.apiKey || userProfile.geminiApiKey || '';
     return {
       exists: !!key,
@@ -80,7 +81,7 @@ export default function AIWorkspacePage() {
         id: user.uid,
         email: user.email,
         username: user.displayName || 'Learner',
-        apiKey: newKey.trim(), // Use standardized field name
+        apiKey: newKey.trim(), // Use standardized field name for resolution bridge
         preferredModel: preferredModel,
         updatedAt: serverTimestamp(),
       }, { merge: true });
@@ -124,7 +125,7 @@ export default function AIWorkspacePage() {
     try {
       await setDoc(userRef, {
         apiKey: deleteField(),
-        geminiApiKey: deleteField(), // Clean up legacy field too
+        geminiApiKey: deleteField(), 
         updatedAt: serverTimestamp(),
       }, { merge: true });
       toast({ title: "Key Removed", description: "Personal workspace disabled." });
@@ -141,21 +142,21 @@ export default function AIWorkspacePage() {
     <div className="container mx-auto max-w-2xl py-12 px-4">
       <div className="mb-10">
         <h1 className="text-3xl font-black tracking-tighter text-primary uppercase">AI Workspace</h1>
-        <p className="text-muted-foreground font-medium">Configure your OpenRouter API credentials.</p>
+        <p className="text-muted-foreground font-medium">Connect your personal OpenRouter intelligence gateway.</p>
       </div>
 
       <div className="grid gap-8 pb-32">
         <Card className="border-primary/10 bg-slate-50/50 shadow-soft">
           <CardHeader>
             <div className="flex justify-between items-center">
-                <CardTitle className="text-xs font-black uppercase tracking-widest text-slate-400">Current Status</CardTitle>
+                <CardTitle className="text-xs font-black uppercase tracking-widest text-slate-400">Current Gateway</CardTitle>
                 {currentConfig.exists ? (
                     <span className="flex items-center gap-1.5 px-3 py-1 bg-green-100 text-green-700 rounded-full text-[10px] font-black uppercase border border-green-200">
-                        <CheckCircle2 className="h-3 w-3" /> Active
+                        <CheckCircle2 className="h-3 w-3" /> User Provided
                     </span>
                 ) : (
                     <span className="flex items-center gap-1.5 px-3 py-1 bg-slate-200 text-slate-600 rounded-full text-[10px] font-black uppercase">
-                        <Globe className="h-3 w-3" /> System Default
+                        <Globe className="h-3 w-3" /> System Shared
                     </span>
                 )}
             </div>
@@ -164,7 +165,7 @@ export default function AIWorkspacePage() {
             <div className="flex items-center gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                 <Key className="h-5 w-5 text-slate-400" />
                 <div className="flex-1 overflow-hidden">
-                    <p className="text-[10px] font-black text-slate-400 uppercase leading-none mb-1">Masked Key</p>
+                    <p className="text-[10px] font-black text-slate-400 uppercase leading-none mb-1">Active Token</p>
                     <code className="text-sm font-mono font-bold text-primary block truncate">{currentConfig.maskedKey}</code>
                 </div>
             </div>
@@ -173,10 +174,10 @@ export default function AIWorkspacePage() {
             <CardFooter className="bg-red-50/50 border-t border-red-100 p-4 justify-between">
                 <Button variant="outline" size="sm" onClick={runConnectivityTest} disabled={isTesting} className="font-bold">
                     {isTesting ? <Loader2 className="h-3 w-3 animate-spin mr-2" /> : <Activity className="h-3 w-3 mr-2 text-primary" />}
-                    Test Key
+                    Test Probe
                 </Button>
                 <Button variant="ghost" size="sm" onClick={handleRemoveKey} disabled={isDeleting} className="text-red-600 hover:text-red-700 hover:bg-red-100 font-bold">
-                    <Trash2 className="h-3 w-3 mr-2" /> Disconnect
+                    <Trash2 className="h-3 w-3 mr-2" /> Disconnect Token
                 </Button>
             </CardFooter>
           )}
@@ -186,14 +187,14 @@ export default function AIWorkspacePage() {
           <CardHeader>
             <CardTitle className="text-lg font-bold flex items-center gap-2">
                 <Zap className="h-5 w-5 text-amber-500 fill-amber-500" />
-                Connect OpenRouter Key
+                Update OpenRouter Key
             </CardTitle>
-            <CardDescription className="font-medium">Enter your personal OpenRouter API key to power AI features.</CardDescription>
+            <CardDescription className="font-medium">Securely save your OpenRouter token to enable AI tutoring.</CardDescription>
           </CardHeader>
           <form onSubmit={handleSave}>
             <CardContent className="space-y-6">
               <div className="space-y-2">
-                <Label htmlFor="api-key">OpenRouter API Key</Label>
+                <Label htmlFor="api-key">API Token</Label>
                 <Input 
                   id="api-key"
                   type="password" 
@@ -205,7 +206,7 @@ export default function AIWorkspacePage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Model Preference</Label>
+                <Label>Intelligence Model</Label>
                 <Select value={preferredModel} onValueChange={setPreferredModel}>
                   <SelectTrigger className="h-12 font-bold">
                     <SelectValue />
@@ -220,11 +221,11 @@ export default function AIWorkspacePage() {
             </CardContent>
             <CardFooter className="bg-slate-50/80 border-t p-6 gap-3">
               <Button type="button" variant="outline" onClick={runConnectivityTest} disabled={isTesting || !newKey.trim()} className="h-12 font-bold flex-1">
-                  {isTesting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Test Probe"}
+                  {isTesting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify Connection"}
               </Button>
               <Button type="submit" disabled={isSaving || !newKey.trim()} className="h-12 bg-primary hover:bg-slate-800 shadow-xl font-black uppercase tracking-widest text-xs flex-[2]">
                   {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-2 h-4 w-4" />}
-                  Save Workspace
+                  Save to Workspace
               </Button>
             </CardFooter>
           </form>
@@ -235,17 +236,17 @@ export default function AIWorkspacePage() {
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
                 {testResult.success ? <CheckCircle2 className="h-4 w-4 text-green-600" /> : <AlertCircle className="h-4 w-4 text-red-600" />}
-                Connectivity Log
+                Log Status
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex items-center justify-between text-xs font-bold text-slate-500 border-b pb-2">
-                <span>GATEWAY STATUS:</span>
+                <span>GATEWAY:</span>
                 <span className={testResult.success ? "text-green-600" : "text-red-600"}>{testResult.status}</span>
               </div>
               {!testResult.success && (
                 <div className="p-3 bg-white rounded-lg border border-red-100 text-xs font-bold text-red-700 leading-relaxed">
-                  <span className="text-[10px] text-red-400 block mb-1">ERROR:</span>
+                  <span className="text-[10px] text-red-400 block mb-1">DIAGNOSTIC ERROR:</span>
                   {testResult.error}
                 </div>
               )}
@@ -257,7 +258,7 @@ export default function AIWorkspacePage() {
                   </div>
                   <div className="p-3 bg-white rounded-lg border border-green-100 text-xs text-green-800 font-bold flex items-center gap-2">
                     <Info className="h-3.5 w-3.5" />
-                    Key is authorized and operational.
+                    Key is authorized and working with OpenRouter.
                   </div>
                 </div>
               )}

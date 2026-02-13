@@ -50,12 +50,13 @@ export default function AIConfigPage() {
     if (!newKey.trim() || !user) return;
     setIsSaving(true);
     try {
+      // Validate key connectivity
       await validateOpenRouterKey(newKey.trim());
 
       if (isGlobal) {
         const globalRef = doc(firestore, 'settings', 'ai');
         const globalData = {
-          apiKey: newKey.trim(),
+          apiKey: newKey.trim(), // Force standard field name
           preferredModel: preferredModel,
           updatedAt: serverTimestamp(),
           updatedBy: user.uid
@@ -64,7 +65,7 @@ export default function AIConfigPage() {
       } else {
         const userRef = doc(firestore, 'users', user.uid);
         const updateData = {
-          apiKey: newKey.trim(),
+          apiKey: newKey.trim(), // Force standard field name
           preferredModel: preferredModel,
           updatedAt: serverTimestamp(),
         };
@@ -78,15 +79,15 @@ export default function AIConfigPage() {
       }
 
       toast({
-        title: isGlobal ? "Global Config Updated" : "Personal Workspace Saved",
-        description: `OpenRouter settings are now active.`,
+        title: isGlobal ? "Global Key Saved" : "Personal Key Saved",
+        description: `Your OpenRouter key is now active in the system.`,
       });
       setNewKey('');
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Configuration Failed",
-        description: error.message || "Ensure your API key is valid.",
+        title: "Key Error",
+        description: error.message || "Ensure your OpenRouter key is valid.",
       });
     } finally {
       setIsSaving(false);
@@ -174,13 +175,13 @@ export default function AIConfigPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Zap className="h-5 w-5 text-amber-500 fill-amber-500" />
-              OpenRouter Manager
+              OpenRouter Key Manager
             </CardTitle>
-            <CardDescription>Configure the global OpenRouter gateway key for AI services.</CardDescription>
+            <CardDescription>Configure the system-wide OpenRouter key for all AI services.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="admin-api-key">API Key</Label>
+              <Label htmlFor="admin-api-key">OpenRouter API Key</Label>
               <Input 
                 id="admin-api-key"
                 type="password" 
@@ -191,7 +192,7 @@ export default function AIConfigPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Default Model</Label>
+              <Label>Default Intelligence Model</Label>
               <Select value={preferredModel} onValueChange={setPreferredModel}>
                 <SelectTrigger>
                   <SelectValue />
@@ -209,7 +210,7 @@ export default function AIConfigPage() {
                 Save Personal
             </Button>
             <Button variant="default" onClick={() => handleSave(true)} disabled={isSaving || !newKey.trim()}>
-                Set Global Default
+                Set System Global
             </Button>
           </CardFooter>
         </Card>
