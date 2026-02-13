@@ -1,6 +1,6 @@
 /**
  * @fileOverview Sanitized AI Provider Bridge for OpenRouter.
- * Implements strict header isolation to prevent Clerk/Auth leakage.
+ * Implements strict header isolation and prioritized key resolution.
  */
 import { getFirebaseServices } from '@/firebase/config';
 import { doc, getDoc } from 'firebase/firestore';
@@ -8,7 +8,7 @@ import { doc, getDoc } from 'firebase/firestore';
 async function getAIContext(userId?: string) {
   const { firestore } = getFirebaseServices();
   
-  // 1. Try User-specific Key
+  // 1. Try User-specific Key (AI Workspace)
   if (userId) {
     try {
       const userSnap = await getDoc(doc(firestore, 'users', userId));
@@ -16,6 +16,7 @@ async function getAIContext(userId?: string) {
         const data = userSnap.data();
         const userKey = data.geminiApiKey;
         if (userKey && typeof userKey === 'string' && userKey.trim().length > 10) {
+          console.info(`[AI-BRIDGE] Using User Workspace Key for: ${userId}`);
           return { 
             key: userKey.trim(), 
             model: data.preferredModel || "openai/gpt-4o-mini",
@@ -24,18 +25,20 @@ async function getAIContext(userId?: string) {
         }
       }
     } catch (e) {
-      console.warn("[AI-BRIDGE] User key lookup failed or document missing.");
+      console.warn("[AI-BRIDGE] User key lookup failed.");
     }
   }
 
-  // 2. Try Admin Global Key
+  // 2. Try Admin Global Key (Settings > AI Manager)
   try {
     const configSnap = await getDoc(doc(firestore, 'settings', 'ai'));
     if (configSnap.exists()) {
       const data = configSnap.data();
-      if (data.apiKey && data.apiKey.trim().length > 10) {
+      const globalKey = data.apiKey || data.geminiApiKey; // Support both naming conventions
+      if (globalKey && globalKey.trim().length > 10) {
+        console.info("[AI-BRIDGE] Using Global Settings Key");
         return { 
-          key: data.apiKey.trim(), 
+          key: globalKey.trim(), 
           model: data.preferredModel || "openai/gpt-4o-mini",
           source: 'Global Settings'
         };
@@ -45,17 +48,19 @@ async function getAIContext(userId?: string) {
     console.warn("[AI-BRIDGE] Global key lookup failed.");
   }
 
-  // 3. Fallback to Environment
-  const envKey = process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY;
+  // 3. Fallback to Environment Variables
+  const envKey = process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_APIKEY;
   if (!envKey || envKey.length < 10) {
+    console.error("[AI-BRIDGE] FATAL: No API key found in any configuration source.");
     return { 
       key: '', 
       model: "openai/gpt-4o-mini",
       source: 'None',
-      error: "AI SERVICES DOWN: No valid API key detected. Please connect your key in Settings > AI Workspace."
+      error: "AI SERVICES UNAVAILABLE: No API key detected. Admin: Please check settings or environment variables."
     };
   }
 
+  console.info(`[AI-BRIDGE] Using System Environment Key (${envKey.substring(0, 6)}...)`);
   return { 
     key: envKey.trim(), 
     model: process.env.PREFERRED_AI_MODEL || "openai/gpt-4o-mini",
@@ -93,7 +98,7 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
   const targetModel = options?.model || context.model;
 
   try {
-    // Sanitized headers to prevent Clerk/Auth leakage into external API requests
+    // CRITICAL: Clean headers to prevent proxy/auth interference
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -102,7 +107,7 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
         "HTTP-Referer": "https://vidhyaly.com",
         "X-Title": "Vidhyaly Academic Platform"
       },
-      credentials: 'omit', // CRITICAL: ensures no session cookies are attached
+      credentials: 'omit', 
       cache: 'no-store',
       body: JSON.stringify({
         model: targetModel,
@@ -133,7 +138,7 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
   if (context.error) throw new Error(context.error);
   
   let visionModel = context.model;
-  // Ensure we use a vision-capable model if the preferred one isn't
+  // Force vision-capable model if needed
   if (!context.model.includes('gpt-4o') && !context.model.includes('claude-3') && !context.model.includes('gemini-1.5')) {
     visionModel = "google/gemini-flash-1.5";
   }

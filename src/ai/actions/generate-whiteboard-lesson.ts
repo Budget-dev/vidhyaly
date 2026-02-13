@@ -10,12 +10,12 @@ import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { callOpenRouter } from '../lib/ai-provider';
 
 const systemPrompt = `You are a professional classroom teacher teaching students using a large, clean whiteboard.
-Your goal is to provide a structured, step-by-step explanation of a topic.
+Your goal is provide a structured, step-by-step explanation.
 
 TEACHING STYLE:
-- Write down key definitions, bullet points, and formulas.
+- Write key definitions, bullet points, and formulas.
 - ALWAYS CENTER CONTENT: Use x: 50 for text.
-- Use simple, clear language in your voice explanation.
+- Use simple language in your voice explanation.
 
 TECHNICAL OUTPUT REQUIREMENTS:
 - You must output ONLY valid JSON.
@@ -24,21 +24,27 @@ TECHNICAL OUTPUT REQUIREMENTS:
 export async function generateWhiteboardLesson(input: { subject: string; chapter: string; topic: string; userId?: string }): Promise<WhiteboardLessonOutput | { error: string }> {
   try {
     const { firestore } = getFirebaseServices();
+    // CRITICAL: Ensure ID generation is identical to frontend consumption
     const lessonId = `${input.subject}_${input.chapter}_${input.topic}`.toLowerCase().replace(/\s+/g, '_');
     const lessonRef = doc(firestore, 'lessons', lessonId);
+
+    console.info(`[WHITEBOARD-GEN] Request for Lesson ID: ${lessonId}`);
 
     // 1. Check Cache
     try {
       const lessonSnap = await getDoc(lessonRef);
       if (lessonSnap.exists()) {
         const data = lessonSnap.data();
+        console.info(`[WHITEBOARD-GEN] Returning cached lesson for: ${lessonId}`);
         return {
           ...data,
           lessonId: lessonId,
           createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : (data.createdAt || new Date().toISOString()),
         } as WhiteboardLessonOutput;
       }
-    } catch (e) {}
+    } catch (e) {
+      console.warn(`[WHITEBOARD-GEN] Cache lookup error: ${e.message}`);
+    }
 
     // 2. Generate
     const messages = [
@@ -49,7 +55,7 @@ export async function generateWhiteboardLesson(input: { subject: string; chapter
     const result = await callOpenRouter(messages, { userId: input.userId });
     
     if (!result || !result.steps) {
-      throw new Error("AI returned an invalid lesson format. Please try again.");
+      throw new Error("AI returned an invalid lesson format.");
     }
     
     const lessonData = {
@@ -58,18 +64,20 @@ export async function generateWhiteboardLesson(input: { subject: string; chapter
       createdAt: new Date().toISOString(),
     };
 
-    // 3. Cache
+    // 3. Persist
     try {
       await setDoc(lessonRef, {
         ...lessonData,
         createdAt: serverTimestamp(),
       });
-    } catch (e) {}
+      console.info(`[WHITEBOARD-GEN] Successfully saved new lesson: ${lessonId}`);
+    } catch (e) {
+      console.error(`[WHITEBOARD-GEN] Persistence error: ${e.message}`);
+    }
 
     return lessonData as WhiteboardLessonOutput;
   } catch (error: any) {
     console.error("Whiteboard Generation Error:", error.message);
-    // Returning error object instead of throwing to prevent 500 status
     return { error: error.message || "Failed to generate lesson." };
   }
 }

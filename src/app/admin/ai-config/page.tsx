@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
 import { validateOpenRouterKey, getSeedData } from '@/ai/actions/admin-actions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -32,7 +32,6 @@ export default function AIConfigPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
   
-  // PDF Upload State
   const [pdfTitle, setPdfTitle] = useState('');
   const [pdfSubject, setPdfSubject] = useState('Biology');
   const [pdfUrl, setPdfUrl] = useState('');
@@ -85,7 +84,6 @@ export default function AIConfigPage() {
       });
       setNewKey('');
     } catch (error: any) {
-      console.error("Admin save failed:", error);
       toast({
         variant: "destructive",
         title: "Configuration Failed",
@@ -105,15 +103,18 @@ export default function AIConfigPage() {
 
     setIsUploadingPdf(true);
     try {
+      // ENSURE CAPITALIZATION: Important for subject filtering routes
+      const capitalizedSubject = pdfSubject.charAt(0).toUpperCase() + pdfSubject.slice(1).toLowerCase();
+      
       await addDoc(collection(firestore, 'pdfs'), {
         title: pdfTitle,
-        subject: pdfSubject,
+        subject: capitalizedSubject,
         url: pdfUrl,
         uploadDate: serverTimestamp(),
         uploadedBy: user.uid,
       });
 
-      toast({ title: "PDF Added", description: "Material is now available for students." });
+      toast({ title: "PDF Added", description: "Document published to library." });
       setPdfTitle('');
       setPdfUrl('');
     } catch (e: any) {
@@ -127,7 +128,7 @@ export default function AIConfigPage() {
     if (!confirm('Delete this PDF?')) return;
     try {
       await deleteDoc(doc(firestore, 'pdfs', id));
-      toast({ title: "Deleted", description: "PDF removed from library." });
+      toast({ title: "Deleted", description: "PDF removed." });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Error", description: e.message });
     }
@@ -151,7 +152,7 @@ export default function AIConfigPage() {
       });
 
       await batch.commit();
-      toast({ title: "Database Seeded", description: "Curriculum is now live!" });
+      toast({ title: "Database Seeded", description: "Curriculum live!" });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Seeding Failed", description: e.message });
     } finally {
@@ -164,18 +165,17 @@ export default function AIConfigPage() {
   return (
     <div className="container mx-auto max-w-4xl py-12 px-4">
       <div className="mb-8">
-        <h1 className="text-3xl font-black flex items-center gap-3 uppercase tracking-tighter">
+        <h1 className="text-3xl font-black flex items-center gap-3 uppercase tracking-tighter text-primary">
           <Globe className="text-primary" />
           Admin Workspace
         </h1>
       </div>
 
       <div className="grid gap-8">
-        {/* AI API CONFIG */}
         <Card className="shadow-soft">
           <CardHeader>
             <CardTitle>AI Provider Settings</CardTitle>
-            <CardDescription>Configure the global OpenRouter gateway.</CardDescription>
+            <CardDescription>Configure the global OpenRouter gateway key.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-2">
@@ -213,24 +213,23 @@ export default function AIConfigPage() {
           </CardFooter>
         </Card>
 
-        {/* STUDY MATERIALS MANAGER */}
         <Card className="shadow-soft border-2 border-primary/10">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <FileUp className="h-5 w-5 text-[#8B5CF6]" />
-              Study Materials Manager
+              <FileUp className="h-5 w-5 text-primary" />
+              Document Library Manager
             </CardTitle>
-            <CardDescription>Upload PDFs directly to subject paths.</CardDescription>
+            <CardDescription>Upload material URLs directly to student subject paths.</CardDescription>
           </CardHeader>
           <form onSubmit={handleUploadPdf}>
             <CardContent className="space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="pdf-title">Document Title</Label>
-                  <Input id="pdf-title" placeholder="e.g. Glycolysis Summary" value={pdfTitle} onChange={(e) => setPdfTitle(e.target.value)} required />
+                  <Input id="pdf-title" placeholder="e.g. Molecular Basis of Inheritance" value={pdfTitle} onChange={(e) => setPdfTitle(e.target.value)} required />
                 </div>
                 <div className="space-y-2">
-                  <Label>Subject</Label>
+                  <Label>Subject Path</Label>
                   <Select value={pdfSubject} onValueChange={setPdfSubject}>
                     <SelectTrigger>
                       <SelectValue />
@@ -242,11 +241,10 @@ export default function AIConfigPage() {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="pdf-url">PDF URL (Google Drive/Firebase Storage Link)</Label>
+                <Label htmlFor="pdf-url">PDF / Document URL</Label>
                 <Input id="pdf-url" type="url" placeholder="https://..." value={pdfUrl} onChange={(e) => setPdfUrl(e.target.value)} required />
-                <p className="text-[10px] text-muted-foreground italic">Note: For demo, provide a direct URL to a public PDF.</p>
               </div>
-              <Button type="submit" disabled={isUploadingPdf} className="w-full bg-[#8B5CF6] font-bold">
+              <Button type="submit" disabled={isUploadingPdf} className="w-full font-bold h-12 shadow-lg">
                 {isUploadingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileUp className="mr-2 h-4 w-4" />}
                 Publish to Subject Path
               </Button>
@@ -260,7 +258,7 @@ export default function AIConfigPage() {
                      <div key={pdf.id} className="flex items-center justify-between p-3 rounded-lg bg-secondary/50 border group">
                        <div className="min-w-0">
                          <p className="text-sm font-bold truncate">{pdf.title}</p>
-                         <p className="text-[10px] uppercase font-black text-[#8B5CF6]">{pdf.subject}</p>
+                         <p className="text-[10px] uppercase font-black text-primary">{pdf.subject}</p>
                        </div>
                        <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => handleDeletePdf(pdf.id)}>
                          <Trash2 className="h-4 w-4" />
@@ -274,14 +272,13 @@ export default function AIConfigPage() {
           </form>
         </Card>
 
-        {/* SYSTEM SEEDS */}
         <Card className="border-dashed border-2">
             <CardHeader>
                 <CardTitle className="text-sm flex items-center gap-2 text-muted-foreground"><Database className="h-4 w-4" /> System Core Seeds</CardTitle>
             </CardHeader>
             <CardContent>
                 <Button variant="outline" onClick={handleSeed} disabled={isSeeding} className="w-full">
-                    {isSeeding ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Seed NEET Core Curriculum"}
+                    {isSeeding ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Seed NEET Core Bank"}
                 </Button>
             </CardContent>
         </Card>

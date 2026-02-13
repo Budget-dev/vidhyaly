@@ -10,7 +10,6 @@ service cloud.firestore {
 
     function isAdmin() {
       // Primary master admin account strictly enforced
-      // Use exact email match for the administrator
       return isAuthenticated() && request.auth.token.email == 'venkateshchop14@gmail.com';
     }
 
@@ -19,7 +18,6 @@ service cloud.firestore {
     }
 
     // --- GLOBAL CURRICULUM (Universal Read, Admin Write) ---
-    // Explicitly allowing 'get' (single doc) and 'list' (queries)
     
     match /pdfs/{docId} {
       allow get, list: if true;
@@ -54,21 +52,21 @@ service cloud.firestore {
     // --- USER PRIVATE DATA ---
     
     match /users/{userId} {
-      // User profiles are public for group features
-      allow get, list: if true;
+      allow get: if isAuthenticated();
+      allow list: if isAdmin();
       allow write: if isOwner(userId) || isAdmin();
       
       match /progress/{lessonId} {
-        allow get, list, write: if isOwner(userId) || isAdmin();
+        allow read, write: if isOwner(userId) || isAdmin();
       }
 
       match /highlights/{pdfId} {
-        allow get, list, write: if isOwner(userId) || isAdmin();
+        allow read, write: if isOwner(userId) || isAdmin();
       }
     }
     
     match /analytics/{userId} {
-      allow get, list, write: if isOwner(userId) || isAdmin();
+      allow read, write: if isOwner(userId) || isAdmin();
     }
 
     // --- SYSTEM & COMMUNITY ---
@@ -80,11 +78,12 @@ service cloud.firestore {
     }
 
     match /settings/{docId} {
-      allow get, list: if true;
+      // Users need to read 'ai' settings to use the key in server actions
+      allow get: if isAuthenticated();
+      allow list: if isAdmin();
       allow write: if isAdmin();
     }
 
-    // Explicitly handling the 'query' path used by some client hooks
     match /query/{docId} {
       allow get, list: if true;
       allow write: if isAdmin();

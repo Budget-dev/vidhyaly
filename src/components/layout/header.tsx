@@ -76,7 +76,6 @@ export function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
-  // DEBT: Prevents hydration mismatch by ensuring dynamic UI only renders client-side
   useEffect(() => {
     setMounted(true);
   }, []);
@@ -87,13 +86,12 @@ export function Header() {
   }, [router]);
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 border-b bg-background/80 backdrop-blur-sm transition-all duration-300" suppressHydrationWarning>
+    <header className="fixed top-0 left-0 right-0 z-50 border-b bg-background/80 backdrop-blur-sm transition-all duration-300">
       <div className="container mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
         <div className="flex flex-1 items-center justify-start">
           <Logo />
         </div>
 
-        {/* Desktop Navigation - Deferred until mount to prevent Radix ID desync */}
         {mounted && (
           <nav className="hidden flex-1 items-center justify-center gap-6 lg:flex">
             <DropdownMenu modal={false}>
@@ -219,6 +217,21 @@ export function Header() {
                             className="flex w-full items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700 text-left"
                           >
                             <tool.icon className="h-4 w-4 text-[#8B5CF6]" />
+                            {tool.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3 px-2">Live Classes</p>
+                      <div className="grid grid-cols-1 gap-1">
+                        {TEACHER_TOOLS.map((tool) => (
+                          <button 
+                            key={tool.href} 
+                            onClick={() => navigateTo(tool.href)}
+                            className="flex w-full items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700 text-left"
+                          >
+                            <tool.icon className="h-4 w-4 text-primary" />
                             {tool.label}
                           </button>
                         ))}
