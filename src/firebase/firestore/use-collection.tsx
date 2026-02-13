@@ -67,9 +67,9 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       async (err: FirestoreError) => {
-        // More robust path resolution for debugging
-        let path = 'query';
+        let path = 'unknown';
         try {
+          // Attempt to extract the collection path from the query object for clearer errors
           const queryAny = memoizedTargetRefOrQuery as any;
           if (queryAny?._query?.path?.segments) {
             path = queryAny._query.path.segments.join('/');
@@ -79,7 +79,7 @@ export function useCollection<T = any>(
         } catch (e) {}
           
         const contextualError = new FirestorePermissionError({
-          operation: 'list',
+          operation: 'read',
           path: path,
         } satisfies SecurityRuleContext);
 

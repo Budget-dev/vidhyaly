@@ -8,14 +8,18 @@ import Link from 'next/link';
 import { ShieldAlert, Loader2, LayoutDashboard, Database, Layers, FileCheck, LogOut } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 
-// Standardized Admin check including typo variation
+// Standardized Admin check including typo variation and known UIDs
 const ADMIN_EMAILS = ['venkateshchop14@gmail.com', 'venkateshcop14@gmail.com'];
+const ADMIN_UIDS = ['fbkUi5oaNPe0tZdLJfkqivnuBHC3', 'QysLvISQJEYf0KSCv2mPWOFKoww2'];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading, auth } = useUser();
   const router = useRouter();
 
-  const isAdmin = user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
+  const isAdmin = user && (
+    (user.email && ADMIN_EMAILS.includes(user.email.toLowerCase())) ||
+    ADMIN_UIDS.includes(user.uid)
+  );
 
   useEffect(() => {
     if (!isUserLoading && !user) {
