@@ -10,7 +10,10 @@ service cloud.firestore {
 
     function isAdmin() {
       // Primary master admin account strictly enforced
-      return isAuthenticated() && request.auth.token.email == 'venkateshchop14@gmail.com';
+      return isAuthenticated() && (
+        request.auth.token.email == 'venkateshchop14@gmail.com' ||
+        request.auth.uid == 'fbkUi5oaNPe0tZdLJfkqivnuBHC3'
+      );
     }
 
     function isOwner(userId) {
@@ -41,7 +44,9 @@ service cloud.firestore {
 
     match /lessons/{docId} {
       allow get, list: if true;
-      allow write: if isAdmin();
+      // Allow creation of lessons by users (Live Teacher feature)
+      allow create: if isAuthenticated();
+      allow update, delete: if isAdmin();
     }
 
     match /syllabus_subjects/{docId} {
@@ -78,10 +83,9 @@ service cloud.firestore {
     }
 
     match /settings/{docId} {
-      // Users need to read 'ai' settings to use the key in server actions
+      // Authenticated users need to read 'ai' settings to use the key in server actions
       allow get: if isAuthenticated();
-      allow list: if isAdmin();
-      allow write: if isAdmin();
+      allow list, write: if isAdmin();
     }
 
     match /query/{docId} {

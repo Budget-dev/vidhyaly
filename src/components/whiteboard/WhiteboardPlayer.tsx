@@ -105,19 +105,23 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
     const [isPlaying, setIsPlaying] = useState(false);
     const [isFinished, setIsFinished] = useState(false);
     const [isSpeaking, setIsSpeaking] = useState(false);
+    const [isDataLoaded, setIsDataLoaded] = useState(false);
 
     const progressRef = useMemo(() => {
         if (!firestore || !user) return null;
         return doc(firestore, 'users', user.uid, 'progress', lesson.lessonId);
     }, [firestore, user, lesson.lessonId]);
 
-    const { data: userProgress } = useDoc<UserProgress>(progressRef);
+    const { data: userProgress, isLoading: isProgressLoading } = useDoc<UserProgress>(progressRef);
 
     useEffect(() => {
-        if (userProgress && currentStep === 0 && !isPlaying) {
-            setCurrentStep(userProgress.currentStep);
+        if (!isProgressLoading) {
+            if (userProgress && currentStep === 0 && !isPlaying) {
+                setCurrentStep(userProgress.currentStep);
+            }
+            setIsDataLoaded(true);
         }
-    }, [userProgress, isPlaying]);
+    }, [userProgress, isProgressLoading, isPlaying]);
 
     const activeElements = useMemo(() => {
         if (!lesson?.steps) return [];
@@ -142,9 +146,11 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
     }, [user, progressRef, currentStep, lesson]);
 
     useEffect(() => {
-        const timer = setTimeout(saveProgress, 5000);
-        return () => clearTimeout(timer);
-    }, [currentStep, saveProgress]);
+        if (isDataLoaded) {
+            const timer = setTimeout(saveProgress, 5000);
+            return () => clearTimeout(timer);
+        }
+    }, [currentStep, saveProgress, isDataLoaded]);
 
     const playNextStep = useCallback(() => {
         if (!lesson?.steps || currentStep >= lesson.steps.length) {
@@ -158,7 +164,6 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
 
         window.speechSynthesis.cancel();
         
-        // Clean symbols from step voice for natural reading
         const cleanedVoice = step.voice.replace(/[#$%\!&*()={}\[\]<>|\\\/_\-+\*]/g, ' ');
         const utterance = new SpeechSynthesisUtterance(cleanedVoice);
         utterance.rate = 0.95;
@@ -225,7 +230,6 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
 
     return (
         <div className="flex-1 flex flex-col lg:flex-row h-full overflow-hidden p-4 md:p-8 gap-8">
-            
             <div className="flex-[3] flex flex-col gap-6 min-h-0">
                 <div className="flex-1 relative min-h-0">
                     <Whiteboard elements={activeElements} />
@@ -300,7 +304,6 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
             </div>
 
             <div className="flex-1 flex flex-col gap-8 overflow-hidden min-w-[300px] md:min-w-[360px]">
-                
                 <Card className="bg-white border-none shadow-soft rounded-[2rem] overflow-hidden flex flex-col max-h-[35%] lg:max-h-[45%] border-t-[10px] border-slate-950">
                     <div className="bg-slate-950 px-6 py-4 flex items-center justify-between">
                         <div className="flex items-center gap-3">

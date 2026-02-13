@@ -133,7 +133,7 @@ export function Header() {
                     <DropdownMenuGroup>
                       <DropdownMenuLabel>Workspace</DropdownMenuLabel>
                       <DropdownMenuItem onSelect={() => navigateTo('/settings/ai')} className="cursor-pointer focus:bg-primary focus:text-primary-foreground">
-                        <Sparkles className="mr-2 h-4 w-4 text-[#8B5CF6]" />
+                        <padding className="mr-2 h-4 w-4 text-[#8B5CF6]" />
                         <span>AI Workspace</span>
                       </DropdownMenuItem>
                     </DropdownMenuGroup>
@@ -223,7 +223,7 @@ export function Header() {
                       </div>
                     </div>
                     <div>
-                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3 px-2">Live Classes</p>
+                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3 px-2">Teaching & Live</p>
                       <div className="grid grid-cols-1 gap-1">
                         {TEACHER_TOOLS.map((tool) => (
                           <button 
@@ -252,13 +252,12 @@ export function Header() {
                         ))}
                       </div>
                     </div>
-                    <div>
-                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3 px-2">Personal AI</p>
+                    <div className="pt-4 border-t">
                       <button 
                         onClick={() => navigateTo('/settings/ai')}
-                        className="flex w-full items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700 text-left"
+                        className="flex w-full items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-[#8B5CF6] text-left"
                       >
-                        <Sparkles className="mr-2 h-4 w-4 text-[#8B5CF6]" />
+                        <Sparkles className="mr-2 h-4 w-4" />
                         AI Workspace
                       </button>
                     </div>

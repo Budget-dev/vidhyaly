@@ -24,8 +24,8 @@ TECHNICAL OUTPUT REQUIREMENTS:
 export async function generateWhiteboardLesson(input: { subject: string; chapter: string; topic: string; userId?: string }): Promise<WhiteboardLessonOutput | { error: string }> {
   try {
     const { firestore } = getFirebaseServices();
-    // CRITICAL: Ensure ID generation is identical to frontend consumption
-    const lessonId = `${input.subject}_${input.chapter}_${input.topic}`.toLowerCase().replace(/\s+/g, '_');
+    // Standardize ID generation
+    const lessonId = `${input.subject}_${input.chapter}_${input.topic}`.toLowerCase().replace(/[^a-z0-9]/g, '_');
     const lessonRef = doc(firestore, 'lessons', lessonId);
 
     console.info(`[WHITEBOARD-GEN] Request for Lesson ID: ${lessonId}`);
@@ -43,7 +43,7 @@ export async function generateWhiteboardLesson(input: { subject: string; chapter
         } as WhiteboardLessonOutput;
       }
     } catch (e) {
-      console.warn(`[WHITEBOARD-GEN] Cache lookup error: ${e.message}`);
+      console.warn(`[WHITEBOARD-GEN] Cache lookup warning: ${e.message}`);
     }
 
     // 2. Generate
@@ -55,7 +55,7 @@ export async function generateWhiteboardLesson(input: { subject: string; chapter
     const result = await callOpenRouter(messages, { userId: input.userId });
     
     if (!result || !result.steps) {
-      throw new Error("AI returned an invalid lesson format.");
+      throw new Error("AI returned an invalid lesson format. Check your API key or token balance.");
     }
     
     const lessonData = {
@@ -73,11 +73,12 @@ export async function generateWhiteboardLesson(input: { subject: string; chapter
       console.info(`[WHITEBOARD-GEN] Successfully saved new lesson: ${lessonId}`);
     } catch (e) {
       console.error(`[WHITEBOARD-GEN] Persistence error: ${e.message}`);
+      // Return generated data even if persistence fails so user can still view the lesson
     }
 
     return lessonData as WhiteboardLessonOutput;
   } catch (error: any) {
-    console.error("Whiteboard Generation Error:", error.message);
+    console.error("[WHITEBOARD-GEN] Error:", error.message);
     return { error: error.message || "Failed to generate lesson." };
   }
 }

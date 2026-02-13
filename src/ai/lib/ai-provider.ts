@@ -14,7 +14,7 @@ async function getAIContext(userId?: string) {
       const userSnap = await getDoc(doc(firestore, 'users', userId));
       if (userSnap.exists()) {
         const data = userSnap.data();
-        const userKey = data.geminiApiKey;
+        const userKey = data.geminiApiKey || data.apiKey;
         if (userKey && typeof userKey === 'string' && userKey.trim().length > 10) {
           console.info(`[AI-BRIDGE] Using User Workspace Key for: ${userId}`);
           return { 
@@ -34,9 +34,9 @@ async function getAIContext(userId?: string) {
     const configSnap = await getDoc(doc(firestore, 'settings', 'ai'));
     if (configSnap.exists()) {
       const data = configSnap.data();
-      const globalKey = data.apiKey || data.geminiApiKey; // Support both naming conventions
+      const globalKey = data.apiKey || data.geminiApiKey || data.api_key; 
       if (globalKey && globalKey.trim().length > 10) {
-        console.info("[AI-BRIDGE] Using Global Settings Key");
+        console.info("[AI-BRIDGE] Using Global Settings Key from Firestore");
         return { 
           key: globalKey.trim(), 
           model: data.preferredModel || "openai/gpt-4o-mini",
@@ -45,18 +45,24 @@ async function getAIContext(userId?: string) {
       }
     }
   } catch (e) {
-    console.warn("[AI-BRIDGE] Global key lookup failed.");
+    console.warn(`[AI-BRIDGE] Global key lookup failed: ${e.message}`);
   }
 
-  // 3. Fallback to Environment Variables
-  const envKey = process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_APIKEY;
+  // 3. Fallback to Environment Variables (Check multiple common names)
+  const envKey = 
+    process.env.OPENROUTER_API_KEY || 
+    process.env.GEMINI_API_KEY || 
+    process.env.GOOGLE_GENAI_APIKEY ||
+    process.env.NEXT_PUBLIC_GEMINI_API_KEY ||
+    process.env.API_KEY;
+
   if (!envKey || envKey.length < 10) {
-    console.error("[AI-BRIDGE] FATAL: No API key found in any configuration source.");
+    console.error("[AI-BRIDGE] FATAL: No API key found in Firestore or Environment Variables.");
     return { 
       key: '', 
       model: "openai/gpt-4o-mini",
       source: 'None',
-      error: "AI SERVICES UNAVAILABLE: No API key detected. Admin: Please check settings or environment variables."
+      error: "AI SERVICES UNAVAILABLE: No API key detected. Admin: Please save a key in Admin Workspace or set environment variables."
     };
   }
 
@@ -98,7 +104,7 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
   const targetModel = options?.model || context.model;
 
   try {
-    // CRITICAL: Clean headers to prevent proxy/auth interference
+    // CRITICAL: Minimal headers to prevent proxy/auth interference
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
