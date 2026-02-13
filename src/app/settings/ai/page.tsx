@@ -69,7 +69,8 @@ export default function AIWorkspacePage() {
     }
   }, [userProfile?.preferredModel]);
 
-  const handleSave = async () => {
+  const handleSave = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!newKey.trim() || !user || !userRef) return;
     
     setIsSaving(true);
@@ -190,34 +191,44 @@ export default function AIWorkspacePage() {
             </CardTitle>
             <CardDescription className="font-medium">Update or replace your OpenRouter API key.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="space-y-2">
-              <Label>OpenRouter API Key</Label>
-              <Input type="password" placeholder="sk-or-v1-..." value={newKey} onChange={(e) => setNewKey(e.target.value)} className="h-12 font-mono" />
-            </div>
-            <div className="space-y-2">
-              <Label>Model Preference</Label>
-              <Select value={preferredModel} onValueChange={setPreferredModel}>
-                <SelectTrigger className="h-12 font-bold">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {AVAILABLE_MODELS.map((m) => (
-                    <SelectItem key={m.value} value={m.value} className="font-medium">{m.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </CardContent>
-          <CardFooter className="bg-slate-50/80 border-t p-6 gap-3">
-            <Button variant="outline" onClick={runConnectivityTest} disabled={isTesting || !newKey.trim()} className="h-12 font-bold flex-1">
-                {isTesting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Test Probe"}
-            </Button>
-            <Button onClick={handleSave} disabled={isSaving || !newKey.trim()} className="h-12 bg-[#8B5CF6] hover:bg-[#7C3AED] shadow-xl font-black uppercase tracking-widest text-xs flex-[2]">
-                {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-2 h-4 w-4" />}
-                Validate & Save
-            </Button>
-          </CardFooter>
+          <form onSubmit={handleSave}>
+            <CardContent className="space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="api-key">OpenRouter API Key</Label>
+                <Input 
+                  id="api-key"
+                  type="password" 
+                  placeholder="sk-or-v1-..." 
+                  value={newKey} 
+                  onChange={(e) => setNewKey(e.target.value)} 
+                  className="h-12 font-mono" 
+                  autoComplete="current-password"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Model Preference</Label>
+                <Select value={preferredModel} onValueChange={setPreferredModel}>
+                  <SelectTrigger className="h-12 font-bold">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {AVAILABLE_MODELS.map((m) => (
+                      <SelectItem key={m.value} value={m.value} className="font-medium">{m.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardContent>
+            <CardFooter className="bg-slate-50/80 border-t p-6 gap-3">
+              <Button type="button" variant="outline" onClick={runConnectivityTest} disabled={isTesting || !newKey.trim()} className="h-12 font-bold flex-1">
+                  {isTesting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Test Probe"}
+              </Button>
+              <Button type="submit" disabled={isSaving || !newKey.trim()} className="h-12 bg-[#8B5CF6] hover:bg-[#7C3AED] shadow-xl font-black uppercase tracking-widest text-xs flex-[2]">
+                  {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-2 h-4 w-4" />}
+                  Validate & Save
+              </Button>
+            </CardFooter>
+          </form>
         </Card>
 
         {testResult && (

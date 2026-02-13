@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -14,8 +13,6 @@ import { Globe, Database, Loader2, FileUp, Trash2 } from 'lucide-react';
 import { getFirebaseServices } from '@/firebase/config';
 import { doc, setDoc, serverTimestamp, writeBatch, collection, addDoc, query, orderBy, deleteDoc } from 'firebase/firestore';
 import { useCollection } from '@/firebase/firestore/use-collection';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
 import { StudyPDF } from '@/lib/types';
 
 const AVAILABLE_MODELS = [
@@ -99,7 +96,8 @@ export default function AIConfigPage() {
     }
   };
 
-  const handleUploadPdf = async () => {
+  const handleUploadPdf = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!pdfTitle || !pdfUrl || !user || !firestore) {
       toast({ variant: "destructive", title: "Missing Data", description: "Title and URL are required." });
       return;
@@ -181,8 +179,15 @@ export default function AIConfigPage() {
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-2">
-              <Label>OpenRouter API Key</Label>
-              <Input type="password" placeholder="sk-or-v1-..." value={newKey} onChange={(e) => setNewKey(e.target.value)} />
+              <Label htmlFor="admin-api-key">OpenRouter API Key</Label>
+              <Input 
+                id="admin-api-key"
+                type="password" 
+                placeholder="sk-or-v1-..." 
+                value={newKey} 
+                onChange={(e) => setNewKey(e.target.value)} 
+                autoComplete="current-password"
+              />
             </div>
             <div className="space-y-2">
               <Label>Default Model</Label>
@@ -217,54 +222,56 @@ export default function AIConfigPage() {
             </CardTitle>
             <CardDescription>Upload PDFs directly to subject paths.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Document Title</Label>
-                <Input placeholder="e.g. Glycolysis Summary" value={pdfTitle} onChange={(e) => setPdfTitle(e.target.value)} />
+          <form onSubmit={handleUploadPdf}>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="pdf-title">Document Title</Label>
+                  <Input id="pdf-title" placeholder="e.g. Glycolysis Summary" value={pdfTitle} onChange={(e) => setPdfTitle(e.target.value)} required />
+                </div>
+                <div className="space-y-2">
+                  <Label>Subject</Label>
+                  <Select value={pdfSubject} onValueChange={setPdfSubject}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SUBJECTS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
               <div className="space-y-2">
-                <Label>Subject</Label>
-                <Select value={pdfSubject} onValueChange={setPdfSubject}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SUBJECTS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <Label htmlFor="pdf-url">PDF URL (Google Drive/Firebase Storage Link)</Label>
+                <Input id="pdf-url" type="url" placeholder="https://..." value={pdfUrl} onChange={(e) => setPdfUrl(e.target.value)} required />
+                <p className="text-[10px] text-muted-foreground italic">Note: For demo, provide a direct URL to a public PDF.</p>
               </div>
-            </div>
-            <div className="space-y-2">
-              <Label>PDF URL (Google Drive/Firebase Storage Link)</Label>
-              <Input placeholder="https://..." value={pdfUrl} onChange={(e) => setPdfUrl(e.target.value)} />
-              <p className="text-[10px] text-muted-foreground italic">Note: For demo, provide a direct URL to a public PDF.</p>
-            </div>
-            <Button onClick={handleUploadPdf} disabled={isUploadingPdf} className="w-full bg-[#8B5CF6] font-bold">
-              {isUploadingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileUp className="mr-2 h-4 w-4" />}
-              Publish to Subject Path
-            </Button>
+              <Button type="submit" disabled={isUploadingPdf} className="w-full bg-[#8B5CF6] font-bold">
+                {isUploadingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileUp className="mr-2 h-4 w-4" />}
+                Publish to Subject Path
+              </Button>
 
-            <div className="pt-6 border-t mt-6">
-              <h4 className="text-xs font-black uppercase tracking-widest text-slate-400 mb-4">Live Materials</h4>
-              <div className="space-y-2">
-                {isLoadingPdfs ? <Loader2 className="animate-spin h-4 w-4 mx-auto" /> : 
-                 pdfs?.length === 0 ? <p className="text-xs text-muted-foreground text-center">No documents uploaded.</p> :
-                 pdfs?.map(pdf => (
-                   <div key={pdf.id} className="flex items-center justify-between p-3 rounded-lg bg-secondary/50 border group">
-                     <div className="min-w-0">
-                       <p className="text-sm font-bold truncate">{pdf.title}</p>
-                       <p className="text-[10px] uppercase font-black text-[#8B5CF6]">{pdf.subject}</p>
+              <div className="pt-6 border-t mt-6">
+                <h4 className="text-xs font-black uppercase tracking-widest text-slate-400 mb-4">Live Materials</h4>
+                <div className="space-y-2">
+                  {isLoadingPdfs ? <Loader2 className="animate-spin h-4 w-4 mx-auto" /> : 
+                   pdfs?.length === 0 ? <p className="text-xs text-muted-foreground text-center">No documents uploaded.</p> :
+                   pdfs?.map(pdf => (
+                     <div key={pdf.id} className="flex items-center justify-between p-3 rounded-lg bg-secondary/50 border group">
+                       <div className="min-w-0">
+                         <p className="text-sm font-bold truncate">{pdf.title}</p>
+                         <p className="text-[10px] uppercase font-black text-[#8B5CF6]">{pdf.subject}</p>
+                       </div>
+                       <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => handleDeletePdf(pdf.id)}>
+                         <Trash2 className="h-4 w-4" />
+                       </Button>
                      </div>
-                     <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => handleDeletePdf(pdf.id)}>
-                       <Trash2 className="h-4 w-4" />
-                     </Button>
-                   </div>
-                 ))
-                }
+                   ))
+                  }
+                </div>
               </div>
-            </div>
-          </CardContent>
+            </CardContent>
+          </form>
         </Card>
 
         {/* SYSTEM SEEDS */}

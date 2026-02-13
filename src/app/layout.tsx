@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, Space_Grotesk } from 'next/font/google';
-import Script from 'next/script';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { Header } from '@/components/layout/header';
@@ -113,14 +112,14 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`} suppressHydrationWarning>
       <head>
-        <Script
+        {/* Use standard script tag for AdSense to avoid data-nscript hydration errors */}
+        <script
           async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9091998410523458"
           crossOrigin="anonymous"
-          strategy="lazyOnload"
         />
       </head>
-      <body className="font-body antialiased selection:bg-accent/30">
+      <body className="font-body antialiased selection:bg-accent/30" suppressHydrationWarning>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

@@ -72,10 +72,15 @@ export function useCollection<T = any>(
         // More robust path extraction for error context
         let errorPath = 'query';
         try {
+          // Attempt to extract path from internal _query if it's a Query object
           if ('path' in memoizedTargetRefOrQuery) {
             errorPath = (memoizedTargetRefOrQuery as CollectionReference).path;
-          } else if ((memoizedTargetRefOrQuery as any)._query?.path) {
-            errorPath = (memoizedTargetRefOrQuery as any)._query.path.toString();
+          } else {
+            // Firestore Query objects often hide the path in internal properties
+            const internalQuery = (memoizedTargetRefOrQuery as any)._query || (memoizedTargetRefOrQuery as any).query;
+            if (internalQuery?.path?.segments) {
+              errorPath = internalQuery.path.segments.join('/');
+            }
           }
         } catch (e) {
           errorPath = 'collection_query';
