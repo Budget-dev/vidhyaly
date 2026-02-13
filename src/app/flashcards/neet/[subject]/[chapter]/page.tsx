@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -48,6 +49,7 @@ export default function FlashcardPlayerPage() {
 
   const [isFlipped, setIsFlipped] = useState(false);
   const [studiedInSession, setStudiedInSession] = useState(new Set<number>());
+  const [cards, setCards] = useState<NEETFlashcard[]>([]);
 
   // STABLE QUERY: Memoized to prevent infinite loop/crash
   const flashcardsQuery = useMemo(() => {
@@ -62,9 +64,11 @@ export default function FlashcardPlayerPage() {
 
   const { data: originalFlashcards, isLoading, error } = useCollection<NEETFlashcard>(flashcardsQuery);
 
-  const cards = useMemo(() => {
-    if (!originalFlashcards || originalFlashcards.length === 0) return [];
-    return shuffleArray(originalFlashcards);
+  // HYDRATION GUARD: Shuffle only on the client to avoid Math.random() mismatch
+  useEffect(() => {
+    if (originalFlashcards && originalFlashcards.length > 0) {
+      setCards(shuffleArray(originalFlashcards));
+    }
   }, [originalFlashcards]);
   
   useEffect(() => {

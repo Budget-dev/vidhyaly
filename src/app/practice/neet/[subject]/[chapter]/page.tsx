@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -50,6 +51,7 @@ export default function MCQPracticePage() {
   const [isAnswered, setIsAnswered] = useState(false);
   const [score, setScore] = useState(0);
   const [showResults, setShowResults] = useState(false);
+  const [shuffledMCQs, setShuffledMCQs] = useState<NEETMCQ[]>([]);
 
   // STABLE QUERY: Memoized to prevent infinite loop/crash
   const mcqsQuery = useMemo(() => {
@@ -64,9 +66,11 @@ export default function MCQPracticePage() {
 
   const { data: mcqs, isLoading, error } = useCollection<NEETMCQ>(mcqsQuery);
 
-  const shuffledMCQs = useMemo(() => {
-    if (!mcqs || mcqs.length === 0) return [];
-    return shuffleArray(mcqs);
+  // HYDRATION GUARD: Shuffle only on client side to avoid Math.random() desync
+  useEffect(() => {
+    if (mcqs && mcqs.length > 0) {
+      setShuffledMCQs(shuffleArray(mcqs));
+    }
   }, [mcqs]);
 
   const trackAnswer = useCallback((isCorrect: boolean) => {
@@ -155,6 +159,8 @@ export default function MCQPracticePage() {
     setCurrentQuestionIndex(0);
     setIsAnswered(false);
     setSelectedOption(null);
+    // Re-shuffle for variety on restart
+    setShuffledMCQs(shuffleArray(mcqs));
   };
 
 

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -49,21 +50,26 @@ export default function SmartLearnPage() {
     }
   }, [user, isUserLoading, router]);
 
+  // ROBUST MERMAID RENDERING: Use explicit ID and timeout to ensure node is in current page
   useEffect(() => {
     if (view === 'flowchart' && flowchart && mermaidRef.current) {
-      mermaidRef.current.innerHTML = flowchart;
-      try {
-        mermaid.run({
-            nodes: [mermaidRef.current],
-        });
-      } catch (e) {
-        console.error("Mermaid rendering error:", e);
-        toast({
-            variant: "destructive",
-            title: "Flowchart Error",
-            description: "Could not render the generated flowchart."
-        })
-      }
+      const renderTimeout = setTimeout(() => {
+        if (!mermaidRef.current) return;
+        mermaidRef.current.innerHTML = flowchart;
+        try {
+          mermaid.run({
+              nodes: [mermaidRef.current],
+          });
+        } catch (e) {
+          console.error("Mermaid rendering error:", e);
+          toast({
+              variant: "destructive",
+              title: "Flowchart Error",
+              description: "Could not render the generated flowchart."
+          })
+        }
+      }, 50);
+      return () => clearTimeout(renderTimeout);
     }
   }, [view, flowchart, mermaidKey, toast]);
 
@@ -280,7 +286,7 @@ export default function SmartLearnPage() {
                         <div className="flex items-center justify-center">
                             {isGeneratingFlowchart && <Loader2 className="h-8 w-8 animate-spin text-primary" />}
                             {flowchart && !isGeneratingFlowchart && (
-                                <div key={mermaidKey} ref={mermaidRef} className="mermaid w-full text-center">
+                                <div key={mermaidKey} ref={mermaidRef} id="mermaid-diagram-container" className="mermaid w-full text-center">
                                     {flowchart}
                                 </div>
                             )}
