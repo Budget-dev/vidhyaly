@@ -234,7 +234,8 @@ export function WhiteboardPlayer({ lesson }: WhiteboardPlayerProps) {
                 <div className="flex-1 relative min-h-0">
                     <Whiteboard elements={activeElements} />
                     
-                    {isFinished && (
+                    {/* Data guard to prevent premature overlay flashes during Firestore sync */}
+                    {isFinished && isDataLoaded && (
                         <div className="absolute inset-0 z-30 bg-slate-950/80 backdrop-blur-md flex items-center justify-center animate-in fade-in zoom-in-95 rounded-[2.5rem] p-6">
                             <Card className="max-w-sm w-full border-none shadow-2xl bg-white p-2">
                                 <CardContent className="pt-10 text-center px-8 pb-8">

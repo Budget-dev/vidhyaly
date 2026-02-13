@@ -59,7 +59,13 @@ export const generateWhiteboardLessonFlow = ai.defineFlow(
   },
   async (input): Promise<WhiteboardLessonOutput> => {
     const { firestore } = getFirebaseServices();
-    const lessonId = `${input.subject}_${input.chapter}_${input.topic}`.toLowerCase().replace(/\s+/g, '_');
+    
+    // Standardize ID generation logic to match action and viewer
+    const lessonId = `${input.subject}_${input.chapter}_${input.topic}`
+      .toLowerCase()
+      .replace(/\s+/g, '_')
+      .replace(/[^a-z0-9_]/g, '');
+      
     const lessonRef = doc(firestore, 'lessons', lessonId);
 
     // 1. Check Firestore for a cached lesson

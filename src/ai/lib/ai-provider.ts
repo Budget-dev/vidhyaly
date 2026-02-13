@@ -14,8 +14,8 @@ async function getAIContext(userId?: string) {
       const userSnap = await getDoc(doc(firestore, 'users', userId));
       if (userSnap.exists()) {
         const data = userSnap.data();
-        // Support both legacy and new field names
-        const userKey = data.apiKey || data.geminiApiKey || data.openRouterKey;
+        // Support all common field variations
+        const userKey = data.apiKey || data.geminiApiKey || data.openRouterKey || data.api_key;
         if (userKey && typeof userKey === 'string' && userKey.trim().length > 10) {
           console.info(`[AI-BRIDGE] Using User Workspace Key for: ${userId}`);
           return { 

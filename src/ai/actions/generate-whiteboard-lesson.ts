@@ -24,8 +24,13 @@ TECHNICAL OUTPUT REQUIREMENTS:
 export async function generateWhiteboardLesson(input: { subject: string; chapter: string; topic: string; userId?: string }): Promise<WhiteboardLessonOutput | { error: string }> {
   try {
     const { firestore } = getFirebaseServices();
-    // Standardize ID generation to match viewer page expectations
-    const lessonId = `${input.subject}_${input.chapter}_${input.topic}`.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+    
+    // Standardize ID generation logic to be perfectly consistent with the flow and viewer
+    const lessonId = `${input.subject}_${input.chapter}_${input.topic}`
+      .toLowerCase()
+      .replace(/\s+/g, '_')
+      .replace(/[^a-z0-9_]/g, ''); // Ensure no special characters break document paths
+      
     const lessonRef = doc(firestore, 'lessons', lessonId);
 
     console.info(`[WHITEBOARD-GEN] Request for Lesson ID: ${lessonId}`);

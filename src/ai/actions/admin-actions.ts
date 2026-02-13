@@ -81,7 +81,8 @@ export async function getUserAIConfig(userId: string) {
     const snap = await getDoc(doc(firestore, 'users', userId));
     if (snap.exists()) {
       const data = snap.data();
-      const key = data.geminiApiKey || '';
+      // Support all common field variations
+      const key = data.apiKey || data.geminiApiKey || data.openRouterKey || data.api_key || '';
       return {
         maskedKey: key.length > 10 
           ? `${key.substring(0, 6)}...${key.substring(key.length - 4)}` 
