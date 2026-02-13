@@ -8,9 +8,9 @@ import Link from 'next/link';
 import { ShieldAlert, Loader2, LayoutDashboard, Database, Layers, FileCheck, LogOut } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 
-// Standardized Admin check including typo variation and known UIDs
-const ADMIN_EMAILS = ['venkateshchop14@gmail.com', 'venkateshcop14@gmail.com'];
-const ADMIN_UIDS = ['fbkUi5oaNPe0tZdLJfkqivnuBHC3', 'QysLvISQJEYf0KSCv2mPWOFKoww2'];
+// Strictly enforced Admin credentials
+const ADMIN_EMAILS = ['venkateshchop14@gmail.com'];
+const ADMIN_UIDS = ['fbkUi5oaNPe0tZdLJfkqivnuBHC3'];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading, auth } = useUser();
@@ -41,7 +41,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <ShieldAlert className="h-16 w-16 text-destructive mb-4" />
         <h1 className="text-3xl font-bold tracking-tighter uppercase">Restricted Access</h1>
         <p className="text-muted-foreground mt-2 max-w-md font-medium">
-          This workspace is reserved for master administrators. If you are the owner, please log in with your primary credentials.
+          This workspace is reserved for master administrators. Please log in with your primary admin credentials to proceed.
         </p>
         <div className="flex gap-4 mt-8">
             <Button asChild variant="outline" className="font-bold">
@@ -85,7 +85,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         <div className="p-4 border-t">
           <div className="p-3 bg-secondary/50 rounded-lg mb-4">
-            <p className="text-[10px] font-black text-muted-foreground uppercase">Logged in as</p>
+            <p className="text-[10px] font-black text-muted-foreground uppercase">Logged in as Admin</p>
             <p className="text-xs font-bold truncate">{user?.email}</p>
           </div>
           <Button variant="ghost" className="w-full justify-start text-red-500 hover:text-red-600 hover:bg-red-50 font-bold" onClick={() => auth && signOut(auth)}>
