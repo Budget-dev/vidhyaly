@@ -8,13 +8,14 @@ import Link from 'next/link';
 import { ShieldAlert, Loader2, LayoutDashboard, Database, Layers, FileCheck, LogOut } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 
-const ADMIN_EMAILS = ['venkateshchop14@gmail.com'];
+// Standardized Admin check including typo variation
+const ADMIN_EMAILS = ['venkateshchop14@gmail.com', 'venkateshcop14@gmail.com'];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading, auth } = useUser();
   const router = useRouter();
 
-  const isAdmin = user?.email && ADMIN_EMAILS.includes(user.email);
+  const isAdmin = user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -24,7 +25,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (isUserLoading) {
     return (
-      <div className="flex h-screen items-center justify-center">
+      <div className="flex h-screen items-center justify-center bg-background">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
       </div>
     );
@@ -32,17 +33,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (!isAdmin) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center px-4 text-center">
+      <div className="flex h-screen flex-col items-center justify-center px-4 text-center bg-background">
         <ShieldAlert className="h-16 w-16 text-destructive mb-4" />
-        <h1 className="text-3xl font-bold">Restricted Access</h1>
-        <p className="text-muted-foreground mt-2 max-w-md">
-          This area is reserved for master administrators. Please contact the system owner if you believe this is an error.
+        <h1 className="text-3xl font-bold tracking-tighter uppercase">Restricted Access</h1>
+        <p className="text-muted-foreground mt-2 max-w-md font-medium">
+          This workspace is reserved for master administrators. If you are the owner, please log in with your primary credentials.
         </p>
         <div className="flex gap-4 mt-8">
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" className="font-bold">
                 <Link href="/">Back to Home</Link>
             </Button>
-            <Button onClick={() => auth && signOut(auth)}>Log Out</Button>
+            <Button className="font-bold" onClick={() => auth && signOut(auth)}>Log Out</Button>
         </div>
       </div>
     );
@@ -83,7 +84,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <p className="text-[10px] font-black text-muted-foreground uppercase">Logged in as</p>
             <p className="text-xs font-bold truncate">{user?.email}</p>
           </div>
-          <Button variant="ghost" className="w-full justify-start text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => auth && signOut(auth)}>
+          <Button variant="ghost" className="w-full justify-start text-red-500 hover:text-red-600 hover:bg-red-50 font-bold" onClick={() => auth && signOut(auth)}>
             <LogOut className="mr-2 h-4 w-4" />
             Log Out
           </Button>
