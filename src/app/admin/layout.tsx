@@ -2,7 +2,7 @@
 
 import { useUser } from '@/firebase/auth/use-user';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ShieldAlert, Loader2, LayoutDashboard, Database, Layers, FileCheck, LogOut } from 'lucide-react';
@@ -14,16 +14,21 @@ const ADMIN_EMAILS = ['venkateshchop14@gmail.com'];
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading, auth } = useUser();
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const isAdmin = user && user.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
 
   useEffect(() => {
-    if (!isUserLoading && !user) {
+    if (mounted && !isUserLoading && !user) {
       router.push('/login');
     }
-  }, [user, isUserLoading, router]);
+  }, [user, isUserLoading, router, mounted]);
 
-  if (isUserLoading) {
+  if (!mounted || isUserLoading) {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
