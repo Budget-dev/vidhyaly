@@ -98,9 +98,11 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
       headers: {
         "Authorization": `Bearer ${context.key}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": "https://vidhyaly.com", // Standardized referer
+        "HTTP-Referer": "https://vidhyaly.com", // Standardized production referer
         "X-Title": "Vidhyaly Academic Platform"
       },
+      // IMPORTANT: credentials: 'omit' prevents browser from attaching auth cookies 
+      // that might trigger Clerk/Auth middleware interference on the proxy level.
       credentials: 'omit', 
       cache: 'no-store',
       body: JSON.stringify({
@@ -132,6 +134,7 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
   if (context.error) throw new Error(context.error);
   
   let visionModel = context.model;
+  // Ensure we use a vision-capable model if the preferred one isn't
   if (!context.model.includes('gpt-4o') && !context.model.includes('claude-3') && !context.model.includes('gemini-1.5')) {
     visionModel = "google/gemini-flash-1.5";
   }

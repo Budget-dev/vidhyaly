@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -74,6 +74,12 @@ export function Header() {
   const router = useRouter();
   const { user, isUserLoading } = useUser();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  // Prevent hydration mismatch by waiting for client-side mount
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const navigateTo = useCallback((href: string) => {
     setIsMobileMenuOpen(false);
@@ -87,166 +93,170 @@ export function Header() {
           <Logo />
         </div>
 
-        {/* Desktop Navigation */}
-        <nav className="hidden flex-1 items-center justify-center gap-6 lg:flex">
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus:outline-none data-[state=open]:text-primary [&[data-state=open]>svg]:rotate-180">
-              Study tools
-              <ChevronDown className="h-4 w-4 transition-transform duration-200" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56">
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Students</DropdownMenuLabel>
-                {STUDENT_TOOLS.map((tool) => (
-                  <DropdownMenuItem 
-                    key={tool.href} 
-                    onSelect={() => navigateTo(tool.href)} 
-                    className="cursor-pointer focus:bg-primary focus:text-primary-foreground"
-                  >
-                    <tool.icon className="mr-2 h-4 w-4" />
-                    <span>{tool.label}</span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Teachers</DropdownMenuLabel>
-                {TEACHER_TOOLS.map((tool) => (
-                  <DropdownMenuItem 
-                    key={tool.href} 
-                    onSelect={() => navigateTo(tool.href)} 
-                    className="cursor-pointer focus:bg-primary focus:text-primary-foreground"
-                  >
-                    <tool.icon className="mr-2 h-4 w-4" />
-                    <span>{tool.label}</span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuGroup>
-              {user && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuGroup>
-                    <DropdownMenuLabel>Workspace</DropdownMenuLabel>
-                    <DropdownMenuItem onSelect={() => navigateTo('/settings/ai')} className="cursor-pointer focus:bg-primary focus:text-primary-foreground">
-                      <Sparkles className="mr-2 h-4 w-4 text-[#8B5CF6]" />
-                      <span>AI Workspace</span>
+        {/* Desktop Navigation - Only rendered after mount to avoid Radix ID mismatches */}
+        {mounted && (
+          <nav className="hidden flex-1 items-center justify-center gap-6 lg:flex">
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus:outline-none data-[state=open]:text-primary [&[data-state=open]>svg]:rotate-180">
+                Study tools
+                <ChevronDown className="h-4 w-4 transition-transform duration-200" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Students</DropdownMenuLabel>
+                  {STUDENT_TOOLS.map((tool) => (
+                    <DropdownMenuItem 
+                      key={tool.href} 
+                      onSelect={() => navigateTo(tool.href)} 
+                      className="cursor-pointer focus:bg-primary focus:text-primary-foreground"
+                    >
+                      <tool.icon className="mr-2 h-4 w-4" />
+                      <span>{tool.label}</span>
                     </DropdownMenuItem>
-                  </DropdownMenuGroup>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                  ))}
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Teachers</DropdownMenuLabel>
+                  {TEACHER_TOOLS.map((tool) => (
+                    <DropdownMenuItem 
+                      key={tool.href} 
+                      onSelect={() => navigateTo(tool.href)} 
+                      className="cursor-pointer focus:bg-primary focus:text-primary-foreground"
+                    >
+                      <tool.icon className="mr-2 h-4 w-4" />
+                      <span>{tool.label}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+                {user && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuGroup>
+                      <DropdownMenuLabel>Workspace</DropdownMenuLabel>
+                      <DropdownMenuItem onSelect={() => navigateTo('/settings/ai')} className="cursor-pointer focus:bg-primary focus:text-primary-foreground">
+                        <Sparkles className="mr-2 h-4 w-4 text-[#8B5CF6]" />
+                        <span>AI Workspace</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuGroup>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
 
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus:outline-none data-[state=open]:text-primary [&[data-state=open]>svg]:rotate-180">
-              AI Friend
-              <ChevronDown className="h-4 w-4 transition-transform duration-200" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56">
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Companion</DropdownMenuLabel>
-                {AI_FRIEND_TOOLS.map((tool) => (
-                  <DropdownMenuItem 
-                    key={tool.href} 
-                    onSelect={() => navigateTo(tool.href)} 
-                    className="cursor-pointer focus:bg-primary focus:text-primary-foreground"
-                  >
-                    <tool.icon className="mr-2 h-4 w-4 text-accent" />
-                    <span>{tool.label}</span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus:outline-none data-[state=open]:text-primary [&[data-state=open]>svg]:rotate-180">
+                AI Friend
+                <ChevronDown className="h-4 w-4 transition-transform duration-200" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Companion</DropdownMenuLabel>
+                  {AI_FRIEND_TOOLS.map((tool) => (
+                    <DropdownMenuItem 
+                      key={tool.href} 
+                      onSelect={() => navigateTo(tool.href)} 
+                      className="cursor-pointer focus:bg-primary focus:text-primary-foreground"
+                    >
+                      <tool.icon className="mr-2 h-4 w-4 text-accent" />
+                      <span>{tool.label}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
 
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus:outline-none data-[state=open]:text-primary [&[data-state=open]>svg]:rotate-180">
-              Subject areas
-              <ChevronDown className="h-4 w-4 transition-transform duration-200" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56">
-              <DropdownMenuGroup>
-                <DropdownMenuLabel>Exam Paths</DropdownMenuLabel>
-                {SUBJECT_AREAS.map((item) => (
-                  <DropdownMenuItem 
-                    key={item.label} 
-                    onSelect={() => navigateTo(item.href)} 
-                    className="cursor-pointer focus:bg-primary focus:text-primary-foreground"
-                  >
-                    <item.icon className="mr-2 h-4 w-4" />
-                    <span>{item.label}</span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </nav>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus:outline-none data-[state=open]:text-primary [&[data-state=open]>svg]:rotate-180">
+                Subject areas
+                <ChevronDown className="h-4 w-4 transition-transform duration-200" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Exam Paths</DropdownMenuLabel>
+                  {SUBJECT_AREAS.map((item) => (
+                    <DropdownMenuItem 
+                      key={item.label} 
+                      onSelect={() => navigateTo(item.href)} 
+                      className="cursor-pointer focus:bg-primary focus:text-primary-foreground"
+                    >
+                      <item.icon className="mr-2 h-4 w-4" />
+                      <span>{item.label}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </nav>
+        )}
         
         <div className="flex flex-1 items-center justify-end gap-2 sm:gap-4">
-          <div className="lg:hidden">
-            <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-              <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-9 w-9">
-                  <Menu className="h-5 w-5" />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left" className="w-[280px] p-0">
-                <SheetHeader className="p-6 border-b text-left">
-                  <SheetTitle>
-                    <Logo />
-                  </SheetTitle>
-                  <SheetDescription className="sr-only">
-                    Access Vidhyaly's study tools and subject areas.
-                  </SheetDescription>
-                </SheetHeader>
-                <div className="flex flex-col p-4 space-y-6 overflow-y-auto h-[calc(100vh-80px)]">
-                  <div>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3 px-2">Student Arsenal</p>
-                    <div className="grid grid-cols-1 gap-1">
-                      {STUDENT_TOOLS.map((tool) => (
-                        <Link 
-                          key={tool.href} 
-                          href={tool.href} 
-                          onClick={() => setIsMobileMenuOpen(false)}
-                          className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
-                        >
-                          <tool.icon className="h-4 w-4 text-[#8B5CF6]" />
-                          {tool.label}
-                        </Link>
-                      ))}
+          {mounted && (
+            <div className="lg:hidden">
+              <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+                <SheetTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-9 w-9">
+                    <Menu className="h-5 w-5" />
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-[280px] p-0">
+                  <SheetHeader className="p-6 border-b text-left">
+                    <SheetTitle>
+                      <Logo />
+                    </SheetTitle>
+                    <SheetDescription className="sr-only">
+                      Access Vidhyaly's study tools and subject areas.
+                    </SheetDescription>
+                  </SheetHeader>
+                  <div className="flex flex-col p-4 space-y-6 overflow-y-auto h-[calc(100vh-80px)]">
+                    <div>
+                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3 px-2">Student Arsenal</p>
+                      <div className="grid grid-cols-1 gap-1">
+                        {STUDENT_TOOLS.map((tool) => (
+                          <Link 
+                            key={tool.href} 
+                            href={tool.href} 
+                            onClick={() => setIsMobileMenuOpen(false)}
+                            className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
+                          >
+                            <tool.icon className="h-4 w-4 text-[#8B5CF6]" />
+                            {tool.label}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3 px-2">AI Companion</p>
+                      <div className="grid grid-cols-1 gap-1">
+                        {AI_FRIEND_TOOLS.map((tool) => (
+                          <Link 
+                            key={tool.href} 
+                            href={tool.href} 
+                            onClick={() => setIsMobileMenuOpen(false)}
+                            className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
+                          >
+                            <tool.icon className="h-4 w-4 text-accent" />
+                            {tool.label}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3 px-2">Personal AI</p>
+                      <Link 
+                        href="/settings/ai" 
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
+                      >
+                        <Sparkles className="mr-2 h-4 w-4 text-[#8B5CF6]" />
+                        AI Workspace
+                      </Link>
                     </div>
                   </div>
-                  <div>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3 px-2">AI Companion</p>
-                    <div className="grid grid-cols-1 gap-1">
-                      {AI_FRIEND_TOOLS.map((tool) => (
-                        <Link 
-                          key={tool.href} 
-                          href={tool.href} 
-                          onClick={() => setIsMobileMenuOpen(false)}
-                          className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
-                        >
-                          <tool.icon className="h-4 w-4 text-accent" />
-                          {tool.label}
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3 px-2">Personal AI</p>
-                    <Link 
-                      href="/settings/ai" 
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
-                    >
-                      <Sparkles className="mr-2 h-4 w-4 text-[#8B5CF6]" />
-                      AI Workspace
-                    </Link>
-                  </div>
-                </div>
-              </SheetContent>
-            </Sheet>
-          </div>
+                </SheetContent>
+              </Sheet>
+            </div>
+          )}
 
           <div className="flex items-center justify-end gap-2 min-w-[40px] sm:min-w-[120px]">
             {isUserLoading ? (
