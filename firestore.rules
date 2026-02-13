@@ -13,33 +13,33 @@ service cloud.firestore {
     }
 
     // --- GLOBAL READ ACCESS (MANDATORY FOR DEMO) ---
-    // This allows any user (auth or not) to read/query any collection.
+    // Explicitly allowing 'get' and 'list' ensures queries (list) are authorized correctly.
     match /{allPaths=**} {
-      allow read: if true;
+      allow get, list: if true;
     }
 
     // --- ADMIN WRITE ACCESS ---
-    // Admins can write to any document in the system.
+    // Admins can perform any write operation in the system.
     match /{allPaths=**} {
-      allow write: if isAdmin();
+      allow create, update, delete: if isAdmin();
     }
 
     // --- USER DATA WRITES ---
-    // Specific rules for users saving their own progress/highlights.
+    // Specific rules for users managing their own progress and highlights.
     match /users/{userId} {
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow create, update, delete: if request.auth != null && request.auth.uid == userId;
       
       match /progress/{lessonId} {
-        allow write: if request.auth != null && request.auth.uid == userId;
+        allow create, update, delete: if request.auth != null && request.auth.uid == userId;
       }
 
       match /highlights/{pdfId} {
-        allow write: if request.auth != null && request.auth.uid == userId;
+        allow create, update, delete: if request.auth != null && request.auth.uid == userId;
       }
     }
     
     match /analytics/{userId} {
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow create, update, delete: if request.auth != null && request.auth.uid == userId;
     }
 
     // --- STUDY COMMUNICATION ---
