@@ -93,7 +93,7 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
   const targetModel = options?.model || context.model;
 
   try {
-    // DEBT: Sanitized headers to prevent Clerk/Auth leakage in Server Actions
+    // Sanitized headers to prevent Clerk/Auth leakage into external API requests
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -102,8 +102,7 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
         "HTTP-Referer": "https://vidhyaly.com",
         "X-Title": "Vidhyaly Academic Platform"
       },
-      // CRITICAL: prevents browser from attaching auth cookies that trigger 401 Clerk errors
-      credentials: 'omit', 
+      credentials: 'omit', // CRITICAL: ensures no session cookies are attached
       cache: 'no-store',
       body: JSON.stringify({
         model: targetModel,

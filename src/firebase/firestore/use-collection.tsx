@@ -71,15 +71,12 @@ export function useCollection<T = any>(
         try {
           // Attempt to extract the specific path for better error reporting
           const queryAny = memoizedTargetRefOrQuery as any;
-          if (queryAny?._query?.path?.segments) {
-            path = queryAny._query.path.segments.join('/');
-          } else if (queryAny?.path) {
-            path = queryAny.path;
-          }
+          // Path resolution varies by SDK version/structure
+          path = queryAny?.path || queryAny?._query?.path?.segments?.join('/') || 'collection';
         } catch (e) {}
           
         const contextualError = new FirestorePermissionError({
-          operation: 'read',
+          operation: 'read', // Use 'read' shorthand to match simplified rules
           path: path,
         } satisfies SecurityRuleContext);
 
