@@ -1,5 +1,6 @@
 /**
- * @fileOverview High-reliability AI Provider Bridge for OpenRouter.
+ * @fileOverview Sanitized AI Provider Bridge for OpenRouter.
+ * Implements strict header isolation to prevent Clerk/Auth leakage.
  */
 import { getFirebaseServices } from '@/firebase/config';
 import { doc, getDoc } from 'firebase/firestore';
@@ -92,17 +93,16 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
   const targetModel = options?.model || context.model;
 
   try {
-    // OpenRouter headers cleaned to avoid Clerk/Proxy errors
+    // Sanitized headers to prevent Clerk/Auth header leakage in Next.js Server Actions
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${context.key}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": "https://vidhyaly.com", // Standardized production referer
+        "HTTP-Referer": "https://vidhyaly.com",
         "X-Title": "Vidhyaly Academic Platform"
       },
-      // IMPORTANT: credentials: 'omit' prevents browser from attaching auth cookies 
-      // that might trigger Clerk/Auth middleware interference on the proxy level.
+      // CRITICAL: prevents browser from attaching auth cookies that trigger 401/403 Clerk proxy errors
       credentials: 'omit', 
       cache: 'no-store',
       body: JSON.stringify({

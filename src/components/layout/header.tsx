@@ -76,7 +76,7 @@ export function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
-  // Prevent hydration mismatch by waiting for client-side mount
+  // Critical for fixing hydration mismatches with dynamic Auth state
   useEffect(() => {
     setMounted(true);
   }, []);
@@ -93,7 +93,7 @@ export function Header() {
           <Logo />
         </div>
 
-        {/* Desktop Navigation - Only rendered after mount to avoid Radix ID mismatches */}
+        {/* Desktop Navigation - Deferred until mount to prevent Radix ID mismatches */}
         {mounted && (
           <nav className="hidden flex-1 items-center justify-center gap-6 lg:flex">
             <DropdownMenu modal={false}>

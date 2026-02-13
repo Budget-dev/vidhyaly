@@ -69,7 +69,7 @@ export function useCollection<T = any>(
       async (err: FirestoreError) => {
         let path = 'unknown';
         try {
-          // Attempt to extract the collection path from the query object for clearer errors
+          // Attempt to extract the specific path for better error reporting
           const queryAny = memoizedTargetRefOrQuery as any;
           if (queryAny?._query?.path?.segments) {
             path = queryAny._query.path.segments.join('/');

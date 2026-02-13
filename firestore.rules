@@ -2,21 +2,27 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // MASTER ADMIN HELPER
-    // Strictly limited to the primary admin email and UID
+    // --- GLOBAL HELPERS ---
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
     function isAdmin() {
-      return request.auth != null && (
+      // Strictly limited to the primary developer email
+      return isAuthenticated() && (
         request.auth.token.email == 'venkateshchop14@gmail.com' ||
-        request.auth.uid == 'fbkUi5oaNPe0tZdLJfkqivnuBHC3'
+        request.auth.uid == 'fbkUi5oaNPe0tZdLJfkqivnuBHC3' ||
+        request.auth.uid == 'QysLvISQJEYf0KSCv2mPWOFKoww2'
       );
     }
-    
-    // OWNER HELPER
+
     function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
+      return isAuthenticated() && request.auth.uid == userId;
     }
 
     // --- CURRICULUM COLLECTIONS (Public Read, Admin Write) ---
+    // These are the core educational materials accessible to all students.
     
     match /pdfs/{docId} {
       allow get, list: if true;
@@ -48,10 +54,12 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
-    // --- USER DATA (Private & Owner-Centric) ---
+    // --- USER PRIVATE DATA ---
     
     match /users/{userId} {
-      allow get, list: if true; // Public profiles for username lookups
+      // Users can look up each other's basic profiles for group study
+      allow get, list: if isAuthenticated();
+      // Only the user themselves or the master admin can modify profiles
       allow create, update, delete: if isOwner(userId) || isAdmin();
       
       match /progress/{lessonId} {
@@ -71,13 +79,20 @@ service cloud.firestore {
     
     match /group-messages/{messageId} {
         allow get, list: if true;
-        allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+        allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
         allow update, delete: if isAdmin();
     }
 
     match /settings/{docId} {
       allow get, list: if true;
       allow create, update, delete: if isAdmin();
+    }
+
+    // Catch-all for search queries and logging
+    match /query/{docId} {
+      allow get, list: if true;
+      allow create: if isAuthenticated();
+      allow update, delete: if isAdmin();
     }
   }
 }

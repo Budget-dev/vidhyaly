@@ -8,9 +8,12 @@ import Link from 'next/link';
 import { ShieldAlert, Loader2, LayoutDashboard, Database, Layers, FileCheck, LogOut } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 
-// Strictly enforced Admin credentials
+// Strictly enforced Master Admin credentials - Sync with firestore.rules
 const ADMIN_EMAILS = ['venkateshchop14@gmail.com'];
-const ADMIN_UIDS = ['fbkUi5oaNPe0tZdLJfkqivnuBHC3'];
+const ADMIN_UIDS = [
+  'fbkUi5oaNPe0tZdLJfkqivnuBHC3',
+  'QysLvISQJEYf0KSCv2mPWOFKoww2'
+];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading, auth } = useUser();
@@ -55,7 +58,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <div className="flex h-screen bg-secondary/30">
-      {/* Admin Sidebar */}
       <aside className="w-64 border-r bg-background flex flex-col shrink-0">
         <div className="p-6 border-b">
           <h2 className="text-lg font-black tracking-tighter text-primary flex items-center gap-2">
@@ -88,14 +90,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <p className="text-[10px] font-black text-muted-foreground uppercase">Logged in as Admin</p>
             <p className="text-xs font-bold truncate">{user?.email}</p>
           </div>
-          <Button variant="ghost" className="w-full justify-start text-red-500 hover:text-red-600 hover:bg-red-50 font-bold" onClick={() => auth && signOut(auth)}>
+          <Button variant="ghost" className="w-full justify-start text-red-500 hover:text-red-600 hover:bg-red-100 font-bold" onClick={() => auth && signOut(auth)}>
             <LogOut className="mr-2 h-4 w-4" />
             Log Out
           </Button>
         </div>
       </aside>
 
-      {/* Main Content */}
       <main className="flex-1 overflow-auto p-8">
         {children}
       </main>
