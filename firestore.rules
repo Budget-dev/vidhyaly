@@ -9,10 +9,11 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      // Primary master admin account strictly enforced
+      // Primary master admin account strictly enforced by email for cross-environment stability
       return isAuthenticated() && (
         request.auth.token.email == 'venkateshchop14@gmail.com' ||
-        request.auth.uid == 'fbkUi5oaNPe0tZdLJfkqivnuBHC3'
+        request.auth.uid == 'fbkUi5oaNPe0tZdLJfkqivnuBHC3' ||
+        request.auth.uid == 'QysLvISQJEYf0KSCv2mPWOFKoww2'
       );
     }
 
@@ -44,7 +45,6 @@ service cloud.firestore {
 
     match /lessons/{docId} {
       allow get, list: if true;
-      // Allow creation of lessons by users (Live Teacher feature)
       allow create: if isAuthenticated();
       allow update, delete: if isAdmin();
     }
@@ -57,7 +57,7 @@ service cloud.firestore {
     // --- USER PRIVATE DATA ---
     
     match /users/{userId} {
-      allow get: if true; // Allow lookup for AI key in server actions
+      allow get: if true; 
       allow list: if isAdmin();
       allow write: if isOwner(userId) || isAdmin();
       
@@ -78,13 +78,12 @@ service cloud.firestore {
     
     match /group-messages/{messageId} {
         allow get, list: if true;
-        allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+        allow create: if isAuthenticated();
         allow update, delete: if isAdmin();
     }
 
     match /settings/{docId} {
-      // Authenticated users need to read 'ai' settings to use the key in server actions
-      // Note: Server actions using client SDK appear as unauthenticated to rules.
+      // All users need to read 'ai' settings to fetch the fallback community key
       allow get: if true; 
       allow list, write: if isAdmin();
     }

@@ -6,8 +6,11 @@ import { getFirebaseServices } from '@/firebase/config';
 import { doc, getDoc } from 'firebase/firestore';
 
 async function getAIContext(userId?: string) {
-  const { firestore } = getFirebaseServices();
+  const { firestore, firebaseApp } = getFirebaseServices();
+  const projectId = firebaseApp.options.projectId;
   
+  console.info(`[AI-BRIDGE] Resolving AI context for Project: ${projectId}`);
+
   // 1. Try User-specific Key (AI Workspace)
   if (userId) {
     try {
@@ -17,7 +20,7 @@ async function getAIContext(userId?: string) {
         // Support all common field variations
         const userKey = data.apiKey || data.geminiApiKey || data.openRouterKey || data.api_key;
         if (userKey && typeof userKey === 'string' && userKey.trim().length > 10) {
-          console.info(`[AI-BRIDGE] Using User Workspace Key for: ${userId}`);
+          console.info(`[AI-BRIDGE] Success: Using User Workspace Key for: ${userId}`);
           return { 
             key: userKey.trim(), 
             model: data.preferredModel || "openai/gpt-4o-mini",
@@ -37,7 +40,7 @@ async function getAIContext(userId?: string) {
       const data = configSnap.data();
       const globalKey = data.apiKey || data.geminiApiKey || data.api_key || data.openRouterKey; 
       if (globalKey && globalKey.trim().length > 10) {
-        console.info("[AI-BRIDGE] Using Global Settings Key from Firestore");
+        console.info("[AI-BRIDGE] Success: Using Global Settings Key from Firestore");
         return { 
           key: globalKey.trim(), 
           model: data.preferredModel || "openai/gpt-4o-mini",
@@ -45,10 +48,10 @@ async function getAIContext(userId?: string) {
         };
       }
     } else {
-      console.warn("[AI-BRIDGE] Global settings document 'settings/ai' not found in Firestore.");
+      console.warn("[AI-BRIDGE] Global settings document 'settings/ai' not found or empty.");
     }
   } catch (e: any) {
-    console.warn(`[AI-BRIDGE] Global key lookup error: ${e.message}`);
+    console.error(`[AI-BRIDGE] Global key lookup fatal error: ${e.message}`);
   }
 
   // 3. Fallback to Environment Variables
@@ -60,12 +63,12 @@ async function getAIContext(userId?: string) {
     process.env.API_KEY;
 
   if (!envKey || envKey.length < 10) {
-    console.error("[AI-BRIDGE] FATAL: No API key found in Firestore or Environment Variables.");
+    console.error("[AI-BRIDGE] FATAL: No valid API key found in Firestore or Environment Variables.");
     return { 
       key: '', 
       model: "openai/gpt-4o-mini",
       source: 'None',
-      error: "AI SERVICES UNAVAILABLE: No API key detected. Admin: Please save an OpenRouter key in Admin Workspace (settings/ai) or set OPENROUTER_API_KEY environment variable."
+      error: `AI SERVICES UNAVAILABLE: No API key detected in Project [${projectId}]. Admin: Please save an OpenRouter key in Admin Workspace (settings/ai) or set OPENROUTER_API_KEY environment variable.`
     };
   }
 
@@ -103,8 +106,7 @@ function extractJson(text: string) {
       } catch (brace) {}
     }
     
-    console.error("[AI-BRIDGE] Failed to parse JSON from response:", text);
-    // If it's not JSON, return it as a simple answer object to prevent crash
+    console.warn("[AI-BRIDGE] Failed to parse JSON, returning text as conversational field.");
     return { answer: text };
   }
 }

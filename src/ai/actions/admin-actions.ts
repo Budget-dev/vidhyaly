@@ -79,19 +79,23 @@ export async function getUserAIConfig(userId: string) {
   const { firestore } = getFirebaseServices();
   try {
     const snap = await getDoc(doc(firestore, 'users', userId));
-    if (snap.exists()) {
-      const data = snap.data();
-      // Support all common field variations
-      const key = data.apiKey || data.geminiApiKey || data.openRouterKey || data.api_key || '';
-      return {
-        maskedKey: key.length > 10 
-          ? `${key.substring(0, 6)}...${key.substring(key.length - 4)}` 
-          : key ? '********' : 'Not configured',
-        exists: !!key,
-        preferredModel: data.preferredModel || 'openai/gpt-4o-mini'
-      };
-    }
-    return { exists: false, maskedKey: 'Not configured', preferredModel: 'openai/gpt-4o-mini' };
+    const globalSnap = await getDoc(doc(firestore, 'settings', 'ai'));
+    
+    const data = snap.exists() ? snap.data() : {};
+    const globalData = globalSnap.exists() ? globalSnap.data() : {};
+    
+    // Support all common field variations
+    const key = data.apiKey || data.geminiApiKey || data.openRouterKey || data.api_key || '';
+    const hasGlobal = !!(globalData.apiKey || globalData.geminiApiKey || globalData.api_key);
+
+    return {
+      maskedKey: key.length > 10 
+        ? `${key.substring(0, 6)}...${key.substring(key.length - 4)}` 
+        : key ? '********' : 'Not configured',
+      exists: !!key,
+      isUsingGlobal: !key && hasGlobal,
+      preferredModel: data.preferredModel || globalData.preferredModel || 'openai/gpt-4o-mini'
+    };
   } catch (error) {
     return { exists: false, maskedKey: 'Access Denied', preferredModel: 'openai/gpt-4o-mini' };
   }
