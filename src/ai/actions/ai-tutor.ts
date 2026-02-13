@@ -14,9 +14,15 @@ export async function askAITutor(
     const result = await aiTutorFlow(input);
     return result;
   } catch (error: any) {
-    console.error("askAITutor Action Error:", error.message);
+    console.error("[AI-TUTOR] Action Error:", error.message);
+    
+    // Check for common error signatures
+    const isAuthError = error.message.includes('API key') || error.message.includes('AUTH ERROR');
+    
     return {
-      answer: `Academic Node Error: ${error.message || "I encountered an unexpected issue. Please check your AI Workspace settings or try again."}`,
+      answer: isAuthError 
+        ? `Academic Node Connection Error: No AI provider credentials detected. Admin: Please verify the API key in the Admin Workspace (settings/ai).`
+        : `Academic Node Error: ${error.message || "I encountered an unexpected issue. Please check your AI Workspace settings or try again."}`,
       mindmapData: undefined
     };
   }

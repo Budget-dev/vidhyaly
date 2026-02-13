@@ -24,8 +24,8 @@ async function getAIContext(userId?: string) {
           };
         }
       }
-    } catch (e) {
-      console.warn("[AI-BRIDGE] User key lookup failed or restricted.");
+    } catch (e: any) {
+      console.warn(`[AI-BRIDGE] User key lookup skipped: ${e.message}`);
     }
   }
 
@@ -43,12 +43,14 @@ async function getAIContext(userId?: string) {
           source: 'Global Settings'
         };
       }
+    } else {
+      console.info("[AI-BRIDGE] Global settings document 'settings/ai' not found.");
     }
-  } catch (e) {
-    console.warn(`[AI-BRIDGE] Global key lookup warning: ${e.message}`);
+  } catch (e: any) {
+    console.warn(`[AI-BRIDGE] Global key lookup error: ${e.message}`);
   }
 
-  // 3. Fallback to Environment Variables (Check multiple common names)
+  // 3. Fallback to Environment Variables
   const envKey = 
     process.env.OPENROUTER_API_KEY || 
     process.env.GEMINI_API_KEY || 
@@ -62,7 +64,7 @@ async function getAIContext(userId?: string) {
       key: '', 
       model: "openai/gpt-4o-mini",
       source: 'None',
-      error: "AI SERVICES UNAVAILABLE: No API key detected. Admin: Please save a key in Admin Workspace or set environment variables."
+      error: "AI SERVICES UNAVAILABLE: No API key detected. Admin: Please save a key in Admin Workspace (settings/ai) or set OPENROUTER_API_KEY environment variable."
     };
   }
 
@@ -78,6 +80,8 @@ async function getAIContext(userId?: string) {
  * Robust JSON extraction from LLM text.
  */
 function extractJson(text: string) {
+  if (!text) return null;
+  
   try {
     // Attempt 1: Direct parse
     return JSON.parse(text);
@@ -99,7 +103,8 @@ function extractJson(text: string) {
     }
     
     console.error("[AI-BRIDGE] Failed to parse JSON from response:", text);
-    throw new Error("AI response was malformed. Please try again.");
+    // If it's not JSON, return it as a simple answer object to prevent crash
+    return { answer: text };
   }
 }
 
@@ -110,7 +115,6 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
   const targetModel = options?.model || context.model;
 
   try {
-    // CRITICAL: Minimal headers to prevent proxy/auth interference
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
