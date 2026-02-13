@@ -25,7 +25,7 @@ async function getAIContext(userId?: string) {
         }
       }
     } catch (e) {
-      console.warn("[AI-BRIDGE] User key lookup failed.");
+      console.warn("[AI-BRIDGE] User key lookup failed or restricted.");
     }
   }
 
@@ -45,7 +45,7 @@ async function getAIContext(userId?: string) {
       }
     }
   } catch (e) {
-    console.warn(`[AI-BRIDGE] Global key lookup failed: ${e.message}`);
+    console.warn(`[AI-BRIDGE] Global key lookup warning: ${e.message}`);
   }
 
   // 3. Fallback to Environment Variables (Check multiple common names)
@@ -79,12 +79,16 @@ async function getAIContext(userId?: string) {
  */
 function extractJson(text: string) {
   try {
+    // Attempt 1: Direct parse
     return JSON.parse(text);
   } catch (e) {
+    // Attempt 2: Extract from markdown code blocks
     const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
     if (match && match[1]) {
       try { return JSON.parse(match[1].trim()); } catch (inner) {}
     }
+    
+    // Attempt 3: Find the first { and last }
     const firstBrace = text.indexOf('{');
     const lastBrace = text.lastIndexOf('}');
     if (firstBrace !== -1 && lastBrace !== -1) {
@@ -93,6 +97,8 @@ function extractJson(text: string) {
         return JSON.parse(rawJson); 
       } catch (brace) {}
     }
+    
+    console.error("[AI-BRIDGE] Failed to parse JSON from response:", text);
     throw new Error("AI response was malformed. Please try again.");
   }
 }
@@ -144,7 +150,7 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
   if (context.error) throw new Error(context.error);
   
   let visionModel = context.model;
-  // Force vision-capable model if needed
+  // Force vision-capable model if current preference doesn't support it
   if (!context.model.includes('gpt-4o') && !context.model.includes('claude-3') && !context.model.includes('gemini-1.5')) {
     visionModel = "google/gemini-flash-1.5";
   }

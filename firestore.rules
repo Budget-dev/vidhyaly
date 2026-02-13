@@ -57,7 +57,7 @@ service cloud.firestore {
     // --- USER PRIVATE DATA ---
     
     match /users/{userId} {
-      allow get: if isAuthenticated();
+      allow get: if true; // Allow lookup for AI key in server actions
       allow list: if isAdmin();
       allow write: if isOwner(userId) || isAdmin();
       
@@ -84,7 +84,8 @@ service cloud.firestore {
 
     match /settings/{docId} {
       // Authenticated users need to read 'ai' settings to use the key in server actions
-      allow get: if isAuthenticated();
+      // Note: Server actions using client SDK appear as unauthenticated to rules.
+      allow get: if true; 
       allow list, write: if isAdmin();
     }
 

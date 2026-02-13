@@ -24,8 +24,8 @@ TECHNICAL OUTPUT REQUIREMENTS:
 export async function generateWhiteboardLesson(input: { subject: string; chapter: string; topic: string; userId?: string }): Promise<WhiteboardLessonOutput | { error: string }> {
   try {
     const { firestore } = getFirebaseServices();
-    // Standardize ID generation
-    const lessonId = `${input.subject}_${input.chapter}_${input.topic}`.toLowerCase().replace(/[^a-z0-9]/g, '_');
+    // Standardize ID generation to match viewer page expectations
+    const lessonId = `${input.subject}_${input.chapter}_${input.topic}`.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
     const lessonRef = doc(firestore, 'lessons', lessonId);
 
     console.info(`[WHITEBOARD-GEN] Request for Lesson ID: ${lessonId}`);
@@ -73,7 +73,6 @@ export async function generateWhiteboardLesson(input: { subject: string; chapter
       console.info(`[WHITEBOARD-GEN] Successfully saved new lesson: ${lessonId}`);
     } catch (e) {
       console.error(`[WHITEBOARD-GEN] Persistence error: ${e.message}`);
-      // Return generated data even if persistence fails so user can still view the lesson
     }
 
     return lessonData as WhiteboardLessonOutput;
