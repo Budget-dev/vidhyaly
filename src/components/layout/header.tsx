@@ -76,7 +76,7 @@ export function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
-  // Critical for fixing hydration mismatches with dynamic Auth state
+  // DEBT: Prevents hydration mismatch by ensuring dynamic UI only renders client-side
   useEffect(() => {
     setMounted(true);
   }, []);
@@ -93,7 +93,7 @@ export function Header() {
           <Logo />
         </div>
 
-        {/* Desktop Navigation - Deferred until mount to prevent Radix ID mismatches */}
+        {/* Desktop Navigation - Deferred until mount to prevent Radix ID desync */}
         {mounted && (
           <nav className="hidden flex-1 items-center justify-center gap-6 lg:flex">
             <DropdownMenu modal={false}>
@@ -213,15 +213,14 @@ export function Header() {
                       <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3 px-2">Student Arsenal</p>
                       <div className="grid grid-cols-1 gap-1">
                         {STUDENT_TOOLS.map((tool) => (
-                          <Link 
+                          <button 
                             key={tool.href} 
-                            href={tool.href} 
-                            onClick={() => setIsMobileMenuOpen(false)}
-                            className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
+                            onClick={() => navigateTo(tool.href)}
+                            className="flex w-full items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700 text-left"
                           >
                             <tool.icon className="h-4 w-4 text-[#8B5CF6]" />
                             {tool.label}
-                          </Link>
+                          </button>
                         ))}
                       </div>
                     </div>
@@ -229,28 +228,26 @@ export function Header() {
                       <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3 px-2">AI Companion</p>
                       <div className="grid grid-cols-1 gap-1">
                         {AI_FRIEND_TOOLS.map((tool) => (
-                          <Link 
+                          <button 
                             key={tool.href} 
-                            href={tool.href} 
-                            onClick={() => setIsMobileMenuOpen(false)}
-                            className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
+                            onClick={() => navigateTo(tool.href)}
+                            className="flex w-full items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700 text-left"
                           >
                             <tool.icon className="h-4 w-4 text-accent" />
                             {tool.label}
-                          </Link>
+                          </button>
                         ))}
                       </div>
                     </div>
                     <div>
                       <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3 px-2">Personal AI</p>
-                      <Link 
-                        href="/settings/ai" 
-                        onClick={() => setIsMobileMenuOpen(false)}
-                        className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
+                      <button 
+                        onClick={() => navigateTo('/settings/ai')}
+                        className="flex w-full items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700 text-left"
                       >
                         <Sparkles className="mr-2 h-4 w-4 text-[#8B5CF6]" />
                         AI Workspace
-                      </Link>
+                      </button>
                     </div>
                   </div>
                 </SheetContent>

@@ -10,19 +10,12 @@ import { signOut } from 'firebase/auth';
 
 // Strictly enforced Master Admin credentials - Sync with firestore.rules
 const ADMIN_EMAILS = ['venkateshchop14@gmail.com'];
-const ADMIN_UIDS = [
-  'fbkUi5oaNPe0tZdLJfkqivnuBHC3',
-  'QysLvISQJEYf0KSCv2mPWOFKoww2'
-];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading, auth } = useUser();
   const router = useRouter();
 
-  const isAdmin = user && (
-    (user.email && ADMIN_EMAILS.includes(user.email.toLowerCase())) ||
-    ADMIN_UIDS.includes(user.uid)
-  );
+  const isAdmin = user && user.email && ADMIN_EMAILS.includes(user.email.toLowerCase());
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -44,7 +37,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <ShieldAlert className="h-16 w-16 text-destructive mb-4" />
         <h1 className="text-3xl font-bold tracking-tighter uppercase">Restricted Access</h1>
         <p className="text-muted-foreground mt-2 max-w-md font-medium">
-          This workspace is reserved for master administrators. Please log in with your primary admin credentials to proceed.
+          This workspace is reserved for the master administrator. Please log in with the primary admin credentials to proceed.
         </p>
         <div className="flex gap-4 mt-8">
             <Button asChild variant="outline" className="font-bold">
