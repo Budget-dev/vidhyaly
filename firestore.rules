@@ -3,7 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Helper: Master Admin Check
-    // Recognizes specific UIDs and Emails for master administrative control
+    // Recognized UIDs: fbkUi5oaNPe0tZdLJfkqivnuBHC3, QysLvISQJEYf0KSCv2mPWOFKoww2
     function isAdmin() {
       return request.auth != null && (
         request.auth.uid == 'fbkUi5oaNPe0tZdLJfkqivnuBHC3' || 
@@ -18,16 +18,16 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
-    // --- GLOBAL READ ACCESS (Debugging & Demo Mode) ---
-    // Explicitly allow read for all collections to support unhindered learning
+    // --- GLOBAL READ ACCESS (MANDATORY FOR DEMO) ---
+    // Explicitly allow read for all collections to prevent client-side blockers
     match /{allPaths=**} {
       allow read: if true;
-      // Admins can write anywhere
+      // Admins can write anywhere in the system
       allow write: if isAdmin();
     }
 
     // --- USER DATA & PROFILE WRITES ---
-    // Even with global read, we keep writes scoped to the owner for privacy
+    // User-specific data remains write-restricted to the owner for integrity
     match /users/{userId} {
       allow write: if isOwner(userId);
       
