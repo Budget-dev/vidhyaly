@@ -69,13 +69,13 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       async (err: FirestoreError) => {
-        // More robust path extraction for error context
+        // Resolve more robust path extraction for error context
         let errorPath = 'unknown_collection';
         try {
           if ('path' in memoizedTargetRefOrQuery) {
             errorPath = (memoizedTargetRefOrQuery as CollectionReference).path;
           } else {
-            // Firestore Query objects often hide the path in internal properties
+            // Attempt to resolve path from internal query state
             const internalQuery = (memoizedTargetRefOrQuery as any)._query || (memoizedTargetRefOrQuery as any).query;
             if (internalQuery?.path?.segments) {
               errorPath = internalQuery.path.segments.join('/');

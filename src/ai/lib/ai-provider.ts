@@ -93,13 +93,12 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
   const targetModel = options?.model || context.model;
 
   try {
+    // OpenRouter requires explicit headers for some models to prevent "Clerk" auth errors or similar provider rejections
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${context.key}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://vidhyaly.com",
-        "X-Title": "Vidhyaly AI Platform"
+        "Content-Type": "application/json"
       },
       credentials: 'omit', 
       cache: 'no-store',
@@ -132,6 +131,7 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
   if (context.error) throw new Error(context.error);
   
   let visionModel = context.model;
+  // Auto-switch to vision model if the preferred model isn't vision-capable
   if (!context.model.includes('gpt-4o') && !context.model.includes('claude-3') && !context.model.includes('gemini-1.5')) {
     visionModel = "google/gemini-flash-1.5";
   }
@@ -141,9 +141,7 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
       method: "POST",
       headers: {
         "Authorization": `Bearer ${context.key}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://vidhyaly.com",
-        "X-Title": "Vidhyaly Vision"
+        "Content-Type": "application/json"
       },
       credentials: 'omit',
       cache: 'no-store',
