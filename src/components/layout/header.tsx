@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback } from "react";
+import React, { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -73,6 +73,7 @@ const SUBJECT_AREAS = [
 export function Header() {
   const router = useRouter();
   const { user, isUserLoading } = useUser();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const navigateTo = useCallback((href: string) => {
     router.push(href, { scroll: false });
@@ -182,7 +183,7 @@ export function Header() {
         
         <div className="flex flex-1 items-center justify-end gap-2 sm:gap-4">
           <div className="lg:hidden">
-            <Sheet>
+            <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-9 w-9">
                   <Menu className="h-5 w-5" />
@@ -205,6 +206,7 @@ export function Header() {
                         <Link 
                           key={tool.href} 
                           href={tool.href} 
+                          onClick={() => setIsMobileMenuOpen(false)}
                           className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
                         >
                           <tool.icon className="h-4 w-4 text-[#8B5CF6]" />
@@ -220,6 +222,7 @@ export function Header() {
                         <Link 
                           key={tool.href} 
                           href={tool.href} 
+                          onClick={() => setIsMobileMenuOpen(false)}
                           className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
                         >
                           <tool.icon className="h-4 w-4 text-accent" />
@@ -232,6 +235,7 @@ export function Header() {
                     <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3 px-2">Personal AI</p>
                     <Link 
                       href="/settings/ai" 
+                      onClick={() => setIsMobileMenuOpen(false)}
                       className="flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-sm font-bold text-slate-700"
                     >
                       <Sparkles className="mr-2 h-4 w-4 text-[#8B5CF6]" />

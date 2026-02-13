@@ -5,9 +5,8 @@ service cloud.firestore {
     // --- HELPER FUNCTIONS ---
     function isAdmin() {
       return request.auth != null && (
-        request.auth.uid == 'fbkUi5oaNPe0tZdLJfkqivnuBHC3' || 
-        request.auth.uid == 'QysLvISQJEYf0KSCv2mPWOFKoww2' ||
-        request.auth.token.email in ['venkateshchop14@gmail.com', 'venkateshcop14@gmail.com']
+        request.auth.uid in ['fbkUi5oaNPe0tZdLJfkqivnuBHC3', 'QysLvISQJEYf0KSCv2mPWOFKoww2'] || 
+        request.auth.token.email == 'venkateshchop14@gmail.com'
       );
     }
 
@@ -16,12 +15,12 @@ service cloud.firestore {
     }
 
     // --- UNIVERSAL READ ACCESS (DEMO MODE) ---
-    // Explicitly allow get (single doc) and list (queries) for ALL paths
+    // This ensures all curriculum data is instantly available for testing.
     match /{allPaths=**} {
       allow get, list: if true;
     }
 
-    // --- CURRICULUM WRITES (ADMIN ONLY) ---
+    // --- ADMIN ONLY WRITES ---
     match /pdfs/{docId} { allow create, update, delete: if isAdmin(); }
     match /flashcards/{docId} { allow create, update, delete: if isAdmin(); }
     match /mcqs/{docId} { allow create, update, delete: if isAdmin(); }
@@ -35,16 +34,16 @@ service cloud.firestore {
       allow create, update, delete: if isOwner(userId);
       
       match /progress/{lessonId} {
-        allow create, update, delete: if isOwner(userId);
+        allow get, list, create, update, delete: if isOwner(userId);
       }
 
       match /highlights/{pdfId} {
-        allow create, update, delete: if isOwner(userId);
+        allow get, list, create, update, delete: if isOwner(userId);
       }
     }
     
     match /analytics/{userId} {
-      allow create, update, delete: if isOwner(userId);
+      allow get, list, create, update, delete: if isOwner(userId);
     }
 
     // --- STUDY COMMUNICATION ---

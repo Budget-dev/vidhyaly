@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { ShieldAlert, Loader2, LayoutDashboard, Database, Layers, FileCheck, LogOut } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 
-const ADMIN_EMAILS = ['venkateshchop14@gmail.com', 'venkateshcop14@gmail.com'];
+const ADMIN_EMAILS = ['venkateshchop14@gmail.com'];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading, auth } = useUser();
