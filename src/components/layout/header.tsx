@@ -84,7 +84,7 @@ export function Header() {
   const isAdmin = useMemo(() => user?.email && ADMIN_EMAILS.includes(user.email), [user?.email]);
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 border-b bg-background/80 backdrop-blur-sm transition-all duration-300">
+    <header className="fixed top-0 left-0 right-0 z-50 border-b bg-background/80 backdrop-blur-sm transition-all duration-300" suppressHydrationWarning>
       <div className="container mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
         <div className="flex flex-1 items-center justify-start">
           <Logo />

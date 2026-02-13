@@ -3,7 +3,6 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Helper: Master Admin Check
-    // Recognized UIDs: fbkUi5oaNPe0tZdLJfkqivnuBHC3, QysLvISQJEYf0KSCv2mPWOFKoww2
     function isAdmin() {
       return request.auth != null && (
         request.auth.uid == 'fbkUi5oaNPe0tZdLJfkqivnuBHC3' || 
@@ -13,41 +12,39 @@ service cloud.firestore {
       );
     }
 
-    // Helper: Check if the user is accessing their own data
-    function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
-    }
-
     // --- GLOBAL READ ACCESS (MANDATORY FOR DEMO) ---
-    // Explicitly allow read for all collections to prevent client-side blockers
+    // This allows any user (auth or not) to read/query any collection.
     match /{allPaths=**} {
       allow read: if true;
-      // Admins can write anywhere in the system
+    }
+
+    // --- ADMIN WRITE ACCESS ---
+    // Admins can write to any document in the system.
+    match /{allPaths=**} {
       allow write: if isAdmin();
     }
 
-    // --- USER DATA & PROFILE WRITES ---
-    // User-specific data remains write-restricted to the owner for integrity
+    // --- USER DATA WRITES ---
+    // Specific rules for users saving their own progress/highlights.
     match /users/{userId} {
-      allow write: if isOwner(userId);
+      allow write: if request.auth != null && request.auth.uid == userId;
       
       match /progress/{lessonId} {
-        allow write: if isOwner(userId);
+        allow write: if request.auth != null && request.auth.uid == userId;
       }
 
       match /highlights/{pdfId} {
-        allow write: if isOwner(userId);
+        allow write: if request.auth != null && request.auth.uid == userId;
       }
     }
     
     match /analytics/{userId} {
-      allow write: if isOwner(userId);
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
 
     // --- STUDY COMMUNICATION ---
     match /group-messages/{messageId} {
         allow create: if request.auth != null;
-        allow delete: if isAdmin();
     }
   }
 }
