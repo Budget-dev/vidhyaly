@@ -1,24 +1,15 @@
 /**
- * @fileOverview An AI agent that answers questions about study guides.
- *
- * - answerQuestionsAboutStudyGuidesFlow - The Genkit flow definition.
+ * @fileOverview An AI agent that answers questions about study guides via OpenRouter.
  */
 
-import {ai} from '@/ai/genkit';
+import { ai } from '@/ai/genkit';
 import {
   AnswerQuestionsAboutStudyGuidesInputSchema,
   type AnswerQuestionsAboutStudyGuidesInput,
   AnswerQuestionsAboutStudyGuidesOutputSchema,
   type AnswerQuestionsAboutStudyGuidesOutput,
 } from '@/lib/types';
-
-const answerQuestionsAboutStudyGuidesPrompt = ai.definePrompt({
-  name: 'answerQuestionsAboutStudyGuidesPrompt',
-  input: {schema: AnswerQuestionsAboutStudyGuidesInputSchema},
-  output: {schema: AnswerQuestionsAboutStudyGuidesOutputSchema},
-  model: 'googleai/gemini-1.5-flash',
-  prompt: `You are an AI tutor helping students understand study guide content. Use the following study guide to answer the student's question.\n\nStudy Guide Content: {{{studyGuideContent}}}\n\nQuestion: {{{question}}}\n\nAnswer: `,
-});
+import { callOpenRouter } from '../lib/ai-provider';
 
 export const answerQuestionsAboutStudyGuidesFlow = ai.defineFlow(
   {
@@ -27,7 +18,18 @@ export const answerQuestionsAboutStudyGuidesFlow = ai.defineFlow(
     outputSchema: AnswerQuestionsAboutStudyGuidesOutputSchema,
   },
   async input => {
-    const {output} = await answerQuestionsAboutStudyGuidesPrompt(input);
-    return output!;
+    const messages = [
+      {
+        role: "system",
+        content: "You are an AI tutor helping students understand study guide content. Use the provided study guide to answer the student's question accurately in JSON format: {\"answer\": \"...\"}"
+      },
+      {
+        role: "user",
+        content: `Study Guide Content: ${input.studyGuideContent}\n\nQuestion: ${input.question}`
+      }
+    ];
+
+    const result = await callOpenRouter(messages, { userId: input.userId });
+    return { answer: result.answer || result.explanation || "I could not generate an answer based on the provided guide." } as AnswerQuestionsAboutStudyGuidesOutput;
   }
 );

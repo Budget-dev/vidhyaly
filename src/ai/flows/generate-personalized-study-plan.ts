@@ -1,32 +1,15 @@
 /**
- * @fileOverview Generates a personalized study plan based on user flashcards and learning goals.
- *
- * - generatePersonalizedStudyPlanFlow - The Genkit flow definition.
+ * @fileOverview Generates a personalized study plan via OpenRouter.
  */
 
-import {ai} from '@/ai/genkit';
+import { ai } from '@/ai/genkit';
 import {
   GeneratePersonalizedStudyPlanInputSchema,
   type GeneratePersonalizedStudyPlanInput,
   GeneratePersonalizedStudyPlanOutputSchema,
   type GeneratePersonalizedStudyPlanOutput,
 } from '@/lib/types';
-
-const prompt = ai.definePrompt({
-  name: 'generatePersonalizedStudyPlanPrompt',
-  input: {schema: GeneratePersonalizedStudyPlanInputSchema},
-  output: {schema: GeneratePersonalizedStudyPlanOutputSchema},
-  model: 'googleai/gemini-1.5-flash',
-  prompt: `You are an AI tutor designed to create personalized study plans for students.
-
-  Based on the provided flashcards and learning goals, create a detailed study plan that will help the student achieve their desired outcome.
-
-  Flashcards: {{{flashcards}}}
-  Learning Goals: {{{learningGoals}}}
-
-  Study Plan:
-  `,
-});
+import { callOpenRouter } from '../lib/ai-provider';
 
 export const generatePersonalizedStudyPlanFlow = ai.defineFlow(
   {
@@ -35,7 +18,18 @@ export const generatePersonalizedStudyPlanFlow = ai.defineFlow(
     outputSchema: GeneratePersonalizedStudyPlanOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
-    return output!;
+    const messages = [
+      {
+        role: "system",
+        content: "You are an AI tutor. Create a detailed, personalized study plan based on the student's flashcards and learning goals. Respond in JSON format: {\"studyPlan\": \"...\"}"
+      },
+      {
+        role: "user",
+        content: `Flashcards: ${JSON.stringify(input.flashcards)}\nLearning Goals: ${input.learningGoals}`
+      }
+    ];
+
+    const result = await callOpenRouter(messages, { userId: input.userId });
+    return { studyPlan: result.studyPlan || "Could not generate a plan at this time." } as GeneratePersonalizedStudyPlanOutput;
   }
 );

@@ -1,30 +1,15 @@
 /**
- * @fileOverview A flow that generates flashcards from text input.
- *
- * - generateFlashcardsFlow - The Genkit flow definition.
+ * @fileOverview A flow that generates flashcards from text input via OpenRouter.
  */
 
-import {ai} from '@/ai/genkit';
+import { ai } from '@/ai/genkit';
 import {
   GenerateFlashcardsInputSchema,
   type GenerateFlashcardsInput,
   GenerateFlashcardsOutputSchema,
   type GenerateFlashcardsOutput,
 } from '@/lib/types';
-
-const prompt = ai.definePrompt({
-  name: 'generateFlashcardsPrompt',
-  input: {schema: GenerateFlashcardsInputSchema},
-  output: {schema: GenerateFlashcardsOutputSchema},
-  model: 'googleai/gemini-1.5-flash',
-  prompt: `You are a helpful AI assistant that generates flashcards from a given text.
-
-  Given the following text:
-  {{text}}
-
-  Generate {{numberOfFlashcards}} flashcards from the text. Each flashcard should have a front and a back.
-  `,
-});
+import { callOpenRouter } from '../lib/ai-provider';
 
 export const generateFlashcardsFlow = ai.defineFlow(
   {
@@ -33,7 +18,20 @@ export const generateFlashcardsFlow = ai.defineFlow(
     outputSchema: GenerateFlashcardsOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
-    return output!;
+    const messages = [
+      {
+        role: "system",
+        content: `You are an expert educator. Generate ${input.numberOfFlashcards} flashcards from the text provided. 
+        Each flashcard must have a "front" (question) and a "back" (answer).
+        Respond ONLY with a JSON object: {"flashcards": [{"front": "...", "back": "..."}]}`
+      },
+      {
+        role: "user",
+        content: `Text: ${input.text}`
+      }
+    ];
+
+    const result = await callOpenRouter(messages, { userId: input.userId });
+    return { flashcards: result.flashcards || [] } as GenerateFlashcardsOutput;
   }
 );

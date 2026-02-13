@@ -42,7 +42,6 @@ export default function AIWorkspacePage() {
     }
   }, [user, isUserLoading, router]);
 
-  // STABLE REF: Memoized to prevent hook trigger loops
   const userRef = useMemo(() => {
     if (!user || !firestore) return null;
     return doc(firestore, 'users', user.uid);
@@ -52,7 +51,7 @@ export default function AIWorkspacePage() {
 
   const currentConfig = useMemo(() => {
     if (!userProfile) return { exists: false, maskedKey: 'None', preferredModel: 'openai/gpt-4o-mini', fullKey: '' };
-    const key = userProfile.geminiApiKey || '';
+    const key = userProfile.apiKey || userProfile.geminiApiKey || '';
     return {
       exists: !!key,
       fullKey: key,
@@ -75,19 +74,18 @@ export default function AIWorkspacePage() {
     
     setIsSaving(true);
     try {
-      const result = await validateOpenRouterKey(newKey.trim());
-      if (!result.success) throw new Error(result.warning || "Invalid API key.");
+      await validateOpenRouterKey(newKey.trim());
 
       await setDoc(userRef, {
         id: user.uid,
         email: user.email,
         username: user.displayName || 'Learner',
-        geminiApiKey: newKey.trim(),
+        apiKey: newKey.trim(), // Use standardized field name
         preferredModel: preferredModel,
         updatedAt: serverTimestamp(),
       }, { merge: true });
 
-      toast({ title: "Workspace Activated", description: "Your API key has been securely saved." });
+      toast({ title: "Workspace Activated", description: "Your OpenRouter key has been securely saved." });
       setNewKey('');
     } catch (error: any) {
       toast({ variant: "destructive", title: "Update Failed", description: error.message });
@@ -109,7 +107,7 @@ export default function AIWorkspacePage() {
       const result = await testKeyDiagnostics(keyToTest);
       setTestResult(result);
       if (result.success) {
-        toast({ title: "Test Passed!", description: "Server-to-AI communication is healthy." });
+        toast({ title: "Test Passed!", description: "Gateway communication is healthy." });
       } else {
         toast({ variant: "destructive", title: "Test Failed", description: result.error });
       }
@@ -125,7 +123,8 @@ export default function AIWorkspacePage() {
     setIsDeleting(true);
     try {
       await setDoc(userRef, {
-        geminiApiKey: deleteField(),
+        apiKey: deleteField(),
+        geminiApiKey: deleteField(), // Clean up legacy field too
         updatedAt: serverTimestamp(),
       }, { merge: true });
       toast({ title: "Key Removed", description: "Personal workspace disabled." });
@@ -142,7 +141,7 @@ export default function AIWorkspacePage() {
     <div className="container mx-auto max-w-2xl py-12 px-4">
       <div className="mb-10">
         <h1 className="text-3xl font-black tracking-tighter text-primary uppercase">AI Workspace</h1>
-        <p className="text-muted-foreground font-medium">Configure and verify your personal AI credentials.</p>
+        <p className="text-muted-foreground font-medium">Configure your OpenRouter API credentials.</p>
       </div>
 
       <div className="grid gap-8 pb-32">
@@ -174,10 +173,10 @@ export default function AIWorkspacePage() {
             <CardFooter className="bg-red-50/50 border-t border-red-100 p-4 justify-between">
                 <Button variant="outline" size="sm" onClick={runConnectivityTest} disabled={isTesting} className="font-bold">
                     {isTesting ? <Loader2 className="h-3 w-3 animate-spin mr-2" /> : <Activity className="h-3 w-3 mr-2 text-primary" />}
-                    Test Saved Key
+                    Test Key
                 </Button>
                 <Button variant="ghost" size="sm" onClick={handleRemoveKey} disabled={isDeleting} className="text-red-600 hover:text-red-700 hover:bg-red-100 font-bold">
-                    <Trash2 className="h-3 w-3 mr-2" /> Disconnect Key
+                    <Trash2 className="h-3 w-3 mr-2" /> Disconnect
                 </Button>
             </CardFooter>
           )}
@@ -187,9 +186,9 @@ export default function AIWorkspacePage() {
           <CardHeader>
             <CardTitle className="text-lg font-bold flex items-center gap-2">
                 <Zap className="h-5 w-5 text-amber-500 fill-amber-500" />
-                Connect Personal Key
+                Connect OpenRouter Key
             </CardTitle>
-            <CardDescription className="font-medium">Update or replace your OpenRouter API key.</CardDescription>
+            <CardDescription className="font-medium">Enter your personal OpenRouter API key to power AI features.</CardDescription>
           </CardHeader>
           <form onSubmit={handleSave}>
             <CardContent className="space-y-6">
@@ -223,9 +222,9 @@ export default function AIWorkspacePage() {
               <Button type="button" variant="outline" onClick={runConnectivityTest} disabled={isTesting || !newKey.trim()} className="h-12 font-bold flex-1">
                   {isTesting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Test Probe"}
               </Button>
-              <Button type="submit" disabled={isSaving || !newKey.trim()} className="h-12 bg-[#8B5CF6] hover:bg-[#7C3AED] shadow-xl font-black uppercase tracking-widest text-xs flex-[2]">
+              <Button type="submit" disabled={isSaving || !newKey.trim()} className="h-12 bg-primary hover:bg-slate-800 shadow-xl font-black uppercase tracking-widest text-xs flex-[2]">
                   {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-2 h-4 w-4" />}
-                  Validate & Save
+                  Save Workspace
               </Button>
             </CardFooter>
           </form>
@@ -246,7 +245,7 @@ export default function AIWorkspacePage() {
               </div>
               {!testResult.success && (
                 <div className="p-3 bg-white rounded-lg border border-red-100 text-xs font-bold text-red-700 leading-relaxed">
-                  <span className="text-[10px] text-red-400 block mb-1">PROVIDER ERROR:</span>
+                  <span className="text-[10px] text-red-400 block mb-1">ERROR:</span>
                   {testResult.error}
                 </div>
               )}

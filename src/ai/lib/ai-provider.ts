@@ -14,7 +14,8 @@ async function getAIContext(userId?: string) {
       const userSnap = await getDoc(doc(firestore, 'users', userId));
       if (userSnap.exists()) {
         const data = userSnap.data();
-        const userKey = data.geminiApiKey || data.apiKey;
+        // Support both legacy and new field names
+        const userKey = data.apiKey || data.geminiApiKey || data.openRouterKey;
         if (userKey && typeof userKey === 'string' && userKey.trim().length > 10) {
           console.info(`[AI-BRIDGE] Using User Workspace Key for: ${userId}`);
           return { 
@@ -34,7 +35,7 @@ async function getAIContext(userId?: string) {
     const configSnap = await getDoc(doc(firestore, 'settings', 'ai'));
     if (configSnap.exists()) {
       const data = configSnap.data();
-      const globalKey = data.apiKey || data.geminiApiKey || data.api_key; 
+      const globalKey = data.apiKey || data.geminiApiKey || data.api_key || data.openRouterKey; 
       if (globalKey && globalKey.trim().length > 10) {
         console.info("[AI-BRIDGE] Using Global Settings Key from Firestore");
         return { 
@@ -44,7 +45,7 @@ async function getAIContext(userId?: string) {
         };
       }
     } else {
-      console.info("[AI-BRIDGE] Global settings document 'settings/ai' not found.");
+      console.warn("[AI-BRIDGE] Global settings document 'settings/ai' not found in Firestore.");
     }
   } catch (e: any) {
     console.warn(`[AI-BRIDGE] Global key lookup error: ${e.message}`);
@@ -64,7 +65,7 @@ async function getAIContext(userId?: string) {
       key: '', 
       model: "openai/gpt-4o-mini",
       source: 'None',
-      error: "AI SERVICES UNAVAILABLE: No API key detected. Admin: Please save a key in Admin Workspace (settings/ai) or set OPENROUTER_API_KEY environment variable."
+      error: "AI SERVICES UNAVAILABLE: No API key detected. Admin: Please save an OpenRouter key in Admin Workspace (settings/ai) or set OPENROUTER_API_KEY environment variable."
     };
   }
 

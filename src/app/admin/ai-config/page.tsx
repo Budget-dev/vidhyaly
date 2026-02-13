@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Globe, Database, Loader2, FileUp, Trash2 } from 'lucide-react';
+import { Globe, Database, Loader2, FileUp, Trash2, Zap } from 'lucide-react';
 import { getFirebaseServices } from '@/firebase/config';
 import { doc, setDoc, serverTimestamp, writeBatch, collection, addDoc, query, orderBy, deleteDoc } from 'firebase/firestore';
 import { useCollection } from '@/firebase/firestore/use-collection';
@@ -20,7 +20,6 @@ const AVAILABLE_MODELS = [
   { value: 'openai/gpt-4o', label: 'GPT-4o' },
   { value: 'anthropic/claude-3.5-sonnet', label: 'Claude 3.5 Sonnet' },
   { value: 'google/gemini-flash-1.5', label: 'Gemini 1.5 Flash' },
-  { value: 'google/gemini-pro-1.5', label: 'Gemini 1.5 Pro' },
 ];
 
 const SUBJECTS = ['Biology', 'Physics', 'Chemistry'];
@@ -65,7 +64,7 @@ export default function AIConfigPage() {
       } else {
         const userRef = doc(firestore, 'users', user.uid);
         const updateData = {
-          geminiApiKey: newKey.trim(),
+          apiKey: newKey.trim(),
           preferredModel: preferredModel,
           updatedAt: serverTimestamp(),
         };
@@ -79,8 +78,8 @@ export default function AIConfigPage() {
       }
 
       toast({
-        title: isGlobal ? "Global Config Updated" : "Workspace Saved",
-        description: `Your settings are now active.`,
+        title: isGlobal ? "Global Config Updated" : "Personal Workspace Saved",
+        description: `OpenRouter settings are now active.`,
       });
       setNewKey('');
     } catch (error: any) {
@@ -103,7 +102,6 @@ export default function AIConfigPage() {
 
     setIsUploadingPdf(true);
     try {
-      // ENSURE CAPITALIZATION: Important for subject filtering routes
       const capitalizedSubject = pdfSubject.charAt(0).toUpperCase() + pdfSubject.slice(1).toLowerCase();
       
       await addDoc(collection(firestore, 'pdfs'), {
@@ -174,12 +172,15 @@ export default function AIConfigPage() {
       <div className="grid gap-8">
         <Card className="shadow-soft">
           <CardHeader>
-            <CardTitle>AI Provider Settings</CardTitle>
-            <CardDescription>Configure the global OpenRouter gateway key.</CardDescription>
+            <CardTitle className="flex items-center gap-2">
+              <Zap className="h-5 w-5 text-amber-500 fill-amber-500" />
+              OpenRouter Manager
+            </CardTitle>
+            <CardDescription>Configure the global OpenRouter gateway key for AI services.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="admin-api-key">OpenRouter API Key</Label>
+              <Label htmlFor="admin-api-key">API Key</Label>
               <Input 
                 id="admin-api-key"
                 type="password" 
@@ -246,7 +247,7 @@ export default function AIConfigPage() {
               </div>
               <Button type="submit" disabled={isUploadingPdf} className="w-full font-bold h-12 shadow-lg">
                 {isUploadingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileUp className="mr-2 h-4 w-4" />}
-                Publish to Subject Path
+                Publish to Library
               </Button>
 
               <div className="pt-6 border-t mt-6">
