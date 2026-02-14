@@ -23,12 +23,13 @@ async function getAIContext(userId?: string) {
       const userSnap = await getDoc(doc(firestore, 'users', userId));
       if (userSnap.exists()) {
         const data = userSnap.data();
-        // Check all common field variations for maximum compatibility
+        // Check all common field variations
         const userKey = data.apiKey || data.openRouterKey || data.api_key || data.geminiApiKey || data.token;
         if (userKey && typeof userKey === 'string' && userKey.trim().length > 10) {
-          console.info(`[AI-BRIDGE] SUCCESS: Using User Workspace Key (...${userKey.trim().substring(userKey.trim().length - 4)})`);
+          const trimmed = userKey.trim();
+          console.info(`[AI-BRIDGE] SUCCESS: Using User Workspace Key (...${trimmed.substring(trimmed.length - 4)})`);
           return { 
-            key: userKey.trim(), 
+            key: trimmed, 
             model: data.preferredModel || "openai/gpt-4o-mini",
             source: 'User Workspace'
           };
@@ -41,28 +42,28 @@ async function getAIContext(userId?: string) {
 
   // 2. Try Admin Global Key (Admin Workspace > settings/ai)
   try {
-    const configSnap = await getDoc(doc(firestore, 'settings', 'ai'));
+    const globalRef = doc(firestore, 'settings', 'ai');
+    const configSnap = await getDoc(globalRef);
+    
     if (configSnap.exists()) {
       const data = configSnap.data();
-      
-      // LOG DATA KEYS (Safe debugging)
-      console.info(`[AI-BRIDGE] Global doc found. Fields available: ${Object.keys(data).join(', ')}`);
       
       // Look for any field that looks like an API key
       const globalKey = data.apiKey || data.api_key || data.openRouterKey || data.geminiApiKey || data.token; 
       
-      if (globalKey && globalKey.trim().length > 10) {
-        console.info(`[AI-BRIDGE] SUCCESS: Using Global System Key (...${globalKey.trim().substring(globalKey.trim().length - 4)})`);
+      if (globalKey && typeof globalKey === 'string' && globalKey.trim().length > 10) {
+        const trimmed = globalKey.trim();
+        console.info(`[AI-BRIDGE] SUCCESS: Resolved Global Key from Firestore (...${trimmed.substring(trimmed.length - 4)})`);
         return { 
-          key: globalKey.trim(), 
+          key: trimmed, 
           model: data.preferredModel || "openai/gpt-4o-mini",
           source: 'Global Settings'
         };
       } else {
-        console.warn("[AI-BRIDGE] Global doc exists but key field is empty or invalid.");
+        console.warn(`[AI-BRIDGE] Global document found at '${globalRef.path}' but key is empty or too short.`);
       }
     } else {
-      console.warn("[AI-BRIDGE] Global document 'settings/ai' NOT FOUND in Firestore.");
+      console.warn(`[AI-BRIDGE] Global document 'settings/ai' NOT FOUND. Please ensure you saved a key in the Admin Workspace.`);
     }
   } catch (e: any) {
     console.error(`[AI-BRIDGE] Global fetch error: ${e.message}`);
@@ -188,7 +189,7 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
   }
 
   try {
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    const response = await fetch("https://openrouter.ai/v1/chat/completions", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${context.key}`,

@@ -46,10 +46,13 @@ export function AIStatusBanner() {
   }, [user?.uid, !!firestore]);
 
   const { data: userProfile } = useDoc(userRef);
-  const hasPersonalKey = !!userProfile?.geminiApiKey;
+  
+  // Check for any field that might store a personal key
+  const hasPersonalKey = !!(userProfile?.apiKey || userProfile?.geminiApiKey || userProfile?.openRouterKey);
 
   const performCheck = useCallback(async () => {
     const now = Date.now();
+    // Throttle checks to once per minute per session to avoid noise
     if (!user || isChecking.current || (now - lastProbeTime.current < 60000)) return;
     
     isChecking.current = true;
@@ -65,7 +68,8 @@ export function AIStatusBanner() {
       } else {
         setStatus('error');
         
-        // Logical Gate: Only show connection modal on specific AI pages
+        // Logical Gate: Only show "Busy" modal if on an AI page AND they don't have a personal workspace
+        // This prevents annoying standard users if the system key is just failing a probe.
         const isOnAIPage = AI_TOOL_ROUTES.some(route => pathname?.startsWith(route));
         
         if (isOnAIPage && !hasPersonalKey) {
@@ -80,7 +84,7 @@ export function AIStatusBanner() {
             localStorage.setItem(DATE_KEY, today);
           }
 
-          // Limit: Only show the annoying modal twice a day
+          // Limit: Only show the modal twice a day
           if (countToday < 2) {
             setIsModalOpen(true);
             localStorage.setItem(COUNT_KEY, (countToday + 1).toString());
@@ -118,14 +122,16 @@ export function AIStatusBanner() {
             status === 'success' ? "success" : status === 'error' ? "error" : "loading"
           )}>
             <div className="icon-container">
-              {status === 'loading' ? <Loader2 className="h-5 w-5 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />}
+              {status === 'loading' ? <Loader2 className="h-5 w-5 animate-spin" /> : status === 'success' ? <CheckCircle2 className="h-5 w-5" /> : <AlertTriangle className="h-5 w-5" />}
             </div>
             <div className="message-text-container">
               <p className="message-text flex items-center gap-2">
-                AI Engine Online
+                {status === 'error' ? 'AI Engine Standby' : 'AI Engine Online'}
                 {hasPersonalKey && <span className="text-[9px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full flex items-center gap-1 border border-green-200 font-black"><ShieldCheck className="h-2.5 w-2.5" /> Workspace</span>}
               </p>
-              <p className="sub-text">Connected to OpenRouter gateway</p>
+              <p className="sub-text">
+                {status === 'error' ? 'Check configuration in workspace' : 'Connected to OpenRouter gateway'}
+              </p>
             </div>
             <X className="cross-icon h-4 w-4 shrink-0" onClick={() => setIsVisible(false)} />
           </div>
@@ -137,25 +143,25 @@ export function AIStatusBanner() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3 text-red-600 font-black uppercase tracking-tight">
               <AlertTriangle className="h-6 w-6" />
-              AI Gateway Busy
+              AI Gateway Alert
             </DialogTitle>
             <DialogDescription className="pt-4 text-base font-medium leading-relaxed text-slate-600">
-              The shared community AI limits have been reached. To continue your study session without interruption, please connect your personal API key.
+              The AI service is currently unavailable. This is usually due to missing or invalid credentials in the system settings.
             </DialogDescription>
           </DialogHeader>
           
           <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3 my-4">
             <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400">Resolution Path:</h4>
             <ol className="text-sm font-bold text-slate-700 space-y-2 list-decimal list-inside">
-              <li>Get a free/paid key from <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer" className="text-primary underline">OpenRouter.ai</a></li>
-              <li>Save it in your <Link href="/settings/ai" className="text-[#8B5CF6] underline">AI Workspace</Link></li>
+              <li>Ensure an API key is saved in the <Link href="/admin/ai-config" className="text-primary underline">Admin Workspace</Link></li>
+              <li>Or provide your own key in <Link href="/settings/ai" className="text-[#8B5CF6] underline">Personal Settings</Link></li>
             </ol>
           </div>
 
           <DialogFooter className="sm:justify-between gap-3">
-            <Button variant="ghost" onClick={() => setIsModalOpen(false)} className="font-bold h-12">Maybe Later</Button>
+            <Button variant="ghost" onClick={() => setIsModalOpen(false)} className="font-bold h-12">Close</Button>
             <Button asChild className="bg-primary hover:bg-slate-800 font-black uppercase tracking-widest text-[10px] h-12 px-6 rounded-xl shadow-lg">
-              <Link href="/settings/ai"><Zap className="mr-2 h-4 w-4 fill-current" /> Activate Workspace</Link>
+              <Link href="/settings/ai"><Zap className="mr-2 h-4 w-4 fill-current" /> Workspace Settings</Link>
             </Button>
           </DialogFooter>
         </DialogContent>
