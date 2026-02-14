@@ -7,7 +7,6 @@ import { neetBiologyMCQs } from '@/lib/neet-biology-mcqs-seed';
 
 /**
  * Performs a comprehensive connectivity diagnostic for an OpenRouter key.
- * Returns detailed response data for debugging.
  */
 export async function testKeyDiagnostics(apiKey: string) {
   if (!apiKey || apiKey.length < 10) {
@@ -54,13 +53,13 @@ export async function testKeyDiagnostics(apiKey: string) {
     return { 
       success: false, 
       status: 0, 
-      error: error.message || "Network/Fetch failure during diagnostic probe." 
+      error: error.message || "Network failure during diagnostic probe." 
     };
   }
 }
 
 /**
- * Lightweight validation for save-time checks.
+ * Validation for save-time checks.
  */
 export async function validateOpenRouterKey(apiKey: string) {
   const result = await testKeyDiagnostics(apiKey);
@@ -74,7 +73,7 @@ export async function validateOpenRouterKey(apiKey: string) {
 }
 
 /**
- * Fetches the current AI configuration for a user, including global fallback status.
+ * Fetches the current AI configuration dynamically from Firestore.
  */
 export async function getUserAIConfig(userId: string) {
   const { firestore } = getFirebaseServices();
@@ -85,8 +84,8 @@ export async function getUserAIConfig(userId: string) {
     const data = snap.exists() ? snap.data() : {};
     const globalData = globalSnap.exists() ? globalSnap.data() : {};
     
-    // Support standard 'apiKey' first, fallback to legacy
-    const key = data.apiKey || data.geminiApiKey || data.api_key || '';
+    // Priority: apiKey field
+    const key = data.apiKey || data.api_key || '';
     const globalKey = globalData.apiKey || globalData.api_key || '';
     
     const hasGlobal = !!(globalKey && globalKey.length > 10);
