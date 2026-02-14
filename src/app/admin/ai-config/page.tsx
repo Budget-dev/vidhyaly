@@ -14,6 +14,7 @@ import { getFirebaseServices } from '@/firebase/config';
 import { doc, setDoc, serverTimestamp, writeBatch, collection, addDoc, query, orderBy, deleteDoc } from 'firebase/firestore';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { StudyPDF } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 const AVAILABLE_MODELS = [
   { value: 'openai/gpt-4o-mini', label: 'GPT-4o Mini' },
