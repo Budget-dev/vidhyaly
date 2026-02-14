@@ -1,13 +1,13 @@
 /**
  * @fileOverview Hardened AI Provider Bridge for OpenRouter.
- * Implements dynamic Firestore-only key resolution with zero reliance on Env variables.
+ * Implements dynamic Firestore-only key resolution with User-First priority.
  */
 import { getFirebaseServices } from '@/firebase/config';
 import { doc, getDoc } from 'firebase/firestore';
 
 /**
  * Resolves the AI API Key dynamically from Firestore.
- * This is a server-side only operation ("use server").
+ * Priority: 1. User Workspace Key, 2. Global Admin Key.
  */
 async function getAIContext(userId?: string) {
   const { firestore, firebaseApp } = getFirebaseServices();
@@ -38,18 +38,14 @@ async function getAIContext(userId?: string) {
     }
   }
 
-  // 2. DYNAMIC LOOKUP: Global Admin Key (Single Source of Truth)
+  // 2. DYNAMIC LOOKUP: Global Admin Key (Fallback)
   try {
     const globalPath = 'settings/ai';
     const globalRef = doc(firestore, globalPath);
-    console.info(`[AI-DB-FETCH] Fetching Global Document: ${globalPath}`);
     const configSnap = await getDoc(globalRef);
     
     if (configSnap.exists()) {
       const data = configSnap.data();
-      const availableFields = Object.keys(data);
-      console.info(`[AI-DB-FETCH] Document Found. Fields present: [${availableFields.join(', ')}]`);
-      
       const globalKey = data.apiKey || data.api_key || data.token; 
       
       if (globalKey && typeof globalKey === 'string' && globalKey.trim().length > 10) {
@@ -60,11 +56,7 @@ async function getAIContext(userId?: string) {
           model: data.preferredModel || "openai/gpt-4o-mini",
           source: 'Global Settings'
         };
-      } else {
-        console.error(`[AI-DB-FETCH] FATAL: Global document found but 'apiKey' field is missing or too short.`);
       }
-    } else {
-      console.error(`[AI-DB-FETCH] FATAL: Global document 'settings/ai' does not exist in Firestore.`);
     }
   } catch (e: any) {
     console.error(`[AI-DB-FETCH] CRITICAL ERROR during Firestore fetch: ${e.message}`);
