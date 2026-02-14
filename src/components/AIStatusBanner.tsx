@@ -125,11 +125,11 @@ export function AIStatusBanner() {
               {status === 'loading' ? <Loader2 className="h-5 w-5 animate-spin" /> : status === 'success' ? <CheckCircle2 className="h-5 w-5" /> : <AlertTriangle className="h-5 w-5" />}
             </div>
             <div className="message-text-container">
-              <p className="message-text flex items-center gap-2">
+              <p className="message-text flex items-center gap-2 text-sm">
                 {status === 'error' ? 'AI Engine Standby' : 'AI Engine Online'}
-                {hasPersonalKey && <span className="text-[9px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full flex items-center gap-1 border border-green-200 font-black"><ShieldCheck className="h-2.5 w-2.5" /> Workspace</span>}
+                {hasPersonalKey && <span className="text-[9px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full flex items-center gap-1 border border-green-200 font-black uppercase tracking-tight"><ShieldCheck className="h-2.5 w-2.5" /> Workspace</span>}
               </p>
-              <p className="sub-text">
+              <p className="sub-text text-[10px] opacity-80">
                 {status === 'error' ? 'Check configuration in workspace' : 'Connected to OpenRouter gateway'}
               </p>
             </div>

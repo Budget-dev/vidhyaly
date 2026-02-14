@@ -47,6 +47,7 @@ async function getAIContext(userId?: string) {
     
     if (configSnap.exists()) {
       const data = configSnap.data();
+      console.info(`[AI-BRIDGE] Global document found at '${globalRef.path}'. Fields: ${Object.keys(data).join(', ')}`);
       
       // Look for any field that looks like an API key
       const globalKey = data.apiKey || data.api_key || data.openRouterKey || data.geminiApiKey || data.token; 
@@ -60,10 +61,10 @@ async function getAIContext(userId?: string) {
           source: 'Global Settings'
         };
       } else {
-        console.warn(`[AI-BRIDGE] Global document found at '${globalRef.path}' but key is empty or too short.`);
+        console.warn(`[AI-BRIDGE] Global document found but 'apiKey' field is missing or invalid.`);
       }
     } else {
-      console.warn(`[AI-BRIDGE] Global document 'settings/ai' NOT FOUND. Please ensure you saved a key in the Admin Workspace.`);
+      console.warn(`[AI-BRIDGE] Global document 'settings/ai' NOT FOUND in project '${projectId}'.`);
     }
   } catch (e: any) {
     console.error(`[AI-BRIDGE] Global fetch error: ${e.message}`);
@@ -86,7 +87,7 @@ async function getAIContext(userId?: string) {
   }
 
   // FATAL: No key found
-  const errorMsg = `AI SERVICES UNAVAILABLE: No API key detected in Firestore (settings/ai) or Env. Please check Admin Workspace.`;
+  const errorMsg = `AI SERVICES UNAVAILABLE: No valid API key detected in Firestore (settings/ai) or Env variables for project '${projectId}'.`;
   console.error(`[AI-BRIDGE] FATAL: ${errorMsg}`);
   
   return { 
