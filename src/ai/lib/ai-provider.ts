@@ -13,20 +13,19 @@ async function getAIContext(userId?: string) {
   const { firestore, firebaseApp } = getFirebaseServices();
   const projectId = firebaseApp.options.projectId;
   
-  console.info(`[AI-DB-FETCH] Initializing resolution for Project: ${projectId}`);
+  console.info(`[AI-DB-FETCH] --- Diagnostic Probe Start (Project: ${projectId}) ---`);
 
   // 1. DYNAMIC LOOKUP: User Workspace Key (Personal)
   if (userId) {
     try {
-      console.info(`[AI-DB-FETCH] Probing user workspace: users/${userId}`);
-      const userSnap = await getDoc(doc(firestore, 'users', userId));
+      const userRef = doc(firestore, 'users', userId);
+      const userSnap = await getDoc(userRef);
       if (userSnap.exists()) {
         const data = userSnap.data();
-        // Standardized lookup
         const userKey = data.apiKey || data.api_key;
         if (userKey && typeof userKey === 'string' && userKey.trim().length > 10) {
           const trimmed = userKey.trim();
-          console.info(`[AI-DB-FETCH] SUCCESS: Resolved User Key (...${trimmed.substring(trimmed.length - 4)})`);
+          console.info(`[AI-DB-FETCH] SUCCESS: Found User Key (...${trimmed.substring(trimmed.length - 4)})`);
           return { 
             key: trimmed, 
             model: data.preferredModel || "openai/gpt-4o-mini",
@@ -35,46 +34,45 @@ async function getAIContext(userId?: string) {
         }
       }
     } catch (e: any) {
-      console.warn(`[AI-DB-FETCH] User lookup skipped or failed: ${e.message}`);
+      console.warn(`[AI-DB-FETCH] User lookup diagnostic: ${e.message}`);
     }
   }
 
-  // 2. DYNAMIC LOOKUP: Global Admin Key (Source of Truth)
+  // 2. DYNAMIC LOOKUP: Global Admin Key (Single Source of Truth)
   try {
     const globalPath = 'settings/ai';
-    console.info(`[AI-DB-FETCH] Probing global config: ${globalPath}`);
     const globalRef = doc(firestore, globalPath);
+    console.info(`[AI-DB-FETCH] Fetching Global Document: ${globalPath}`);
     const configSnap = await getDoc(globalRef);
     
     if (configSnap.exists()) {
       const data = configSnap.data();
-      const fields = Object.keys(data);
-      console.info(`[AI-DB-FETCH] Document found. Available fields: [${fields.join(', ')}]`);
+      const availableFields = Object.keys(data);
+      console.info(`[AI-DB-FETCH] Document Found. Fields present: [${availableFields.join(', ')}]`);
       
-      // Explicitly check the requested 'apiKey' field
-      const globalKey = data.apiKey || data.api_key; 
+      const globalKey = data.apiKey || data.api_key || data.token; 
       
       if (globalKey && typeof globalKey === 'string' && globalKey.trim().length > 10) {
         const trimmed = globalKey.trim();
-        console.info(`[AI-DB-FETCH] SUCCESS: Resolved Global API Key from Firestore (...${trimmed.substring(trimmed.length - 4)})`);
+        console.info(`[AI-DB-FETCH] SUCCESS: Resolved Global Key from Firestore (...${trimmed.substring(trimmed.length - 4)})`);
         return { 
           key: trimmed, 
           model: data.preferredModel || "openai/gpt-4o-mini",
           source: 'Global Settings'
         };
       } else {
-        console.error(`[AI-DB-FETCH] FATAL: Global document found but 'apiKey' field is missing or invalid.`);
+        console.error(`[AI-DB-FETCH] FATAL: Global document found but 'apiKey' field is missing or too short.`);
       }
     } else {
-      console.error(`[AI-DB-FETCH] FATAL: Global document 'settings/ai' NOT FOUND in database.`);
+      console.error(`[AI-DB-FETCH] FATAL: Global document 'settings/ai' does not exist in Firestore.`);
     }
   } catch (e: any) {
-    console.error(`[AI-DB-FETCH] ERROR during Firestore fetch: ${e.message}`);
+    console.error(`[AI-DB-FETCH] CRITICAL ERROR during Firestore fetch: ${e.message}`);
   }
 
-  // 3. NO KEY FOUND - Throwing hard error as requested (No Env Fallback)
-  const errorMsg = "AI SERVICES UNAVAILABLE - NO KEY IN DATABASE. Please save an OpenRouter key in the Admin Workspace.";
-  console.error(`[AI-DB-FETCH] FATAL: ${errorMsg}`);
+  // 3. NO KEY FOUND
+  const errorMsg = "AI SERVICES UNAVAILABLE - NO KEY IN DATABASE. Admin: Please save your OpenRouter key in settings/ai.";
+  console.error(`[AI-DB-FETCH] --- Diagnostic Probe End (FAILURE) ---`);
   
   return { 
     key: '', 

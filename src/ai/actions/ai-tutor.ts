@@ -5,7 +5,7 @@ import type { AITutorInput, AITutorOutput } from '@/lib/types';
 
 /**
  * Server Action for AI Tutor.
- * Returns a conversational error object instead of throwing to prevent 500 status codes.
+ * Surfaces specific configuration errors to the student for easier troubleshooting.
  */
 export async function askAITutor(
   input: AITutorInput
@@ -14,28 +14,28 @@ export async function askAITutor(
     const result = await aiTutorFlow(input);
     return result;
   } catch (error: any) {
-    console.error("[AI-TUTOR] Action Error:", error.message);
+    console.error("[AI-TUTOR] Action Level Error:", error.message);
     
-    // Surface the actual database/provider error to the user for transparent debugging
-    const isDbError = error.message.includes('NO KEY IN DATABASE');
-    const isAuthError = error.message.includes('REJECTED KEY') || error.message.includes('AUTH ERROR');
+    // Categorize errors for helpful user feedback
+    const isDbMissing = error.message.includes('NO KEY IN DATABASE');
+    const isProviderRejected = error.message.includes('REJECTED KEY') || error.message.includes('AUTH ERROR');
     
-    if (isDbError) {
+    if (isDbMissing) {
       return {
-        answer: "Academic Node Alert: AI SERVICES UNAVAILABLE. No API key was found in the database. Please contact an administrator to configure the 'settings/ai' document.",
+        answer: "Academic Node Config Alert: No API key found in the database. Admin: Please save an OpenRouter key in the Admin Workspace.",
         mindmapData: undefined
       };
     }
 
-    if (isAuthError) {
+    if (isProviderRejected) {
       return {
-        answer: `Academic Node Alert: The API key in the database was rejected by OpenRouter. Error details: ${error.message}.`,
+        answer: `Academic Node Auth Alert: The saved API key was rejected by OpenRouter. Details: ${error.message}.`,
         mindmapData: undefined
       };
     }
     
     return {
-      answer: `Academic Node Error: ${error.message || "I encountered an unexpected issue while communicating with the AI gateway. Please try again."}`,
+      answer: `Academic Node Error: ${error.message || "I encountered an unexpected connection issue with the AI gateway."}`,
       mindmapData: undefined
     };
   }

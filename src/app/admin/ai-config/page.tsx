@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Globe, Database, Loader2, FileUp, Trash2, Zap, ShieldCheck, CheckCircle2, Activity, RefreshCw } from 'lucide-react';
+import { Globe, Database, Loader2, FileUp, Trash2, Zap, ShieldCheck, CheckCircle2, Activity, RefreshCw, AlertCircle } from 'lucide-react';
 import { getFirebaseServices } from '@/firebase/config';
 import { doc, setDoc, serverTimestamp, writeBatch, collection, addDoc, query, orderBy, deleteDoc } from 'firebase/firestore';
 import { useCollection } from '@/firebase/firestore/use-collection';
@@ -51,6 +51,7 @@ export default function AIConfigPage() {
     if (user) {
       const config = await getUserAIConfig(user.uid);
       setCurrentConfig(config);
+      toast({ title: "Database Probed", description: config.exists ? "Active key detected." : "No valid key found." });
     }
   };
 
@@ -68,39 +69,25 @@ export default function AIConfigPage() {
       if (isGlobal) {
         const globalRef = doc(firestore, 'settings', 'ai');
         const globalData = {
-          apiKey: newKey.trim(), // Force standardized field name
+          apiKey: newKey.trim(),
           preferredModel: preferredModel,
           updatedAt: serverTimestamp(),
           updatedBy: user.uid
         };
         await setDoc(globalRef, globalData, { merge: true });
-      } else {
-        const userRef = doc(firestore, 'users', user.uid);
-        const updateData = {
-          apiKey: newKey.trim(), // Force standardized field name
-          preferredModel: preferredModel,
-          updatedAt: serverTimestamp(),
-        };
-
-        await setDoc(userRef, {
-          id: user.uid,
-          username: user.displayName || 'Learner',
-          email: user.email,
-          ...updateData
-        }, { merge: true });
       }
 
       toast({
-        title: isGlobal ? "Global Key Activated" : "Personal Key Saved",
-        description: `Database updated with standardized 'apiKey' field.`,
+        title: "Global Key Activated",
+        description: `Successfully stored in 'settings/ai' under 'apiKey'.`,
       });
       setNewKey('');
       await refreshConfig();
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Authorization Failed",
-        description: error.message || "Ensure key is valid.",
+        title: "Validation Error",
+        description: error.message || "Ensure the key is active on OpenRouter.",
       });
     } finally {
       setIsSaving(false);
@@ -109,10 +96,7 @@ export default function AIConfigPage() {
 
   const handleUploadPdf = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!pdfTitle || !pdfUrl || !user || !firestore) {
-      toast({ variant: "destructive", title: "Missing Data", description: "Title and URL are required." });
-      return;
-    }
+    if (!pdfTitle || !pdfUrl || !user || !firestore) return;
 
     setIsUploadingPdf(true);
     try {
@@ -126,7 +110,7 @@ export default function AIConfigPage() {
         uploadedBy: user.uid,
       });
 
-      toast({ title: "PDF Added", description: "Document published to library." });
+      toast({ title: "Document Published", description: "Available in student library." });
       setPdfTitle('');
       setPdfUrl('');
     } catch (e: any) {
@@ -137,10 +121,10 @@ export default function AIConfigPage() {
   };
 
   const handleDeletePdf = async (id: string) => {
-    if (!confirm('Delete this PDF?')) return;
+    if (!confirm('Permanently remove this document?')) return;
     try {
       await deleteDoc(doc(firestore, 'pdfs', id));
-      toast({ title: "Deleted", description: "PDF removed." });
+      toast({ title: "Removed", description: "PDF deleted." });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Error", description: e.message });
     }
@@ -164,7 +148,7 @@ export default function AIConfigPage() {
       });
 
       await batch.commit();
-      toast({ title: "Database Seeded", description: "Curriculum live!" });
+      toast({ title: "Bank Seeded", description: "Core curriculum is now live." });
     } catch (e: any) {
       toast({ variant: "destructive", title: "Seeding Failed", description: e.message });
     } finally {
@@ -192,13 +176,16 @@ export default function AIConfigPage() {
                 Global Intelligence Gateway
                 </CardTitle>
                 {currentConfig && (
-                    <span className="text-[10px] font-black uppercase bg-secondary px-3 py-1 rounded-full flex items-center gap-2 border">
-                        {currentConfig.isUsingGlobal ? <CheckCircle2 className="h-3 w-3 text-green-500" /> : <Activity className="h-3 w-3" />}
+                    <span className={cn(
+                      "text-[10px] font-black uppercase px-3 py-1 rounded-full flex items-center gap-2 border",
+                      currentConfig.exists ? "bg-green-50 text-green-700 border-green-100" : "bg-red-50 text-red-700 border-red-100"
+                    )}>
+                        {currentConfig.exists ? <CheckCircle2 className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
                         {currentConfig.maskedKey}
                     </span>
                 )}
             </div>
-            <CardDescription>All students without personal keys will use this shared community token.</CardDescription>
+            <CardDescription>Primary community credentials used by all AI components (settings/ai).</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-2">
@@ -227,12 +214,12 @@ export default function AIConfigPage() {
             </div>
           </CardContent>
           <CardFooter className="flex justify-between p-4 bg-secondary/30 border-t">
-            <Button variant="ghost" onClick={refreshConfig} className="text-xs font-bold">
-                <RefreshCw className="h-3 w-3 mr-2" /> Check Database
+            <Button variant="ghost" onClick={refreshConfig} className="text-xs font-bold hover:bg-white">
+                <RefreshCw className="h-3 w-3 mr-2" /> Check Database Status
             </Button>
-            <Button variant="default" onClick={() => handleSave(true)} disabled={isSaving || !newKey.trim()} className="font-bold">
+            <Button variant="default" onClick={() => handleSave(true)} disabled={isSaving || !newKey.trim()} className="font-bold shadow-xl">
                 {isSaving ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : <ShieldCheck className="h-4 w-4 mr-2" />}
-                Sync Global Key
+                Sync Global Credentials
             </Button>
           </CardFooter>
         </Card>
@@ -243,14 +230,14 @@ export default function AIConfigPage() {
               <FileUp className="h-5 w-5 text-primary" />
               Document Library Manager
             </CardTitle>
-            <CardDescription>Upload material URLs directly to student subject paths.</CardDescription>
+            <CardDescription>Link PDF resources to specific subject curriculum paths.</CardDescription>
           </CardHeader>
           <form onSubmit={handleUploadPdf}>
             <CardContent className="space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="pdf-title">Document Title</Label>
-                  <Input id="pdf-title" placeholder="e.g. Molecular Basis of Inheritance" value={pdfTitle} onChange={(e) => setPdfTitle(e.target.value)} required />
+                  <Input id="pdf-title" placeholder="e.g. Genetics Master Guide" value={pdfTitle} onChange={(e) => setPdfTitle(e.target.value)} required />
                 </div>
                 <div className="space-y-2">
                   <Label>Subject Path</Label>
@@ -265,21 +252,21 @@ export default function AIConfigPage() {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="pdf-url">PDF / Document URL</Label>
+                <Label htmlFor="pdf-url">PDF Resource URL</Label>
                 <Input id="pdf-url" type="url" placeholder="https://..." value={pdfUrl} onChange={(e) => setPdfUrl(e.target.value)} required />
               </div>
               <Button type="submit" disabled={isUploadingPdf} className="w-full font-bold h-12 shadow-lg">
                 {isUploadingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileUp className="mr-2 h-4 w-4" />}
-                Publish to Library
+                Publish to Curriculum
               </Button>
 
               <div className="pt-6 border-t mt-6">
-                <h4 className="text-xs font-black uppercase tracking-widest text-slate-400 mb-4">Live Materials</h4>
+                <h4 className="text-xs font-black uppercase tracking-widest text-slate-400 mb-4">Current Document Bank</h4>
                 <div className="space-y-2">
                   {isLoadingPdfs ? <Loader2 className="animate-spin h-4 w-4 mx-auto" /> : 
-                   pdfs?.length === 0 ? <p className="text-xs text-muted-foreground text-center">No documents uploaded.</p> :
+                   pdfs?.length === 0 ? <p className="text-xs text-muted-foreground text-center">Library is empty.</p> :
                    pdfs?.map(pdf => (
-                     <div key={pdf.id} className="flex items-center justify-between p-3 rounded-lg bg-secondary/50 border group">
+                     <div key={pdf.id} className="flex items-center justify-between p-3 rounded-xl bg-secondary/50 border group">
                        <div className="min-w-0">
                          <p className="text-sm font-bold truncate">{pdf.title}</p>
                          <p className="text-[10px] uppercase font-black text-primary">{pdf.subject}</p>
@@ -296,13 +283,13 @@ export default function AIConfigPage() {
           </form>
         </Card>
 
-        <Card className="border-dashed border-2">
+        <Card className="border-dashed border-2 bg-slate-50/50">
             <CardHeader>
                 <CardTitle className="text-sm flex items-center gap-2 text-muted-foreground"><Database className="h-4 w-4" /> System Core Seeds</CardTitle>
             </CardHeader>
             <CardContent>
-                <Button variant="outline" onClick={handleSeed} disabled={isSeeding} className="w-full">
-                    {isSeeding ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Seed NEET Core Bank"}
+                <Button variant="outline" onClick={handleSeed} disabled={isSeeding} className="w-full bg-white font-bold">
+                    {isSeeding ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Seed Mastery Question Bank"}
                 </Button>
             </CardContent>
         </Card>
