@@ -23,10 +23,10 @@ async function getAIContext(userId?: string) {
       const userSnap = await getDoc(doc(firestore, 'users', userId));
       if (userSnap.exists()) {
         const data = userSnap.data();
-        // Check standard 'apiKey' first
+        // Check all common field variations
         const userKey = data.apiKey || data.openRouterKey || data.api_key || data.geminiApiKey;
         if (userKey && typeof userKey === 'string' && userKey.trim().length > 10) {
-          console.info(`[AI-BRIDGE] Priority 1: Using User Workspace Key (ends in ...${userKey.substring(userKey.length - 4)})`);
+          console.info(`[AI-BRIDGE] Priority 1: Using User Workspace Key (...${userKey.substring(userKey.length - 4)})`);
           return { 
             key: userKey.trim(), 
             model: data.preferredModel || "openai/gpt-4o-mini",
@@ -40,21 +40,25 @@ async function getAIContext(userId?: string) {
   }
 
   // 2. Try Admin Global Key (Admin Workspace > settings/ai)
+  // This is the primary Source of Truth for the community
   try {
     const configSnap = await getDoc(doc(firestore, 'settings', 'ai'));
     if (configSnap.exists()) {
       const data = configSnap.data();
-      // Look for the standard 'apiKey' field we save in the Admin UI
-      const globalKey = data.apiKey || data.api_key || data.openRouterKey; 
+      console.info(`[AI-BRIDGE] Global settings found. Fields: ${Object.keys(data).join(', ')}`);
+      
+      // Look for any field that looks like an API key
+      const globalKey = data.apiKey || data.api_key || data.openRouterKey || data.geminiApiKey; 
+      
       if (globalKey && globalKey.trim().length > 10) {
-        console.info(`[AI-BRIDGE] Priority 2: Using Global Key from Firestore (ends in ...${globalKey.substring(globalKey.length - 4)})`);
+        console.info(`[AI-BRIDGE] Priority 2: Using Global Key (...${globalKey.substring(globalKey.length - 4)})`);
         return { 
           key: globalKey.trim(), 
           model: data.preferredModel || "openai/gpt-4o-mini",
           source: 'Global Settings'
         };
       } else {
-        console.warn("[AI-BRIDGE] Global key document exists but 'apiKey' field is empty or too short.");
+        console.warn("[AI-BRIDGE] Global key document exists but key field is empty or too short.");
       }
     } else {
       console.warn("[AI-BRIDGE] Global settings document 'settings/ai' not found in Firestore.");
@@ -70,7 +74,7 @@ async function getAIContext(userId?: string) {
     process.env.NEXT_PUBLIC_OPENROUTER_API_KEY;
 
   if (envKey && envKey.length > 10) {
-    console.info(`[AI-BRIDGE] Priority 3: Using System Environment Variable (...${envKey.substring(envKey.length - 4)})`);
+    console.info(`[AI-BRIDGE] Priority 3: Using System Environment Variable`);
     return { 
       key: envKey.trim(), 
       model: process.env.PREFERRED_AI_MODEL || "openai/gpt-4o-mini",
@@ -79,7 +83,7 @@ async function getAIContext(userId?: string) {
   }
 
   // FATAL: No key found
-  const errorMsg = `No OpenRouter API key detected. Please go to Admin Workspace (settings/ai) and save your key in the 'API Key' field.`;
+  const errorMsg = `AI SERVICES UNAVAILABLE: No API key detected in Firestore (settings/ai) or Env. Please check Admin Workspace.`;
   console.error(`[AI-BRIDGE] FATAL: ${errorMsg}`);
   
   return { 
@@ -99,10 +103,13 @@ function extractJson(text: string) {
   try {
     return JSON.parse(text);
   } catch (e) {
+    // Try to extract from markdown code blocks
     const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
     if (match && match[1]) {
       try { return JSON.parse(match[1].trim()); } catch (inner) {}
     }
+    
+    // Fallback: try to find the first { and last }
     const firstBrace = text.indexOf('{');
     const lastBrace = text.lastIndexOf('}');
     if (firstBrace !== -1 && lastBrace !== -1) {
@@ -111,6 +118,8 @@ function extractJson(text: string) {
         return JSON.parse(rawJson); 
       } catch (brace) {}
     }
+    
+    // If all else fails, return as a conversational answer
     return { answer: text };
   }
 }
@@ -120,7 +129,9 @@ function extractJson(text: string) {
  */
 export async function callOpenRouter(messages: any[], options?: { model?: string; userId?: string }) {
   const context = await getAIContext(options?.userId);
-  if (context.error) throw new Error(context.error);
+  if (context.error) {
+    throw new Error(context.error);
+  }
   
   const targetModel = options?.model || context.model;
 
@@ -145,12 +156,14 @@ export async function callOpenRouter(messages: any[], options?: { model?: string
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      const errorMsg = data.error?.message || `Provider Error (${response.status})`;
-      throw new Error(`AI AUTH ERROR (${context.source}): ${errorMsg}`);
+      const providerError = data.error?.message || `Status ${response.status}`;
+      throw new Error(`AI PROVIDER REJECTED KEY (${context.source}): ${providerError}`);
     }
 
     const content = data?.choices?.[0]?.message?.content;
-    if (!content) throw new Error(`AI ERROR (${context.source}): Empty response from OpenRouter.`);
+    if (!content) {
+      throw new Error(`AI ERROR (${context.source}): Empty response from OpenRouter.`);
+    }
 
     return extractJson(content);
   } catch (error: any) {
@@ -167,6 +180,7 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
   if (context.error) throw new Error(context.error);
   
   let visionModel = context.model;
+  // Ensure we use a vision-capable model if the preferred one isn't
   if (!context.model.includes('gpt-4o') && !context.model.includes('claude-3') && !context.model.includes('gemini-1.5')) {
     visionModel = "google/gemini-flash-1.5";
   }
@@ -199,7 +213,7 @@ export async function explainImageOpenRouter(imageDataUri: string, question: str
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-        throw new Error(`AI AUTH ERROR (${context.source}): Vision failed. ${data.error?.message || ''}`);
+        throw new Error(`VISION AUTH ERROR (${context.source}): ${data.error?.message || response.statusText}`);
     }
     
     const text = data?.choices?.[0]?.message?.content || "No explanation generated.";

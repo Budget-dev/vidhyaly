@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Globe, Database, Loader2, FileUp, Trash2, Zap } from 'lucide-react';
+import { Globe, Database, Loader2, FileUp, Trash2, Zap, ShieldCheck } from 'lucide-react';
 import { getFirebaseServices } from '@/firebase/config';
 import { doc, setDoc, serverTimestamp, writeBatch, collection, addDoc, query, orderBy, deleteDoc } from 'firebase/firestore';
 import { useCollection } from '@/firebase/firestore/use-collection';
@@ -56,7 +56,7 @@ export default function AIConfigPage() {
       if (isGlobal) {
         const globalRef = doc(firestore, 'settings', 'ai');
         const globalData = {
-          apiKey: newKey.trim(), // Force standard field name
+          apiKey: newKey.trim(), // Standardized field name
           preferredModel: preferredModel,
           updatedAt: serverTimestamp(),
           updatedBy: user.uid
@@ -65,7 +65,7 @@ export default function AIConfigPage() {
       } else {
         const userRef = doc(firestore, 'users', user.uid);
         const updateData = {
-          apiKey: newKey.trim(), // Force standard field name
+          apiKey: newKey.trim(), // Standardized field name
           preferredModel: preferredModel,
           updatedAt: serverTimestamp(),
         };
@@ -79,15 +79,15 @@ export default function AIConfigPage() {
       }
 
       toast({
-        title: isGlobal ? "Global Key Saved" : "Personal Key Saved",
-        description: `Your OpenRouter key is now active in the system.`,
+        title: isGlobal ? "Global Key Activated" : "Personal Key Saved",
+        description: `All AI services will now use this OpenRouter token.`,
       });
       setNewKey('');
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Key Error",
-        description: error.message || "Ensure your OpenRouter key is valid.",
+        title: "Key Authorization Failed",
+        description: error.message || "Ensure your OpenRouter key is valid and has balance.",
       });
     } finally {
       setIsSaving(false);
@@ -171,13 +171,13 @@ export default function AIConfigPage() {
       </div>
 
       <div className="grid gap-8">
-        <Card className="shadow-soft">
+        <Card className="shadow-soft border-2 border-primary/10">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Zap className="h-5 w-5 text-amber-500 fill-amber-500" />
-              OpenRouter Key Manager
+              Global AI Intelligence Gateway
             </CardTitle>
-            <CardDescription>Configure the system-wide OpenRouter key for all AI services.</CardDescription>
+            <CardDescription>This key provides AI capabilities to all students by default.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-2">
@@ -205,12 +205,10 @@ export default function AIConfigPage() {
               </Select>
             </div>
           </CardContent>
-          <CardFooter className="flex justify-between p-4 bg-secondary/30 border-t">
-            <Button variant="outline" onClick={() => handleSave(false)} disabled={isSaving || !newKey.trim()}>
-                Save Personal
-            </Button>
-            <Button variant="default" onClick={() => handleSave(true)} disabled={isSaving || !newKey.trim()}>
-                Set System Global
+          <CardFooter className="flex justify-end p-4 bg-secondary/30 border-t">
+            <Button variant="default" onClick={() => handleSave(true)} disabled={isSaving || !newKey.trim()} className="font-bold">
+                {isSaving ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : <ShieldCheck className="h-4 w-4 mr-2" />}
+                Activate Global Intelligence
             </Button>
           </CardFooter>
         </Card>

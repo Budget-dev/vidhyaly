@@ -5,7 +5,7 @@ import type { AITutorInput, AITutorOutput } from '@/lib/types';
 
 /**
  * Server Action for AI Tutor.
- * Returns an error object instead of throwing to prevent 500 status codes.
+ * Returns a conversational error object instead of throwing to prevent 500 status codes.
  */
 export async function askAITutor(
   input: AITutorInput
@@ -16,13 +16,13 @@ export async function askAITutor(
   } catch (error: any) {
     console.error("[AI-TUTOR] Action Error:", error.message);
     
-    // Check for common error signatures
-    const isAuthError = error.message.includes('API key') || error.message.includes('AUTH ERROR');
+    // Surface the actual bridge error to the user for transparent debugging
+    const isBridgeError = error.message.includes('AI SERVICES UNAVAILABLE') || error.message.includes('REJECTED KEY');
     
     return {
-      answer: isAuthError 
-        ? `Academic Node Connection Error: No AI provider credentials detected. Admin: Please verify the API key in the Admin Workspace (settings/ai).`
-        : `Academic Node Error: ${error.message || "I encountered an unexpected issue. Please check your AI Workspace settings or try again."}`,
+      answer: isBridgeError 
+        ? `Academic Node Configuration Alert: ${error.message}. Admin: Please verify the key in settings/ai.`
+        : `Academic Node Error: ${error.message || "I encountered an unexpected issue. Please try again."}`,
       mindmapData: undefined
     };
   }
