@@ -15,7 +15,7 @@ async function getAIContext(userId?: string) {
   const { firestore, firebaseApp } = getFirebaseServices();
   const projectId = firebaseApp.options.projectId;
   
-  console.info(`[AI-BRIDGE] Starting key resolution for Project: ${projectId}`);
+  console.info(`[AI-BRIDGE] Resolving credentials for Project: ${projectId}`);
 
   // 1. Try User-specific Key (Personal Workspace)
   if (userId) {
@@ -23,10 +23,10 @@ async function getAIContext(userId?: string) {
       const userSnap = await getDoc(doc(firestore, 'users', userId));
       if (userSnap.exists()) {
         const data = userSnap.data();
-        // Check all common field variations
-        const userKey = data.apiKey || data.openRouterKey || data.api_key || data.geminiApiKey;
+        // Check all common field variations for maximum compatibility
+        const userKey = data.apiKey || data.openRouterKey || data.api_key || data.geminiApiKey || data.token;
         if (userKey && typeof userKey === 'string' && userKey.trim().length > 10) {
-          console.info(`[AI-BRIDGE] Priority 1: Using User Workspace Key (...${userKey.substring(userKey.length - 4)})`);
+          console.info(`[AI-BRIDGE] SUCCESS: Using User Workspace Key (...${userKey.trim().substring(userKey.trim().length - 4)})`);
           return { 
             key: userKey.trim(), 
             model: data.preferredModel || "openai/gpt-4o-mini",
@@ -40,41 +40,43 @@ async function getAIContext(userId?: string) {
   }
 
   // 2. Try Admin Global Key (Admin Workspace > settings/ai)
-  // This is the primary Source of Truth for the community
   try {
     const configSnap = await getDoc(doc(firestore, 'settings', 'ai'));
     if (configSnap.exists()) {
       const data = configSnap.data();
-      console.info(`[AI-BRIDGE] Global settings found. Fields: ${Object.keys(data).join(', ')}`);
+      
+      // LOG DATA KEYS (Safe debugging)
+      console.info(`[AI-BRIDGE] Global doc found. Fields available: ${Object.keys(data).join(', ')}`);
       
       // Look for any field that looks like an API key
-      const globalKey = data.apiKey || data.api_key || data.openRouterKey || data.geminiApiKey; 
+      const globalKey = data.apiKey || data.api_key || data.openRouterKey || data.geminiApiKey || data.token; 
       
       if (globalKey && globalKey.trim().length > 10) {
-        console.info(`[AI-BRIDGE] Priority 2: Using Global Key (...${globalKey.substring(globalKey.length - 4)})`);
+        console.info(`[AI-BRIDGE] SUCCESS: Using Global System Key (...${globalKey.trim().substring(globalKey.trim().length - 4)})`);
         return { 
           key: globalKey.trim(), 
           model: data.preferredModel || "openai/gpt-4o-mini",
           source: 'Global Settings'
         };
       } else {
-        console.warn("[AI-BRIDGE] Global key document exists but key field is empty or too short.");
+        console.warn("[AI-BRIDGE] Global doc exists but key field is empty or invalid.");
       }
     } else {
-      console.warn("[AI-BRIDGE] Global settings document 'settings/ai' not found in Firestore.");
+      console.warn("[AI-BRIDGE] Global document 'settings/ai' NOT FOUND in Firestore.");
     }
   } catch (e: any) {
-    console.error(`[AI-BRIDGE] Global key lookup error: ${e.message}`);
+    console.error(`[AI-BRIDGE] Global fetch error: ${e.message}`);
   }
 
   // 3. Fallback to Environment Variables
   const envKey = 
     process.env.OPENROUTER_API_KEY || 
     process.env.API_KEY ||
+    process.env.OPENROUTER_TOKEN ||
     process.env.NEXT_PUBLIC_OPENROUTER_API_KEY;
 
   if (envKey && envKey.length > 10) {
-    console.info(`[AI-BRIDGE] Priority 3: Using System Environment Variable`);
+    console.info(`[AI-BRIDGE] SUCCESS: Using System Environment Variable`);
     return { 
       key: envKey.trim(), 
       model: process.env.PREFERRED_AI_MODEL || "openai/gpt-4o-mini",

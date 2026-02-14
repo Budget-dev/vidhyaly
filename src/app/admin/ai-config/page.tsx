@@ -1,15 +1,15 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
-import { validateOpenRouterKey, getSeedData } from '@/ai/actions/admin-actions';
+import { validateOpenRouterKey, getSeedData, getUserAIConfig } from '@/ai/actions/admin-actions';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Globe, Database, Loader2, FileUp, Trash2, Zap, ShieldCheck } from 'lucide-react';
+import { Globe, Database, Loader2, FileUp, Trash2, Zap, ShieldCheck, CheckCircle2, Activity } from 'lucide-react';
 import { getFirebaseServices } from '@/firebase/config';
 import { doc, setDoc, serverTimestamp, writeBatch, collection, addDoc, query, orderBy, deleteDoc } from 'firebase/firestore';
 import { useCollection } from '@/firebase/firestore/use-collection';
@@ -30,6 +30,7 @@ export default function AIConfigPage() {
   const [preferredModel, setPreferredModel] = useState('openai/gpt-4o-mini');
   const [isSaving, setIsSaving] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
+  const [currentConfig, setCurrentConfig] = useState<any>(null);
   
   const [pdfTitle, setPdfTitle] = useState('');
   const [pdfSubject, setPdfSubject] = useState('Biology');
@@ -46,17 +47,28 @@ export default function AIConfigPage() {
 
   const { data: pdfs, isLoading: isLoadingPdfs } = useCollection<StudyPDF>(pdfsQuery);
 
+  const refreshConfig = async () => {
+    if (user) {
+      const config = await getUserAIConfig(user.uid);
+      setCurrentConfig(config);
+    }
+  };
+
+  useEffect(() => {
+    refreshConfig();
+  }, [user]);
+
   const handleSave = async (isGlobal = false) => {
     if (!newKey.trim() || !user) return;
     setIsSaving(true);
     try {
-      // Validate key connectivity
+      // Validate key connectivity before saving
       await validateOpenRouterKey(newKey.trim());
 
       if (isGlobal) {
         const globalRef = doc(firestore, 'settings', 'ai');
         const globalData = {
-          apiKey: newKey.trim(), // Standardized field name
+          apiKey: newKey.trim(), // Force standardized field name
           preferredModel: preferredModel,
           updatedAt: serverTimestamp(),
           updatedBy: user.uid
@@ -65,7 +77,7 @@ export default function AIConfigPage() {
       } else {
         const userRef = doc(firestore, 'users', user.uid);
         const updateData = {
-          apiKey: newKey.trim(), // Standardized field name
+          apiKey: newKey.trim(), // Force standardized field name
           preferredModel: preferredModel,
           updatedAt: serverTimestamp(),
         };
@@ -80,14 +92,15 @@ export default function AIConfigPage() {
 
       toast({
         title: isGlobal ? "Global Key Activated" : "Personal Key Saved",
-        description: `All AI services will now use this OpenRouter token.`,
+        description: `Database updated with standardized 'apiKey' field.`,
       });
       setNewKey('');
+      await refreshConfig();
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Key Authorization Failed",
-        description: error.message || "Ensure your OpenRouter key is valid and has balance.",
+        title: "Authorization Failed",
+        description: error.message || "Ensure key is valid.",
       });
     } finally {
       setIsSaving(false);
@@ -173,11 +186,19 @@ export default function AIConfigPage() {
       <div className="grid gap-8">
         <Card className="shadow-soft border-2 border-primary/10">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Zap className="h-5 w-5 text-amber-500 fill-amber-500" />
-              Global AI Intelligence Gateway
-            </CardTitle>
-            <CardDescription>This key provides AI capabilities to all students by default.</CardDescription>
+            <div className="flex justify-between items-center">
+                <CardTitle className="flex items-center gap-2">
+                <Zap className="h-5 w-5 text-amber-500 fill-amber-500" />
+                Global Intelligence Gateway
+                </CardTitle>
+                {currentConfig && (
+                    <span className="text-[10px] font-black uppercase bg-secondary px-3 py-1 rounded-full flex items-center gap-2 border">
+                        {currentConfig.isUsingGlobal ? <CheckCircle2 className="h-3 w-3 text-green-500" /> : <Activity className="h-3 w-3" />}
+                        {currentConfig.maskedKey}
+                    </span>
+                )}
+            </div>
+            <CardDescription>All students without personal keys will use this shared community token.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-2">
@@ -205,10 +226,13 @@ export default function AIConfigPage() {
               </Select>
             </div>
           </CardContent>
-          <CardFooter className="flex justify-end p-4 bg-secondary/30 border-t">
+          <CardFooter className="flex justify-between p-4 bg-secondary/30 border-t">
+            <Button variant="ghost" onClick={refreshConfig} className="text-xs font-bold">
+                <RefreshCw className="h-3 w-3 mr-2" /> Check Database
+            </Button>
             <Button variant="default" onClick={() => handleSave(true)} disabled={isSaving || !newKey.trim()} className="font-bold">
                 {isSaving ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : <ShieldCheck className="h-4 w-4 mr-2" />}
-                Activate Global Intelligence
+                Sync Global Key
             </Button>
           </CardFooter>
         </Card>
@@ -286,3 +310,7 @@ export default function AIConfigPage() {
     </div>
   );
 }
+
+const RefreshCw = ({ className }: { className?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg>
+);
